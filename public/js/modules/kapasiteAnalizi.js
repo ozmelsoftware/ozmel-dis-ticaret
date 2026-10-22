@@ -28,7 +28,8 @@ const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const MIN_GUN = 3;                                             // güvenilir öneri için en az gün
 
 // Oturum boyu modül düzeyinde durum (modüle dönünce korunur).
-const S = { mod: 'tum', deger: 'durussuz', makine: '', arama: '', sirala: null, yon: 1, notDisla: false };
+// notDisla varsayılan AÇIK: referansla uyum (KAP_AN_NOT_DISLA = true, ref satır 5361).
+const S = { mod: 'tum', deger: 'durussuz', makine: '', arama: '', sirala: null, yon: 1, notDisla: true };
 
 const r50 = (v) => Math.round(v / 50) * 50;
 const kn = (v) => v === null || v === undefined ? '—' : Math.round(v).toLocaleString('tr-TR');
