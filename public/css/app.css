@@ -1302,6 +1302,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .drawer { width: 100%; }
   .drawer-body { padding: var(--space-4); }
   .dialog-backdrop { padding: var(--space-2); }
-  /* iOS: 16px'ten kucuk alana dokununca yakinlastirip geri birakmiyor */
+}
+
+/* iOS: 16px'ten kucuk alana dokununca yakinlastirip geri birakmiyor. 900px'e kadar: telefon
+   yan cevrilince (landscape ~landscape genislik) de 16px kalsin. */
+@media (max-width: 900px) {
   .input, select, textarea { font-size: 16px; }
 }
