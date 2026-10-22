@@ -45,6 +45,7 @@ final class IncomingInspection
             'id'                => (int) $row['id'],
             'legacyPurchaseReceiptId' => $row['legacy_purchase_receipt_id'] !== null ? (string) $row['legacy_purchase_receipt_id'] : null,
             'purchaseReceiptId' => $row['purchase_receipt_id'] !== null ? (int) $row['purchase_receipt_id'] : null,
+            'purchaseReceiptIds' => array_map('intval', $row['purchaseReceiptIds'] ?? []),
             'supplier'          => $row['supplier'] !== null ? (string) $row['supplier'] : null,
             'materialCodeId'    => $row['material_code_id'] !== null ? (int) $row['material_code_id'] : null,
             'drawingNo'         => $row['drawing_no'] !== null ? (string) $row['drawing_no'] : null,
@@ -64,6 +65,25 @@ final class IncomingInspection
     public static function fromRows(array $rows): array
     {
         return array_map([self::class, 'fromRow'], $rows);
+    }
+
+    /**
+     * Kapsanan giris id'leri. Yeni istemci purchaseReceiptIds[] gonderir; eski tekil
+     * purchaseReceiptId'ye duser. null = alan hic gonderilmemis (kismi guncelleme — dokunma).
+     * @return int[]|null
+     */
+    public static function toReceiptIds(array $input): ?array
+    {
+        if (array_key_exists('purchaseReceiptIds', $input)) {
+            $ids = is_array($input['purchaseReceiptIds']) ? $input['purchaseReceiptIds'] : [];
+            $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $v): bool => $v > 0)));
+            return $ids;
+        }
+        if (array_key_exists('purchaseReceiptId', $input)) {
+            $one = (int) $input['purchaseReceiptId'];
+            return $one > 0 ? [$one] : [];
+        }
+        return null;
     }
 
     /** Ana tablo sutunlari. Karakteristikler ayri (toCharacteristics). */

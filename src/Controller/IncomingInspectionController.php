@@ -56,7 +56,8 @@ final class IncomingInspectionController
 
         $id = $this->repo->createWithChildren(
             IncomingInspection::toColumns($input),
-            IncomingInspection::toCharacteristics($input) ?? []
+            IncomingInspection::toCharacteristics($input) ?? [],
+            IncomingInspection::toReceiptIds($input) ?? []
         );
         Response::created(IncomingInspection::fromRow($this->repo->find($id)));
     }
@@ -75,7 +76,8 @@ final class IncomingInspectionController
                 $id,
                 IncomingInspection::toColumns($input),
                 IncomingInspection::toCharacteristics($input),
-                $input['updatedAt'] ?? null
+                $input['updatedAt'] ?? null,
+                IncomingInspection::toReceiptIds($input)
             );
         } catch (RuntimeException $e) {
             if ($e->getMessage() === 'NOT_FOUND') {

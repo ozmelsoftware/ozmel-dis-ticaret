@@ -35,6 +35,11 @@ final class IncomingInspectionRepository extends BaseRepository
         return 'incoming_values';
     }
 
+    private function receiptsTable(): string
+    {
+        return 'incoming_inspection_receipts';
+    }
+
     protected function columns(): array
     {
         return [
@@ -52,6 +57,7 @@ final class IncomingInspectionRepository extends BaseRepository
             return null;
         }
         $row['characteristics'] = $this->characteristicsFor([$id])[$id] ?? [];
+        $row['purchaseReceiptIds'] = $this->receiptsFor([$id])[$id] ?? [];
         return $row;
     }
 
@@ -64,8 +70,13 @@ final class IncomingInspectionRepository extends BaseRepository
             static fn(array $r): int => (int) $r['id'],
             $result['rows']
         ));
+        $receiptsByInspection = $this->receiptsFor(array_map(
+            static fn(array $r): int => (int) $r['id'],
+            $result['rows']
+        ));
         foreach ($result['rows'] as &$row) {
             $row['characteristics'] = $byInspection[(int) $row['id']] ?? [];
+            $row['purchaseReceiptIds'] = $receiptsByInspection[(int) $row['id']] ?? [];
         }
         unset($row);
 
@@ -73,14 +84,61 @@ final class IncomingInspectionRepository extends BaseRepository
     }
 
     /**
+     * Inspection id -> kapsanan purchase_receipt_id[] (tek sorgu).
+     * @param int[] $inspectionIds
+     * @return array<int, int[]>
+     */
+    private function receiptsFor(array $inspectionIds): array
+    {
+        if ($inspectionIds === []) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($inspectionIds), '?'));
+        $stmt = $this->pdo()->prepare(
+            "SELECT inspection_id, purchase_receipt_id FROM `{$this->receiptsTable()}`
+              WHERE tenant_id = ? AND inspection_id IN ($ph)
+              ORDER BY inspection_id, id"
+        );
+        $stmt->execute([$this->ctx->tenantId, ...$inspectionIds]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $out[(int) $r['inspection_id']][] = (int) $r['purchase_receipt_id'];
+        }
+        return $out;
+    }
+
+    /** Kapsanan girisleri ekler (transaction icinde). @param int[] $receiptIds */
+    private function insertReceipts(int $inspectionId, array $receiptIds): void
+    {
+        if ($receiptIds === []) {
+            return;
+        }
+        $ins = $this->pdo()->prepare(
+            "INSERT IGNORE INTO `{$this->receiptsTable()}`
+                (tenant_id, inspection_id, purchase_receipt_id, created_by, updated_by)
+             VALUES (:t, :i, :r, :cb, :ub)"
+        );
+        foreach (array_values(array_unique($receiptIds)) as $rid) {
+            $ins->execute([
+                't' => $this->ctx->tenantId, 'i' => $inspectionId, 'r' => (int) $rid,
+                'cb' => $this->ctx->userId, 'ub' => $this->ctx->userId,
+            ]);
+        }
+    }
+
+    /**
      * Ana kayit + karakteristikler + degerler tek transaction'da.
      * @param list<array{cols: array, values: list<?float>}> $characteristics
      */
-    public function createWithChildren(array $data, array $characteristics): int
+    public function createWithChildren(array $data, array $characteristics, array $receiptIds = []): int
     {
-        return Db::transaction(function () use ($data, $characteristics): int {
+        return Db::transaction(function () use ($data, $characteristics, $receiptIds): int {
+            if ($receiptIds !== []) {
+                $data['purchase_receipt_id'] = (int) $receiptIds[0];   // geriye-uyum: ilk kapsanan
+            }
             $id = $this->create($data);
             $this->insertCharacteristics($id, $characteristics);
+            $this->insertReceipts($id, $receiptIds);
             return $id;
         });
     }
@@ -92,10 +150,22 @@ final class IncomingInspectionRepository extends BaseRepository
      * @param list<array{cols: array, values: list<?float>}>|null $characteristics
      * @throws \RuntimeException NOT_FOUND | STALE (BaseRepository::update'ten)
      */
-    public function updateWithChildren(int $id, array $data, ?array $characteristics, ?string $expectedUpdatedAt): void
+    public function updateWithChildren(int $id, array $data, ?array $characteristics, ?string $expectedUpdatedAt, ?array $receiptIds = null): void
     {
-        Db::transaction(function () use ($id, $data, $characteristics, $expectedUpdatedAt): void {
+        Db::transaction(function () use ($id, $data, $characteristics, $expectedUpdatedAt, $receiptIds): void {
+            if ($receiptIds !== null) {
+                $data['purchase_receipt_id'] = $receiptIds[0] ?? null;   // geriye-uyum: ilk kapsanan (yoksa NULL)
+            }
             $this->update($id, $data, $expectedUpdatedAt);
+
+            if ($receiptIds !== null) {
+                $del = $this->pdo()->prepare(
+                    "DELETE FROM `{$this->receiptsTable()}` WHERE inspection_id = :i AND tenant_id = :t"
+                );
+                $del->execute(['i' => $id, 't' => $this->ctx->tenantId]);
+                $this->insertReceipts($id, $receiptIds);
+                $this->touch($id);
+            }
 
             if ($characteristics !== null) {
                 // Karakteristikleri sil (FK cascade ile degerleri de gider), yeniden yaz.
