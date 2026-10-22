@@ -1423,15 +1423,11 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   background-color: var(--color-surface);
 }
 
-/* Günlük Kalite Raporları ≤600px: sekmeler kendi kutusunda yatay kayar; filtre alt satıra
-   sarar (iki sütun), özet tam genişlik — sayfa yana kaymaz. */
+/* Günlük Kalite Raporları ≤600px: sekmeler kendi kutusunda yatay kayar (filtre düzeni
+   aşağıdaki tek 2×2 bloğunda). */
 @media (max-width: 600px) {
   .gkr-tabs { overflow-x: auto; }
   .gkr-tab { flex: none; }
-  .gkr-filter { flex-wrap: wrap; overflow-x: visible; }
-  .gkr-f { flex: 1 1 calc(50% - 8px); }
-  .gkr-f select.input { min-width: 0; }
-  .gkr-summary { flex: 1 1 100%; margin-left: 0; white-space: normal; }
 }
 
 /* Tarama (yan yana düğme/sekme şeritleri): Görev Takibi 5 sekme, İş Emirleri 3 sekme
@@ -1461,13 +1457,23 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .gkr-tab, .gt-tab { margin-bottom: 0; }
 }
 
-/* Günlük Kalite filtre kutusu ≤600px: etiketler üstten hizalı; tarih + vardiya 44px;
-   iOS date input'u yan sütuna taşımasın (min-width:0, width:100%). */
+/* Günlük Kalite filtre kutusu ≤600px — 2×2 ızgara: Ürün | Operasyon / Tarih | Vardiya,
+   dört kutu birebir aynı ölçü. (Önceki iki yama bu tek blokla değiştirildi.) */
 @media (max-width: 600px) {
-  .gkr-filter { align-items: flex-start; }
+  .gkr-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; overflow: visible; }
   .gkr-f { min-width: 0; }
-  .gkr-f .input { width: 100%; min-width: 0; height: 44px; }
+  .gkr-f label { display: block; height: 16px; line-height: 16px; margin-bottom: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* dört kontrolün kutusu birebir aynı */
+  .gkr-f .input, .gkr-shift { width: 100%; min-width: 0; height: 44px; margin: 0;
+    border: 1px solid var(--color-neutral-400); border-radius: var(--radius); }
+  .gkr-f select.input { min-width: 0; }
+  /* iOS tarih kutusu kendi ölçüsünü dayatmasın */
+  .gkr-f input[type=date] { -webkit-appearance: none; appearance: none; display: block;
+    padding: 0 12px; line-height: 42px; background: var(--color-surface); }
   .gkr-f input[type=date]::-webkit-date-and-time-value { text-align: left; }
-  .gkr-shift { height: 44px; }
-  .gkr-shift-btn { flex: 1; height: 44px; width: auto; }
+  /* vardiya: kutunun içinde üç eşit düğme */
+  .gkr-shift { display: flex; overflow: hidden; }
+  .gkr-shift-btn { flex: 1 1 0; width: auto; height: 100%; }
+  .gkr-summary { grid-column: 1 / -1; margin-left: 0; white-space: normal; }
 }
