@@ -297,7 +297,7 @@ export async function viewOrders(container, params) {
     const mo = steps.map(s => ({ ...s, picks: [s.activeWc], variantValue: '' }));
 
     const bd = el('div', 'uo-modal-backdrop');
-    bd.innerHTML = `<div class="uo-modal" style="width:720px;">
+    bd.innerHTML = `<div class="uo-modal" style="width:720px; max-width:100%;">
       <div class="uo-modal-head"><span class="uo-modal-title">${esc(t('uo.openTitle', { no: order.orderNo || '' }))}</span><button class="btn btn-ghost" data-x>×</button></div>
       <div class="uo-modal-body">
         <div class="text-muted" style="font-size:13px; margin-bottom:14px;">${esc(t('uo.openHelp'))}</div>
@@ -421,7 +421,7 @@ export async function viewOrders(container, params) {
   function openForm(row) {
     const editing = !!row;
     const bd = el('div', 'uo-modal-backdrop');
-    bd.innerHTML = `<div class="uo-modal" style="width:640px;">
+    bd.innerHTML = `<div class="uo-modal" style="width:640px; max-width:100%;">
       <div class="uo-modal-head"><span class="uo-modal-title">${esc(t(editing ? 'uo.editTitle' : 'uo.newTitle'))}</span><button class="btn btn-ghost" data-x>×</button></div>
       <div class="uo-modal-body">
         <div class="field"><label>${esc(t('field.product'))} <span class="req">*</span></label><div id="uo-f-product"></div></div>

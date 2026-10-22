@@ -197,7 +197,7 @@ export async function viewProduction(container) {
     const grid = document.createElement('div');
     // align-items:stretch → aynı satırdaki kartlar en uzuna göre eşit yükseklik; kart
     // içi flex kolon + Kaydet'te margin-top:auto ile düğmeler hizalanır (aşağıda).
-    grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:18px; align-items:stretch;';
+    grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap:18px; align-items:stretch;';
     for (const plan of gunun) grid.appendChild(buildCard(plan));
     host.appendChild(grid);
 
@@ -249,7 +249,7 @@ export async function viewProduction(container) {
         ${recDt > 0 ? `<span style="flex:none; padding:2px 8px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-warning); background:var(--color-warning-fill); color:var(--color-warning);">⏱ ${esc(t('ug.downtimeBadge', { n: recDt }))}</span>` : ''}
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:12px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100); padding:10px 12px;">
+      <div class="ug-statbox">
         ${stat(t('ug.dailyTarget'), fmtTr(plan.targetQuantity), 'var(--color-text)')}
         ${stat(t('ug.shiftTarget'), target == null ? '—' : fmtTr(target), 'var(--color-accent-800)')}
         ${stat(t('ug.remaining'), fmtTr(kalan), kalan < (target || 0) ? 'var(--color-warning)' : 'var(--color-text)')}

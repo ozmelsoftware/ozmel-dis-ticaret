@@ -1350,3 +1350,18 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   /* agac satiri: sabit sutunlar daralir, dugum kolonu esner */
   .tree-head, .tree-row { grid-template-columns: minmax(0, 1fr) 52px 48px 60px max-content; }
 }
+
+/* B5 — modullerden sinifa tasinan duzenler (satir ici stil medya sorgusuyla ezilemiyordu).
+   Masaustu degerleri birebir ayni; mobil kural yalniz sinifa. */
+.wo-order-grid { flex: 1; overflow: hidden; min-height: 0; display: grid;
+  grid-template-columns: 280px minmax(520px, 1fr); gap: 18px; }
+.ug-statbox { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+  border: 1px solid var(--color-neutral-300); background: var(--color-neutral-100); padding: 10px 12px; }
+@media (max-width: 900px) {
+  /* Is Emirleri siparis sekmesi: tek sutun, dogal yukseklik, sayfa kaysin */
+  .wo-order-grid { display: block; overflow: visible; }
+  .wo-order-grid > div + div { margin-top: 18px; }
+}
+@media (max-width: 600px) {
+  .ug-statbox { grid-template-columns: 1fr; }
+}

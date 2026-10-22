@@ -323,7 +323,9 @@ export async function viewWorkOrders(container, params) {
   // ---------- SEKME 1: Sipariş Bazlı ----------
   function renderOrderTab() {
     const host = container.querySelector('#wo-body');
-    host.style.cssText = 'flex:1; overflow:hidden; min-height:0; display:grid; grid-template-columns:280px minmax(520px, 1fr); gap:18px;';
+    // Duzen sinifa tasindi (satir ici stil medya sorgusuyla ezilemiyordu): .wo-order-grid
+    // masaustunde iki sutun, ≤900px'te tek sutun (siparis listesi ustte, iş emirleri altta).
+    host.classList.add('wo-order-grid');
     host.innerHTML = `
       <div style="background:#fff; border:1px solid var(--color-neutral-400); display:flex; flex-direction:column; min-height:0;">
         <div style="flex:none; padding:10px 12px; border-bottom:1px solid var(--color-neutral-300); background:var(--color-neutral-100);">
