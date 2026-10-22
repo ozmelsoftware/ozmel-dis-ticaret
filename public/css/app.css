@@ -1319,3 +1319,16 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .table td { white-space: nowrap; }
   .table td.wrap { white-space: normal; min-width: 220px; }
 }
+
+/* B2 — cok sutunlu ozet/KPI izgaralari ve basliklar */
+@media (max-width: 900px) {
+  /* baslik + dugmeler: baslik ustte, dugmeler altta */
+  .module-head, .panel-head { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .pano-kpis, .uo-kpis, .gkr-fo-meta, .ss-kpis, .stok-stage-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ss-r-info, .uo-frow, .char-block .char-body { grid-template-columns: 1fr; }
+  .kpi-value { font-size: 26px; }
+  /* 7 gun: sutun sayisi korunur, hafta kendi kutusunda yatay kayar (gun ~130px) */
+  .pano-week { grid-template-columns: repeat(7, minmax(130px, 1fr)); overflow-x: auto; }
+}
