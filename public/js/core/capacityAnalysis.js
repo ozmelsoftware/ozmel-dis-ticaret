@@ -7,7 +7,7 @@ import { shiftWorkMinutes, downtimeMinutes } from './capacity.js';
 export const NOT_IFADELERI = ['iş emri kapamak', 'giriş yapılmıştır'];
 
 // Aday kayitlar + hariç sayaclari (referans kapasiteAnalizKayitlari).
-export function hesaplaKayitlar(production, workOrders, wh, exclusions, { notDisla = false } = {}) {
+export function hesaplaKayitlar(production, workOrders, wh, exclusions, { notDisla = true } = {}) {
   const shiftMin = shiftWorkMinutes(wh);
   const gunDk = shiftMin.total;
   const vmin = { 'Sabah': shiftMin['Sabah'], 'Öğleden Sonra': shiftMin['Öğleden Sonra'] };
