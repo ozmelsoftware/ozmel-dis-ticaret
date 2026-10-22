@@ -92,6 +92,8 @@ $repo = [
     'routes'          => new App\Repository\RouteRepository($ctx),
     'capacities'      => new App\Repository\CapacityRepository($ctx),
     'capacity_exclusions' => new App\Repository\CapacityExclusionRepository($ctx),
+    'holidays'            => new App\Repository\HolidayRepository($ctx),
+    'projection_decisions' => new App\Repository\ProjectionDecisionRepository($ctx),
     // Denetim Soruları modülü kaldırıldı (müşteri kararı, Eylül 2026).
     // Geri istenirse bu satır, aşağıdaki audits bloğu ve migration 043 geri alınır.
     // 'audits'          => new App\Repository\AuditRepository($ctx),
@@ -539,6 +541,19 @@ $runCollection('capacity_exclusions', $D['kapasiteHaricTarihler'] ?? [], functio
     return $res['action'];
 });
 
+// Uretim Projeksiyonu takvimi: tatil gunleri (yedekte 1 kayit, 29 Ekim). 'tatilKuruldu'
+// bayragi AKTARILMAZ. Referans tablo DEGIL: silinen kayit denetimi + reconcile kapsaminda.
+$runCollection('holidays', $D['tatilGunleri'] ?? [], function (array $r)
+        use ($repo, $str, $date): string {
+    $d = $date($str($r['tarih'] ?? null), 'holidays', (string) ($r['id'] ?? ''));
+    if ($d === null) throw new EtlSkip('tatil: tarih bos/gecersiz');
+    $res = $repo['holidays']->etlUpsert($str($r['id'] ?? null), [
+        'date' => $d,
+        'note' => $str($r['not'] ?? null),
+    ]);
+    return $res['action'];
+});
+
 // --- audits ---
 // Denetim Soruları modülü kaldırıldı (müşteri kararı, Eylül 2026).
 // Geri istenirse bu blok, yukarıdaki $repo['audits'] kaydı ve migration 043 geri alınır.
@@ -595,6 +610,30 @@ $runCollection('orders', $D['orders'] ?? [], function (array $r)
         'note'                    => $str($r['not'] ?? null),
     ]);
     $idMap['orders'][$r['id']] = $res['id'];
+    return $res['action'];
+});
+
+// Projeksiyon dagilim kararlari (orders'tan SONRA — siparis eslemesi gerekir). dagilim
+// anahtarlari MAKINE ADI → mevcut is merkezi id'si (olusturmayan ad haritasi; cozulemeyen
+// anahtar → kaydi atla, sebep raporlanir). Yedekte su an 0 kayit. Referans tablo DEGIL.
+$wcByNameProj = $repo['work_centers']->etlMapBy('name');
+if ($stoppedAt === null)
+$runCollection('projection_decisions', $D['projeksiyonKararlari'] ?? [], function (array $r)
+        use ($repo, &$idMap, $str, $num, $wcByNameProj): string {
+    $orderId = $idMap['orders'][$r['orderId'] ?? ''] ?? null;
+    if ($orderId === null) throw new EtlSkip("projeksiyon karari: siparis bulunamadi ({$r['orderId']})");
+    $dagilim = is_array($r['dagilim'] ?? null) ? $r['dagilim'] : [];
+    $cozulen = [];
+    foreach ($dagilim as $makineAdi => $yuzde) {
+        $wcId = $wcByNameProj[(string) $makineAdi] ?? null;
+        if ($wcId === null) throw new EtlSkip("projeksiyon karari: is merkezi adi cozulemedi ($makineAdi)");
+        $cozulen[(string) $wcId] = $yuzde;
+    }
+    $res = $repo['projection_decisions']->etlUpsert($str($r['id'] ?? null), [
+        'order_id'     => $orderId,
+        'sequence'     => $num($r['sira'] ?? null) ?? 0,
+        'distribution' => json_encode($cozulen, JSON_UNESCAPED_UNICODE),
+    ]);
     return $res['action'];
 });
 
@@ -1028,6 +1067,8 @@ $auditSpec = [
     'routes'               => 'routes',
     'capacities'           => 'capacity',
     'capacity_exclusions'  => 'kapasiteHaricTarihler',
+    'holidays'             => 'tatilGunleri',
+    'projection_decisions' => 'projeksiyonKararlari',
     'tasks'                => 'gorevler',
     'orders'               => 'orders',
     'work_orders'          => 'workorders',
