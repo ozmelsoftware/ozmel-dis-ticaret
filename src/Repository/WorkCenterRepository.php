@@ -30,4 +30,16 @@ final class WorkCenterRepository extends BaseRepository
     $stmt->execute($params);
     return (int) $stmt->fetchColumn() > 0;
 }
+
+    /** Tenant'taki tum is merkezi id'leri — [id => true] uyelik kumesi (hizli dogrulama). */
+    public function idSet(): array
+    {
+        $stmt = $this->pdo()->prepare("SELECT id FROM `{$this->table()}` WHERE tenant_id = :t");
+        $stmt->execute(['t' => $this->ctx->tenantId]);
+        $out = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $id) {
+            $out[(int) $id] = true;
+        }
+        return $out;
+    }
 }

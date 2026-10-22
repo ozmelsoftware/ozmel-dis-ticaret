@@ -7,6 +7,7 @@ use App\Core\Context;
 use App\Core\Response;
 use App\Dto\ProjectionDecision;
 use App\Repository\ProjectionDecisionRepository;
+use App\Repository\WorkCenterRepository;
 use App\Validator\ProjectionDecisionValidator;
 use RuntimeException;
 
@@ -53,6 +54,17 @@ final class ProjectionDecisionController
         $v = (new ProjectionDecisionValidator())->validate($input, isCreate: true);
         if ($v->fails()) {
             Response::invalid($v->errors());
+        }
+
+        // distribution anahtarlari gercek is merkezi id'si olmali (istemciye guvenme).
+        $dist = $input['distribution'] ?? [];
+        if (is_array($dist) && $dist !== []) {
+            $valid = (new WorkCenterRepository($this->ctx))->idSet();
+            foreach (array_keys($dist) as $wcId) {
+                if (!isset($valid[(int) $wcId])) {
+                    Response::invalid(['distribution' => "Dagilimda gecersiz is merkezi: {$wcId}"]);
+                }
+            }
         }
 
         $cols = ProjectionDecision::toColumns($input);
