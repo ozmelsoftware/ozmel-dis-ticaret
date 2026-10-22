@@ -122,6 +122,9 @@ textarea.input { min-height: 84px; resize: vertical; }
 .nav-group:hover { color: #aeb9c6; }
 .nav-caret { font-size: 9px; width: 9px; flex: none; color: #6f8296; }
 .nav-group-body { display: flex; flex-direction: column; gap: 2px; }
+/* kapali grup: tarayicinin [hidden]{display:none} varsayilani yukaridaki display:flex'e
+   yeniliyordu; bu ozel kural govdeyi gercekten gizler (global [hidden] kurali EKLEME). */
+.nav-group-body[hidden] { display: none; }
 /* 2. seviye alt baslik (kapanmaz): girintili, daha soluk */
 .nav-subgroup { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: #6f8296;
   padding: 8px 18px 4px 30px; }
