@@ -1433,3 +1433,11 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .gkr-f select.input { min-width: 0; }
   .gkr-summary { flex: 1 1 100%; margin-left: 0; white-space: normal; }
 }
+
+/* Tarama (yan yana düğme/sekme şeritleri): Görev Takibi 5 sekme, İş Emirleri 3 sekme
+   360px'te taşıyordu — kendi kutularında yatay kaysınlar, sayfa kaymasın. */
+@media (max-width: 600px) {
+  .gt-tabs { overflow-x: auto; }
+  .gt-tab { flex: none; white-space: nowrap; }
+  #wo-tabs { max-width: 100%; overflow-x: auto; }
+}
