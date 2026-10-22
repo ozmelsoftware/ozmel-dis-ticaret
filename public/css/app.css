@@ -1395,3 +1395,14 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .ss-filters { flex: 1 1 100%; width: 100%; overflow-x: auto; }
   .ss-filters > * { flex: none; white-space: nowrap; }
 }
+
+/* Rotalar: ≤900px'te iç içe kaydırma yok — liste ve detay doğal yükseklikte, sayfa tek
+   başına kayar; liste her ürünü gösterir. (Tek sütun grid'i B3'te zaten ayarlandı.) */
+@media (max-width: 900px) {
+  .rt-root { height: auto; }
+  .rt-body { overflow: visible; }
+  .rt-col-left, .rt-col-right { min-height: auto; }
+  .rt-root .part-list { max-height: none; overflow: visible; flex: none; }
+  .rt-root .panel { flex: none; }
+  .rt-root .panel-body { overflow: visible; }
+}
