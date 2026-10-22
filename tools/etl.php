@@ -662,7 +662,8 @@ $runCollection('work_orders', $D['workorders'] ?? [], function (array $r)
         'product_code_id' => $resolveProduct($str($r['urun'] ?? null)),
         'operation_id'    => $resolveOperation($str($r['operasyon'] ?? null)),
         'work_center_id'  => $resolveWorkCenter($str($r['isMerkezi'] ?? null)),
-        'sequence'        => $int($r['sira'] ?? null),
+        // sira ondalik olabilir (alt operasyon 1.1 / 1.2); migration 049 ile DECIMAL(5,1).
+        'sequence'        => $num($r['sira'] ?? null),
         'target_quantity' => $num($r['hedefMiktar'] ?? null) ?? 0,
         'status'          => $str($r['durum'] ?? null) ?? '',
         'split_label'     => $str($r['splitEtiket'] ?? null),

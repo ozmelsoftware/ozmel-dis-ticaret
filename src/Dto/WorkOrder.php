@@ -38,7 +38,7 @@ final class WorkOrder
             'productCodeId'  => (int) $row['product_code_id'],
             'operationId'    => $row['operation_id'] !== null ? (int) $row['operation_id'] : null,
             'workCenterId'   => $row['work_center_id'] !== null ? (int) $row['work_center_id'] : null,
-            'sequence'       => $row['sequence'] !== null ? (int) $row['sequence'] : null,
+            'sequence'       => $row['sequence'] !== null ? (float) $row['sequence'] : null,
             'targetQuantity' => (float) $row['target_quantity'],
             'status'         => (string) $row['status'],
             'splitLabel'     => $row['split_label'] !== null ? (string) $row['split_label'] : null,
@@ -67,7 +67,7 @@ final class WorkOrder
         }
         if (array_key_exists('sequence', $input)) {
             $val = $input['sequence'];
-            $out['sequence'] = ($val === null || (is_string($val) && trim($val) === '')) ? null : (int) $val;
+            $out['sequence'] = ($val === null || (is_string($val) && trim($val) === '')) ? null : (float) $val;
         }
         if (array_key_exists('targetQuantity', $input)) {
             $out['target_quantity'] = (float) $input['targetQuantity'];
