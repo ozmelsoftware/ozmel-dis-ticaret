@@ -256,15 +256,14 @@
     }
     function renderNav() {
       const cur = parseHash().key;
-      const curRec = BY_KEY[cur];
-      const curTop = (curRec && !curRec.hidden) ? curRec.path[0] : null; // bulunulan sayfanın üst grubu
       const open = loadNavOpen();
       nav.innerHTML = '';
       for (const node of MENU) {
         if (node.item) { nav.appendChild(navItem(node.item, cur, false)); continue; }
         const gkey = node.group;
-        // Bulunulan sayfanın grubu, kapalı kaydedilmiş olsa bile her zaman açık.
-        const isOpen = (open[gkey] !== false) || gkey === curTop;
+        // Yalnız kayıtlı durum: kayıtsız grup açık. Bulunulan sayfanın grubunu route()
+        // kapalıysa açar; böylece kullanıcı başlığa tıklayıp tekrar kapatabilir.
+        const isOpen = open[gkey] !== false;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'nav-group';
@@ -338,8 +337,22 @@
     });
 
     async function route() {
-      const { key, params } = parseHash();
-      const m = BY_KEY[key] || BY_KEY[FIRST_KEY];
+      let { key, params } = parseHash();
+      // Bilinmeyen adres: önce adresi ilk sayfaya düzelt (hashchange tetiklemez), sonra
+      // devam et — adres, içerik, menü vurgusu ve üst şerit hep aynı sayfayı gösterir.
+      if (!BY_KEY[key]) {
+        key = FIRST_KEY;
+        history.replaceState(null, '', '#' + FIRST_KEY);
+      }
+      const m = BY_KEY[key];
+      // Gidilen sayfanın üst grubu kapalı kaydedilmişse aç (kullanıcı sonra kapatabilir).
+      if (!m.hidden && m.path[0]) {
+        const open = loadNavOpen();
+        if (open[m.path[0]] === false) {
+          open[m.path[0]] = true;
+          localStorage.setItem('navOpen', JSON.stringify(open));
+        }
+      }
       renderNav();
       renderCrumb();
       content.innerHTML = `<div class="loading">${t('common.loading')}</div>`;

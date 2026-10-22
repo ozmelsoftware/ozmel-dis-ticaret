@@ -46,7 +46,7 @@ const DICT = {
     'ka.excDatePick': 'Tarih seçin', 'ka.excDup': 'Bu tarih zaten listede', 'ka.excAdded': '{d} analizden hariç tutuldu', 'ka.excRemoveTitle': 'Analize dahil et', 'ka.excRemoveBody': 'Bu tarih analize yeniden dahil edilsin mi?', 'ka.excRemoveConfirm': 'Dahil et', 'ka.excRemoved': '{d} analize dahil edildi',
     'menu.uretim-raporu': 'Üretim Raporu', 'menu.uretim-panosu': 'Üretim Panosu', 'menu.verimlilik': 'Verimlilik', 'menu.downtime-reasons': 'Duruş Nedenleri',
     'menu.uretim-projeksiyonu': 'Üretim Projeksiyonu', 'nav.soon': 'Yakında',
-    'menu.purchase-requests': 'Satınalma İstekleri', 'menu.purchase-receipts': 'Satınalma Girişleri',
+    'menu.purchase-requests': 'Satın Alma İstekleri', 'menu.purchase-receipts': 'Satın Alma Girişleri',
     'menu.stok': 'Stok Durumu',
     'menu.satis-siparisleri': 'Satış Siparişleri', 'menu.orders': 'Üretim Siparişleri', 'menu.sales': 'Satış Raporları',
     'menu.product-codes': 'Kod Tanımları', 'menu.task-people': 'Görev Kişileri',
