@@ -374,7 +374,10 @@
     mqMobile.addEventListener('change', syncNavAria); // viewport değişince aria güncel kalsın
     syncNavAria();
     // Menü bağlantısına basınca hash değişir → route() kapatır. Grup başlığı (chevron)
-    // hash'i değiştirmediğinden menüyü kapatmaz.
+    // hash'i değiştirmediğinden menüyü kapatmaz. Ama AÇIK sayfanın bağlantısına dokununca
+    // hash değişmez (hashchange olmaz) — telefonda çekmece açık kalırdı. Tek delege dinleyici:
+    // tıklanan bir <a> ise çekmeceyi kapat (chevron bir <button>, closest('a') null döner).
+    nav.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
 
     // Çıkış: sunucu oturumunu sil (fire-and-forget), yerel oturumu temizle, giriş ekranına dön.
     logoutBtn.addEventListener('click', () => {
