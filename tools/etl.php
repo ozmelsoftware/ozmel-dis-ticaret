@@ -91,6 +91,7 @@ $repo = [
     'product_trees'   => new App\Repository\ProductTreeRepository($ctx),
     'routes'          => new App\Repository\RouteRepository($ctx),
     'capacities'      => new App\Repository\CapacityRepository($ctx),
+    'capacity_exclusions' => new App\Repository\CapacityExclusionRepository($ctx),
     // Denetim Soruları modülü kaldırıldı (müşteri kararı, Eylül 2026).
     // Geri istenirse bu satır, aşağıdaki audits bloğu ve migration 043 geri alınır.
     // 'audits'          => new App\Repository\AuditRepository($ctx),
@@ -521,6 +522,20 @@ $runCollection('capacities', $D['capacity'] ?? [], function (array $r)
         'minutes'            => $num($r['dakikaPerAdet'] ?? null),
     ]);
     $idMap['capacities'][$r['id']] = $res['id'];
+    return $res['action'];
+});
+
+// Kapasite Analizi'nde hesaba katilmayan gunler (yedekte 1 Temmuz, 196.100 adetlik toplu
+// giris). Projeksiyonun "gercek hiz" hesabi bu tarihler disarida kalmazsa sisir — projeksiyon
+// brief P1. Referans tablo DEGIL: silinen kayit denetimi + reconcile kapsaminda.
+$runCollection('capacity_exclusions', $D['kapasiteHaricTarihler'] ?? [], function (array $r)
+        use ($repo, $str, $date): string {
+    $d = $date($str($r['tarih'] ?? null), 'capacity_exclusions', (string) ($r['id'] ?? ''));
+    if ($d === null) throw new EtlSkip('kapasite haric: tarih bos/gecersiz');
+    $res = $repo['capacity_exclusions']->etlUpsert($str($r['id'] ?? null), [
+        'date' => $d,
+        'note' => $str($r['not'] ?? null),
+    ]);
     return $res['action'];
 });
 
@@ -1012,6 +1027,7 @@ $auditSpec = [
     'product_trees'        => 'urunAgaclari',
     'routes'               => 'routes',
     'capacities'           => 'capacity',
+    'capacity_exclusions'  => 'kapasiteHaricTarihler',
     'tasks'                => 'gorevler',
     'orders'               => 'orders',
     'work_orders'          => 'workorders',
