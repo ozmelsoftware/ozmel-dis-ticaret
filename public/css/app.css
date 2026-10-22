@@ -589,9 +589,14 @@ textarea.input { min-height: 84px; resize: vertical; }
   font: inherit; font-size: 12.5px; padding: 3px 12px; cursor: pointer; }
 .mp-grp-btn.on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-bg); }
 
-.mp-grid table { table-layout: fixed; }
+/* min-width: 210 + 7×130. Her genislikte gecerli — genis ekranda %100 zaten daha buyuk,
+   dar pencerede tablo sikismak yerine .wgrid icinde kayar (table-layout:fixed min-width'i yutuyordu). */
+.mp-grid table { table-layout: fixed; min-width: 1120px; }
 .mp-grid th.mp-mcol, .mp-grid td.mp-mcol { width: 210px; text-align: left; white-space: normal; }
 .mp-grid th:not(.mp-mcol) { min-width: 130px; }
+/* makine adi sutunu yapiskan: gunler yatay kayarken gorunur kalir */
+.mp-grid .mp-mcol { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
+.mp-grid th.mp-mcol { z-index: 2; background: var(--color-neutral-100); }
 .mp-grid td { vertical-align: top; }
 .mp-grid th.mp-today { background: var(--color-accent-200); }
 .mp-grid td.mp-today { background: var(--color-accent-100); }
@@ -1305,9 +1310,20 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 }
 
 /* iOS: 16px'ten kucuk alana dokununca yakinlastirip geri birakmiyor. 900px'e kadar: telefon
-   yan cevrilince (landscape ~landscape genislik) de 16px kalsin. */
+   yan cevrilince (landscape ~landscape genislik) de 16px kalsin. !important bilincli: bu bir
+   tarayici kisiti; modul siniflari (.mp-sel 11.5px, .mp-target 12px) ve satir ici font-size'lar
+   aksi halde ezdigi icin ISTISNASIZ her metin alanini kapsamali. checkbox/radio haric. */
 @media (max-width: 900px) {
-  .input, select, textarea { font-size: 16px; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+  /* Plan hucresi: 16px yaziya gore yukseklikler, alanlar tasmasin */
+  .mp-sel { height: 36px; }
+  .mp-target { height: 34px; }
+}
+/* Uretim Plani ≤600px: makine 150px, gun 120px → min-width 150 + 7×120 = 990px */
+@media (max-width: 600px) {
+  .mp-grid table { min-width: 990px; }
+  .mp-grid th.mp-mcol, .mp-grid td.mp-mcol { width: 150px; }
+  .mp-grid th:not(.mp-mcol) { min-width: 120px; }
 }
 
 /* =========================================================================
