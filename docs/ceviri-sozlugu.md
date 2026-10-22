@@ -864,3 +864,76 @@ Operatörler ekranı iki sekme (`localStorage: ozmel.opr.tab`): **Operatör List
 | gk.excelLibFail | Excel kütüphanesi yüklenemedi — internet bağlantınızı kontrol edin | Excel library could not be loaded — check your internet connection |
 | gk.excelDone | Excel dosyası indirildi | Excel file downloaded |
 | gk.excelFail | Excel oluşturulamadı: {e} | Could not create Excel: {e} |
+
+### Üretim Projeksiyonu
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| proj.subtitle | Açık siparişlerin kalan işi, iş günü takvimine göre gün gün simüle edilir. | Remaining work of open orders is simulated day by day over the working-day calendar. |
+| proj.startDate | Başlangıç: | Start: |
+| proj.startHint | hafta içi · tatil günleri hariç · mesai yok · makine başına günde 1 tam gün | weekdays · holidays excluded · no overtime · one full day per machine per day |
+| proj.scenarioLabel | Ayrıntı / makine yükü senaryosu: | Detail / machine load scenario: |
+| proj.scenarioDefined | Tanımlı kapasite | Defined capacity |
+| proj.scenarioActual | Gerçekleşen (duruşlu) | Actual (with downtime) |
+| proj.onSchedule | Yetişir | On schedule |
+| proj.risky | Riskli | At risk |
+| proj.late | Geç kalır | Late |
+| proj.uncomputable | Hesaplanamaz | Not computable |
+| proj.riskyTitle | Tanımlı kapasiteyle yetişir, gerçekleşen hızla geç kalır | Meets delivery at defined capacity, late at actual speed |
+| proj.cannotFinish | Tamamlanamıyor | Cannot finish |
+| proj.daysLate | {n} gün geç | {n} days late |
+| proj.onTime | tam zamanında | exactly on time |
+| proj.daysEarly | {n} gün erken | {n} days early |
+| proj.daysN | {n} gün | {n} days |
+| proj.warnings | Uyarılar | Warnings |
+| proj.deliveryOn | teslim {d} | delivery {d} |
+| proj.warnDefinedLate | tanımlı kapasiteyle <b>{n} gün geç</b> | at defined capacity <b>{n} days late</b> |
+| proj.warnCannotFinish | <b>tamamlanamıyor</b> | <b>cannot finish</b> |
+| proj.warnActualLate | gerçekleşen hızla {n} gün geç | at actual speed {n} days late |
+| proj.warnActualOnTime | gerçekleşen hızla zamanında | at actual speed on time |
+| proj.longestStep | en uzun adım: {step} | longest step: {step} |
+| proj.warnUncomputable | kapasitesi tanımsız adım var, projeksiyondan çıkarıldı: {steps} | has a step with undefined capacity, excluded from projection: {steps} |
+| proj.ordersTitle | Siparişler | Orders |
+| proj.ordersSub | {n} sipariş · teslim tarihine göre sıralı · satıra tıklayınca adımlar ve makine dağılımı açılır | {n} orders · sorted by delivery date · click a row for steps and machine distribution |
+| proj.colOrder | Sipariş | Order |
+| proj.colProduct | Ürün | Product |
+| proj.colQty | Miktar | Quantity |
+| proj.colDelivery | Teslim | Delivery |
+| proj.colFinishDefined | Bitiş (tanımlı) | Finish (defined) |
+| proj.colFinishActual | Bitiş (gerçekleşen) | Finish (actual) |
+| proj.colStatus | Durum | Status |
+| proj.colStep | Adım | Step |
+| proj.colRemaining | Kalan | Remaining |
+| proj.colDistribution | Makine dağılımı | Machine distribution |
+| proj.colDailyCap | Günlük kapasite | Daily capacity |
+| proj.colStart | Başlangıç | Start |
+| proj.colFinish | Bitiş | Finish |
+| proj.colNote | Not | Note |
+| proj.uncomputableSteps | Kapasitesi tanımsız adım(lar): {steps} | Step(s) with undefined capacity: {steps} |
+| proj.capUndefined | kapasite tanımsız | capacity undefined |
+| proj.perDay | gün | day |
+| proj.byCapacity | Kapasiteye oranla | Proportional to capacity |
+| proj.toDefault | Varsayılana dön | Reset to default |
+| proj.noteDone | tamamlandı | done |
+| proj.noteNoHistory | ⚠ üretim geçmişi yok — tanımlı kapasiteye dayanıyor | ⚠ no production history — based on defined capacity |
+| proj.noteFromRoute | iş emri açılmamış (rotadan) | no work order opened (from route) |
+| proj.loadTitle | Makine doluluğu | Machine load |
+| proj.loadSub | {scenario} kapasite · haftalık % (iş günü başına) · en yüklü 16 makine | {scenario} capacity · weekly % (per working day) · top 16 busiest machines |
+| proj.colMachine | Makine | Machine |
+| proj.colTotalWorkdays | Toplam iş günü | Total working days |
+| proj.holidaysTitle | Tatil günleri | Holidays |
+| proj.holidaysSub | bu günlerde üretim yapılmaz (hafta sonları zaten hariç) | no production on these days (weekends already excluded) |
+| proj.holidaysNone | Tatil günü tanımlı değil. | No holidays defined. |
+| proj.remove | Kaldır | Remove |
+| proj.holidayNotePlaceholder | Açıklama | Note |
+| proj.addHoliday | + Tatil Ekle | + Add Holiday |
+| proj.pickDate | Tarih seçin | Pick a date |
+| proj.dateDup | Bu tarih zaten listede | This date is already in the list |
+| proj.defaultHolidayNote | Tatil | Holiday |
+| proj.emptyNoOrderT | Henüz sipariş yok | No orders yet |
+| proj.emptyNoOrderH | Projeksiyon, açık siparişlerin kalan işi üzerinden hesaplanır. | Projection is computed from the remaining work of open orders. |
+| proj.emptyNoWhT | Çalışma saatleri tanımlı değil | Working hours not defined |
+| proj.emptyNoWhH | Önce Çalışma Saatleri modülünden vardiya saatlerini girin. | First enter shift hours in the Working Hours module. |
+| proj.emptyNoWorkT | Kalan işi olan sipariş yok | No orders with remaining work |
+| proj.emptyNoWorkH | Tüm siparişlerin işi tamamlanmış görünüyor. | All orders appear to be completed. |
+| proj.methodHtml | <b>Nasıl çalışıyor?</b> Her açık siparişin her adımında kalan miktar, o adımın makinelerinin günlük kapasitesiyle gün gün işlenir. Bir adım, <b>kendi {esik} günlük ihtiyacı kadar stok</b> (önceki adımın toplam çıktısı) oluşmadan başlamaz; başladıktan sonra eldeki stok kadar çalışır. Önceki adımın çıktısı bir sonraki iş günü kullanılabilir. Makinede iş sırası: başlamış iş önce, sonra teslim tarihi yakın olan. Parti bölünmez; yalnızca bir adımın miktarı alternatif makineler arasında dağıtılabilir (kararlar kaydedilir, iş emirlerini değiştirmez). <b>Bitiş (tanımlı)</b> Kapasite Yönetimi'ndeki rakamlarla, <b>Bitiş (gerçekleşen)</b> Kapasite Analizi'ndeki duruşlu gerçek hızla (en az {min} üretim günü varsa; yoksa tanımlıyla) hesaplanır. | <b>How does it work?</b> For each step of each open order, the remaining quantity is processed day by day at the daily capacity of that step's machines. A step does not start until <b>stock equal to its own {esik} days of need</b> (the previous step's total output) has formed; once started it runs on the stock on hand. The previous step's output becomes available the next working day. Machine job order: already-started work first, then earliest delivery date. Batches are not split; only one step's quantity may be distributed across alternative machines (decisions are saved and do not change work orders). <b>Finish (defined)</b> is computed with Capacity Management figures, <b>Finish (actual)</b> with the downtime-inclusive actual speed from Capacity Analysis (if at least {min} production days exist; otherwise defined). |
