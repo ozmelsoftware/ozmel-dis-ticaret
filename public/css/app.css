@@ -1385,3 +1385,9 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .part-picker .part-list { width: auto; flex: none; max-height: 45vh; }
   .part-picker .timeline { width: 100%; }
 }
+
+/* Satış Siparişleri filtreleri: ≤600px'te tam genişlik + kendi içinde yatay kayar (sayfa kaymaz) */
+@media (max-width: 600px) {
+  .ss-filters { flex: 1 1 100%; width: 100%; overflow-x: auto; }
+  .ss-filters > * { flex: none; white-space: nowrap; }
+}
