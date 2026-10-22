@@ -19,13 +19,13 @@ import { errorState, esc, confirmDialog } from '../core/states.js';
 import { toast } from '../core/toast.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
-import { shiftWorkMinutes, downtimeMinutes, resolveCapacity } from '../core/capacity.js';
+import { shiftWorkMinutes, resolveCapacity } from '../core/capacity.js';
+import { hesaplaKayitlar, grupla, metrik } from '../core/capacityAnalysis.js';
 import { MONTHS, mondayOf, parseISO, fmtISO } from '../core/report.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const MIN_GUN = 3;                                             // güvenilir öneri için en az gün
-const NOT_IFADELERI = ['iş emri kapamak', 'giriş yapılmıştır'];   // not filtresi ifadeleri
 
 // Oturum boyu modül düzeyinde durum (modüle dönünce korunur).
 const S = { mod: 'tum', deger: 'durussuz', makine: '', arama: '', sirala: null, yon: 1, notDisla: false };
@@ -56,61 +56,12 @@ export async function viewKapasiteAnalizi(container) {
 
   const excApi = resource('capacity-exclusions');
   const capApi = resource('capacities');
-  const woMap = new Map(workOrders.map(w => [w.id, w]));
   const shiftMin = shiftWorkMinutes(wh);
   const gunDk = shiftMin.total;
   const vmin = { 'Sabah': shiftMin['Sabah'], 'Öğleden Sonra': shiftMin['Öğleden Sonra'] };
 
-  // --- Aday kayıtlar + hariç sayaçları (referans kapasiteAnalizKayitlari) ---
-  function hesaplaKayitlar() {
-    const sonuc = { kayitlar: [], haric: { tarih: {}, not: { n: 0, adet: 0 }, mesai: { n: 0, adet: 0 }, bos: { n: 0 } } };
-    if (!gunDk || gunDk <= 0) return sonuc;
-    const haricTarih = new Set(exclusions.map(h => h.date));
-    const adaylar = [];
-    for (const p of production) {
-      const w = woMap.get(p.workOrderId);
-      if (!w) continue;
-      const adet = Number(p.actualQuantity) || 0;
-      if (haricTarih.has(p.date)) { const h = sonuc.haric.tarih[p.date] = sonuc.haric.tarih[p.date] || { n: 0, adet: 0 }; h.n++; h.adet += adet; continue; }
-      const not = (p.note || '').toLocaleLowerCase('tr');
-      if (S.notDisla && NOT_IFADELERI.some(x => not.includes(x))) { sonuc.haric.not.n++; sonuc.haric.not.adet += adet; continue; }
-      if (!Object.prototype.hasOwnProperty.call(vmin, p.shift) || !vmin[p.shift]) { sonuc.haric.mesai.n++; sonuc.haric.mesai.adet += adet; continue; }
-      const durus = downtimeMinutes(p.downtimeStart, p.downtimeEnd, wh);
-      if (adet <= 0 && durus <= 0) { sonuc.haric.bos.n++; continue; }
-      adaylar.push({ p, w, adet, durus, tarih: p.date });
-    }
-    // Aynı makine+gün+vardiyada birden çok iş emri → vardiya süresi eşit bölünür.
-    const grp = {};
-    const anahtar = a => a.w.workCenterId + '|' + a.tarih + '|' + a.p.shift;
-    adaylar.forEach(a => { (grp[anahtar(a)] = grp[anahtar(a)] || new Set()).add(a.w.id); });
-    adaylar.forEach(a => { const n = grp[anahtar(a)].size; a.pay = vmin[a.p.shift] / n; a.paylasimli = n > 1; a.durusDk = Math.min(a.durus, a.pay); });
-    sonuc.kayitlar = adaylar;
-    return sonuc;
-  }
-
-  // Ürün+operasyon+makine(+dönem) bazında topla (referans kapasiteAnalizGrupla).
-  function grupla(kayitlar, donemFn) {
-    const m = {};
-    for (const a of kayitlar) {
-      const donem = donemFn ? donemFn(a.tarih) : '';
-      const key = [a.w.productCodeId, a.w.operationId, a.w.workCenterId, donem].join('|');
-      const g = m[key] = m[key] || { productCodeId: a.w.productCodeId, operationId: a.w.operationId, workCenterId: a.w.workCenterId, donem, adet: 0, plan: 0, durus: 0, paylasilan: 0, gunler: new Set(), kayit: 0 };
-      g.adet += a.adet; g.plan += a.pay; g.durus += a.durusDk; g.gunler.add(a.tarih); g.kayit++;
-      if (a.paylasimli) g.paylasilan += a.pay;
-    }
-    return Object.values(m);
-  }
-
-  function metrik(g) {
-    const net = g.plan - g.durus;
-    return {
-      gun: g.gunler.size, kayit: g.kayit, adet: g.adet,
-      gercek: g.plan > 0 ? g.adet * gunDk / g.plan : null,
-      dsiz: (g.adet > 0 && net > 0) ? g.adet * gunDk / net : null,
-      durusYuzde: g.plan > 0 ? g.durus / g.plan * 100 : 0,
-      paylasimYuzde: g.plan > 0 ? g.paylasilan / g.plan * 100 : 0,
-    };
-  }
+  // Aday kayıtlar / gruplama / metrik → core/capacityAnalysis.js (saf, closure'suz; Üretim
+  // Projeksiyonu da kullanır). Davranış aynı; girdiler parametreyle verilir.
 
   const tanimliGunluk = (productId, wcId, opId) => resolveCapacity(caps, productId, wcId, opId, gunDk);
 
@@ -213,7 +164,7 @@ export async function viewKapasiteAnalizi(container) {
     if (production.length === 0) { container.innerHTML = ''; container.appendChild(emptyBox(t('ka.emptyNoProd'), t('ka.emptyNoProdHint'))); return; }
     if (!gunDk || gunDk <= 0) { container.innerHTML = ''; container.appendChild(emptyBox(t('ka.emptyNoWh'), t('ka.emptyNoWhHint'))); return; }
 
-    const A = hesaplaKayitlar();
+    const A = hesaplaKayitlar(production, workOrders, wh, exclusions, { notDisla: S.notDisla });
     const tumKayit = A.kayitlar;
     const makineIds = [...new Set(tumKayit.map(a => a.w.workCenterId))].sort((a, b) => wcLabel(a).localeCompare(wcLabel(b), 'tr'));
     const gunSayisi = new Set(tumKayit.map(a => a.tarih)).size;
@@ -265,7 +216,7 @@ export async function viewKapasiteAnalizi(container) {
 
   function renderTum(tumKayit) {
     let satirlar = grupla(tumKayit, null).filter(grupFiltre).map(g => {
-      const m = metrik(g);
+      const m = metrik(g, gunDk);
       const tanimli = tanimliGunluk(g.productCodeId, g.workCenterId, g.operationId);
       const oneri = oneriHesapla(tanimli, m.dsiz, m.gun);
       const fark = (tanimli && m.dsiz !== null) ? (m.dsiz - tanimli) / tanimli * 100 : null;
@@ -315,7 +266,7 @@ export async function viewKapasiteAnalizi(container) {
     for (const g of gruplar) {
       const k = [g.productCodeId, g.operationId, g.workCenterId].join('|');
       const s = satirMap[k] = satirMap[k] || { productCodeId: g.productCodeId, operationId: g.operationId, workCenterId: g.workCenterId, adetToplam: 0, donemler: {} };
-      s.adetToplam += g.adet; s.donemler[g.donem] = metrik(g);
+      s.adetToplam += g.adet; s.donemler[g.donem] = metrik(g, gunDk);
     }
     const satirlar = Object.values(satirMap).filter(grupFiltre).sort((a, b) => b.adetToplam - a.adetToplam);
     const etiket = haftalik ? haftaEtiket : aylikEtiket;
