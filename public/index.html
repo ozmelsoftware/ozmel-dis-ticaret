@@ -392,6 +392,12 @@
       location.replace('login.html');
     });
 
+    // bfcache: çıkıştan sonra geri tuşu uygulamayı girişli görünümüyle geri getirebilir.
+    // Sayfa önbellekten geldiyse ve oturum yoksa giriş ekranına zorla.
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && !localStorage.getItem('sessionToken')) location.replace('login.html');
+    });
+
     async function route() {
       setNav(false); // telefonda bağlantıya basınca açık menü kapansın
       let { key, params } = parseHash();
