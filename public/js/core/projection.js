@@ -63,7 +63,7 @@ export function projeksiyonVeriHazirla(data) {
   for (const p of production) producedByWo[p.workOrderId] = (producedByWo[p.workOrderId] || 0) + (Number(p.actualQuantity) || 0);
 
   const siparisler = [];
-  orders.forEach(o => {
+  [...orders].sort((a, b) => a.id - b.id).forEach(o => {   // referans dizi sirasi (API id DESC donduruyor)
     if (o.status === 'Tamamlandı') return;
     const wos = workOrders.filter(w => w.orderId === o.id);
     const asamaMap = {};
@@ -111,13 +111,13 @@ export function projeksiyonVeriHazirla(data) {
 
 // --- simulasyon: gun gun, makine bazinda; senaryo 'tanimli' | 'gercek' ---
 export function projeksiyonSimule(veri, senaryo, baslangic, tatilSet) {
-  const stages = []; const makineListe = {};
+  const stages = []; const makineListe = new Map();   // sayisal anahtarli nesne ekleme sirasini korumaz
   const sorted = veri.siparisler.filter(s => !s.hesaplanamaz);
   sorted.forEach(s => {
     s.stg = s.asamalar.map((a, ai) => {
       const subs = a.aday.filter(c => (a.dagilim[c.key] || 0) > 0).map(c => ({ key: c.key, makine: c.makine, cap: senaryo === 'gercek' ? c.capG : c.capT, rem: a.kalan * a.dagilim[c.key] / 100 }));
       const st = { s, a, ai, subs, cum: a.uretilen, kalan: a.kalan, capSum: subs.reduce((x, y) => x + y.cap, 0), basladi: a.uretilen > 0, bas: null, bit: a.kalan <= 1e-9 ? '' : null };
-      subs.forEach(sb => { sb.st = st; (makineListe[sb.key] = makineListe[sb.key] || { makine: sb.makine, subs: [] }).subs.push(sb); });
+      subs.forEach(sb => { sb.st = st; if (!makineListe.has(sb.key)) makineListe.set(sb.key, { makine: sb.makine, subs: [] }); makineListe.get(sb.key).subs.push(sb); });
       return st;
     });
     s.stg.forEach(st => stages.push(st));
@@ -128,8 +128,7 @@ export function projeksiyonSimule(veri, senaryo, baslangic, tatilSet) {
   while (bekleyen > 0 && sayac < PROJ_MAKS_GUN) {
     const cumBas = new Map(), tamamBas = new Map();
     stages.forEach(st => { cumBas.set(st, st.cum); tamamBas.set(st, st.kalan <= 1e-9); });
-    Object.keys(makineListe).forEach(mk => {
-      const L = makineListe[mk];
+    makineListe.forEach((L, mk) => {
       let kalanGun = 1.0;
       const adaylar = L.subs.filter(sb => sb.rem > 1e-9);
       adaylar.sort((x, y) => {
