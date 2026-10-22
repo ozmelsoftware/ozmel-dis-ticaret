@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=75">
+  <link rel="stylesheet" href="css/app.css?v=76">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
@@ -47,7 +47,7 @@
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 235.828125 259.648438 L 234.976562 251.941406 C 234.859375 250.875 234.765625 249.695312 234.683594 248.394531 C 234.535156 249.464844 234.238281 250.722656 233.808594 252.167969 L 231.574219 259.648438 L 227.417969 259.648438 L 225.183594 252.167969 C 224.75 250.722656 224.453125 249.464844 224.308594 248.394531 C 224.253906 249.183594 224.15625 250.367188 224.015625 251.941406 L 223.164062 259.648438 L 216.308594 259.648438 L 219.628906 240.191406 L 226.847656 240.191406 L 228.226562 245 C 228.265625 245.125 228.328125 245.355469 228.425781 245.679688 C 229.011719 247.699219 229.367188 249.371094 229.503906 250.691406 L 229.625 250.691406 C 229.835938 249.042969 230.277344 247.121094 230.949219 244.921875 L 232.398438 240.191406 L 239.601562 240.191406 L 242.683594 259.648438 Z M 235.828125 259.648438 " />
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 244.558594 259.648438 L 244.558594 240.191406 L 257.570312 240.191406 L 257.570312 245.46875 L 251.417969 245.46875 L 251.417969 247.347656 L 257 247.347656 L 257 252.355469 L 251.417969 252.355469 L 251.417969 254.367188 L 257.730469 254.367188 L 257.730469 259.648438 Z M 244.558594 259.648438 " />
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 260.558594 259.648438 L 260.558594 240.191406 L 267.550781 240.191406 L 267.550781 253.335938 L 274.363281 253.335938 L 274.363281 259.648438 Z M 260.558594 259.648438 " />
-</g></svg></div>
+</g></svg><button class="nav-hide" id="nav-hide" type="button" aria-controls="sidebar" aria-expanded="true">«</button></div>
       <nav class="sidebar-nav" id="nav"></nav>
     </aside>
     <main class="main">
@@ -325,6 +325,7 @@
     function paintChrome() {
       logoutBtn.textContent = t('action.signout');
       navToggle.setAttribute('aria-label', t('nav.open'));
+      navHide.setAttribute('aria-label', t('nav.hide'));
       langEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.lang === getLang()));
     }
     langEl.addEventListener('click', (e) => {
@@ -333,17 +334,45 @@
     });
     onLangChange(() => { renderNav(); renderCrumb(); paintChrome(); });
 
-    // Telefonda açılır-kapanır menü (≤900px). Masaüstünde ☰ gizli, bu durum hiç kurulmaz.
+    // Menü görünürlüğü — iki bağlam:
+    //  • Telefon (≤900px): .nav-open ile açılır çekmece.
+    //  • Masaüstü (≥901px): .nav-collapsed ile tamamen gizlenir (localStorage'da saklanır).
+    // ☰ (#nav-toggle) ve « (#nav-hide) ekran genişliğine göre doğru bağlama etki eder.
     const appEl = document.querySelector('.app');
     const navToggle = document.getElementById('nav-toggle');
+    const navHide = document.getElementById('nav-hide');
     const navBackdrop = document.getElementById('nav-backdrop');
-    function setNav(open) {
-      appEl.classList.toggle('nav-open', open);
-      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const mqMobile = matchMedia('(max-width: 900px)');
+    function syncNavAria() {
+      // Her iki düğme de kenar çubuğunun gerçek görünürlüğünü bildirir.
+      const shown = mqMobile.matches
+        ? appEl.classList.contains('nav-open')
+        : !appEl.classList.contains('nav-collapsed');
+      navToggle.setAttribute('aria-expanded', shown ? 'true' : 'false');
+      navHide.setAttribute('aria-expanded', shown ? 'true' : 'false');
     }
-    navToggle.addEventListener('click', () => setNav(!appEl.classList.contains('nav-open')));
+    function setNav(open) {              // telefon çekmecesi
+      appEl.classList.toggle('nav-open', open);
+      syncNavAria();
+    }
+    function setCollapsed(collapsed) {   // masaüstü gizleme (kalıcı)
+      appEl.classList.toggle('nav-collapsed', collapsed);
+      localStorage.setItem('navCollapsed', collapsed ? '1' : '0');
+      syncNavAria();
+    }
+    if (localStorage.getItem('navCollapsed') === '1') appEl.classList.add('nav-collapsed');
+    navToggle.addEventListener('click', () => {
+      if (mqMobile.matches) setNav(!appEl.classList.contains('nav-open'));
+      else setCollapsed(false);         // masaüstü: menüyü geri getir
+    });
+    navHide.addEventListener('click', () => {
+      if (mqMobile.matches) setNav(false);   // telefon: açık çekmeceyi kapat
+      else setCollapsed(true);               // masaüstü: gizle
+    });
     navBackdrop.addEventListener('click', () => setNav(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
+    mqMobile.addEventListener('change', syncNavAria); // viewport değişince aria güncel kalsın
+    syncNavAria();
     // Menü bağlantısına basınca hash değişir → route() kapatır. Grup başlığı (chevron)
     // hash'i değiştirmediğinden menüyü kapatmaz.
 

@@ -113,6 +113,17 @@ textarea.input { min-height: 84px; resize: vertical; }
 .nav-toggle { display: none; background: none; border: 0; font-size: 22px; line-height: 1;
   color: var(--color-neutral-700); cursor: pointer; padding: 6px 8px; }
 .nav-backdrop { display: none; }
+/* kenar cubugu markasindaki « gizleme dugmesi (sag uc) */
+.nav-hide { margin-left: auto; background: none; border: 0; color: #e6ebf1; cursor: pointer;
+  font-size: 20px; line-height: 1; padding: 4px 8px; opacity: 0.7; }
+.nav-hide:hover { opacity: 1; }
+/* masaustu (≥901px): « kenar cubugunu tamamen gizler, icerik tam genislige yayilir;
+   ust cubuktaki ☰ masaustunde de gorunur olur (geri getirir). nav-collapsed telefonda etkisiz. */
+@media (min-width: 901px) {
+  .app.nav-collapsed { grid-template-columns: 1fr; }
+  .app.nav-collapsed .sidebar { display: none; }
+  .app.nav-collapsed .nav-toggle { display: inline-flex; align-items: center; }
+}
 
 .sidebar { background: var(--color-accent-900); color: #e6ebf1; display: flex; flex-direction: column; overflow: hidden; }
 .sidebar-brand { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px;
