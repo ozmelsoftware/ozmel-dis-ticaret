@@ -613,20 +613,34 @@ $runCollection('orders', $D['orders'] ?? [], function (array $r)
     return $res['action'];
 });
 
-// Projeksiyon dagilim kararlari (orders'tan SONRA — siparis eslemesi gerekir). dagilim
-// anahtarlari MAKINE ADI → mevcut is merkezi id'si (olusturmayan ad haritasi; cozulemeyen
-// anahtar → kaydi atla, sebep raporlanir). Yedekte su an 0 kayit. Referans tablo DEGIL.
+// Projeksiyon dagilim kararlari (orders'tan SONRA — siparis eslemesi gerekir). Referans
+// dagilim anahtarini terimCevir(ad) ile yazar: TR ekranda Ceviri Sozlugu'ndeki Turkce
+// karsilik ("Alttan Cikma Testere 2"), EN ekranda orijinal ad ("Upcut Saw 2"). Cozum sirasi:
+//   1) is merkezi adi haritasi (orijinal ad)
+//   2) bulunamazsa: terimlerde ceviri = anahtar olan kaydin orijinali ile tekrar dene
+//   3) yine yoksa: kaydi atla (sebep raporlanir)
+// Olusturmayan haritalar; yedekte su an 0 kayit. Referans tablo DEGIL.
 $wcByNameProj = $repo['work_centers']->etlMapBy('name');
+$terimCeviriToOrijinal = [];
+foreach (($D['terimCevirileri'] ?? []) as $t) {
+    $o = $str($t['orijinal'] ?? null);
+    $c = $str($t['ceviri'] ?? null);
+    if ($o !== null && $c !== null) $terimCeviriToOrijinal[$c] = $o;
+}
 if ($stoppedAt === null)
 $runCollection('projection_decisions', $D['projeksiyonKararlari'] ?? [], function (array $r)
-        use ($repo, &$idMap, $str, $num, $wcByNameProj): string {
+        use ($repo, &$idMap, $str, $num, $wcByNameProj, $terimCeviriToOrijinal): string {
     $orderId = $idMap['orders'][$r['orderId'] ?? ''] ?? null;
     if ($orderId === null) throw new EtlSkip("projeksiyon karari: siparis bulunamadi ({$r['orderId']})");
     $dagilim = is_array($r['dagilim'] ?? null) ? $r['dagilim'] : [];
     $cozulen = [];
     foreach ($dagilim as $makineAdi => $yuzde) {
-        $wcId = $wcByNameProj[(string) $makineAdi] ?? null;
-        if ($wcId === null) throw new EtlSkip("projeksiyon karari: is merkezi adi cozulemedi ($makineAdi)");
+        $ad = (string) $makineAdi;
+        $wcId = $wcByNameProj[$ad] ?? null;
+        if ($wcId === null && isset($terimCeviriToOrijinal[$ad])) {  // ceviri ise orijinali dene
+            $wcId = $wcByNameProj[$terimCeviriToOrijinal[$ad]] ?? null;
+        }
+        if ($wcId === null) throw new EtlSkip("projeksiyon karari: is merkezi adi cozulemedi ($ad)");
         $cozulen[(string) $wcId] = $yuzde;
     }
     $res = $repo['projection_decisions']->etlUpsert($str($r['id'] ?? null), [
