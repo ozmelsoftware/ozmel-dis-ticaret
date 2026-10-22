@@ -1332,3 +1332,21 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   /* 7 gun: sutun sayisi korunur, hafta kendi kutusunda yatay kayar (gun ~130px) */
   .pano-week { grid-template-columns: repeat(7, minmax(130px, 1fr)); overflow-x: auto; }
 }
+
+/* B3 — yan panel + icerik: tek sutun (ustte liste/panel, altta icerik) */
+@media (max-width: 900px) {
+  .rt-body, .stok-wip, .kk-grid, .gkr-fo-bottom { grid-template-columns: 1fr; }
+}
+
+/* B4 — sabit px sutunlu satirlar: etiket esner, sabitler kuculur, 4 sutun 2 satira kirilir */
+@media (max-width: 600px) {
+  .load-row { grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) 56px; gap: 10px; }
+  .q-row { grid-template-columns: minmax(72px, 100px) minmax(0, 1fr) auto; gap: 10px; }
+  .cap-mstat-row { grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 8px; }
+  .meas-detail .mrow { grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto; gap: 10px; }
+  .gt-dist-row { grid-template-columns: minmax(70px, 110px) minmax(40px, 1fr) 44px; gap: 10px; }
+  /* 4 sutunlu satirlar → 2x2 (etiket+deger, alt satirda detay+sayi) */
+  .gb-bn-row, .gb-risk-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; }
+  /* agac satiri: sabit sutunlar daralir, dugum kolonu esner */
+  .tree-head, .tree-row { grid-template-columns: minmax(0, 1fr) 52px 48px 60px max-content; }
+}
