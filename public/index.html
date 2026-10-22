@@ -109,7 +109,6 @@
     // / t('group.<grup>') ile dile göre çevrilir.
     //   Öğe: [key, dosya, fn]  ·  Sekmeli öğe: { key, tabs: [[key, dosya, fn], ...] }
     //   Grup: { group, items }  ·  Alt gruplu: { group, sub: [{ group, items }, ...] }
-    //   Tekil bağlantı: { item: [key, dosya, fn] }
     const MENU = [
       { group: 'quality', items: [
         ['gunluk-kalite', 'gunlukKalite.js', 'viewGunlukKalite'],
@@ -149,7 +148,9 @@
         ['purchase-receipts', 'purchaseReceipts.js', 'viewPurchaseReceipts'],
         ['sites', 'tedarikciSite.js', 'viewTedarikciSite'],
       ]},
-      { item: ['stok', 'stok.js', 'viewStok'] },
+      { group: 'stock', items: [
+        ['stok', 'stok.js', 'viewStok'],
+      ]},
       { group: 'admin', items: [
         ['tasks', 'tasks.js', 'viewTasks'],
         ['users', 'users.js', 'viewUsers'],
@@ -187,8 +188,6 @@
           reg(node[0], node[1], node[2], path, node[0], node[0], false);
         } else if (node.tabs) {                     // sekmeli öğe
           for (const [k, file, fn] of node.tabs) { reg(k, file, fn, path, node.key, node.key, false); TABGROUPS[k] = node.tabs; }
-        } else if (node.item) {                     // tekil üst bağlantı
-          reg(node.item[0], node.item[1], node.item[2], [], node.item[0], node.item[0], false);
         } else if (node.items) {                    // grup
           for (const it of node.items) walk(it, [...path, node.group]);
         } else if (node.sub) {                      // alt gruplu grup
@@ -261,7 +260,6 @@
       const open = loadNavOpen();
       nav.innerHTML = '';
       for (const node of MENU) {
-        if (node.item) { nav.appendChild(navItem(node.item, cur, false)); continue; }
         const gkey = node.group;
         // Yalnız kayıtlı durum: kayıtsız grup açık. Bulunulan sayfanın grubunu route()
         // kapalıysa açar; böylece kullanıcı başlığa tıklayıp tekrar kapatabilir.

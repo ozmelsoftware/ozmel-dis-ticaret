@@ -13,7 +13,7 @@ const DICT = {
     'group.quality': 'Kalite', 'group.production': 'Üretim',
     'group.productionPlanning': 'Üretim Planlama', 'group.productionAnalysis': 'Üretim Analiz ve Raporlama',
     'group.productManagement': 'Ürün Yönetimi', 'group.sales': 'Satış',
-    'group.purchasing': 'Satın Alma', 'group.admin': 'Yönetim',
+    'group.purchasing': 'Satın Alma', 'group.stock': 'Stok', 'group.admin': 'Yönetim',
     // — menü —
     'menu.dashboard': 'Genel Bakış', 'menu.incoming-inspections': 'Giriş Kalite Kontrolleri',
     'menu.first-off-points': 'First-Off Noktaları', 'menu.first-off-records': 'First-Off Kayıtları',
@@ -756,7 +756,7 @@ const DICT = {
     'group.quality': 'Quality', 'group.production': 'Production',
     'group.productionPlanning': 'Production Planning', 'group.productionAnalysis': 'Production Analysis & Reporting',
     'group.productManagement': 'Product Management', 'group.sales': 'Sales',
-    'group.purchasing': 'Purchasing', 'group.admin': 'Administration',
+    'group.purchasing': 'Purchasing', 'group.stock': 'Stock', 'group.admin': 'Administration',
     // — menu —
     'menu.dashboard': 'Dashboard', 'menu.incoming-inspections': 'Incoming Inspections',
     'menu.first-off-points': 'First-Off Points', 'menu.first-off-records': 'First-Off Records',
