@@ -204,6 +204,7 @@ export async function viewWorkOrders(container, params) {
 
   function renderDowntimeTab() {
     const host = container.querySelector('#wo-body');
+    host.classList.remove('wo-order-grid'); // Siparis sekmesinin birakmis olabilecegi duzen
     host.style.cssText = 'flex:1; min-height:0; overflow-y:auto;';
     host.innerHTML = `
       <div style="background:#fff; border:1px solid var(--color-neutral-400);">
@@ -325,6 +326,7 @@ export async function viewWorkOrders(container, params) {
     const host = container.querySelector('#wo-body');
     // Duzen sinifa tasindi (satir ici stil medya sorgusuyla ezilemiyordu): .wo-order-grid
     // masaustunde iki sutun, ≤900px'te tek sutun (siparis listesi ustte, iş emirleri altta).
+    host.style.cssText = ''; // diger sekmelerin biraktigi satir ici stili temizle
     host.classList.add('wo-order-grid');
     host.innerHTML = `
       <div style="background:#fff; border:1px solid var(--color-neutral-400); display:flex; flex-direction:column; min-height:0;">
@@ -728,6 +730,7 @@ export async function viewWorkOrders(container, params) {
   // ---------- SEKME 2: Liste ----------
   function renderListTab() {
     const host = container.querySelector('#wo-body');
+    host.classList.remove('wo-order-grid'); // Siparis sekmesinin birakmis olabilecegi duzen
     host.style.cssText = 'flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:20px;';
     host.innerHTML = `
       <div style="flex:none; background:#fff; border:1px solid var(--color-neutral-400); padding:11px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
