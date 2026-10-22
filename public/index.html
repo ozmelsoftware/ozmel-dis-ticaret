@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=72">
+  <link rel="stylesheet" href="css/app.css?v=73">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
@@ -174,6 +174,9 @@
     //   crumbKey → üst şeritteki yaprak etiketi (sekmelerde birleşik "work-centers-operations")
     //   navKey   → menüde vurgulanacak bağlantı (sekmelerde birleşik öğe)
     const BY_KEY = {};
+    // Sekme grupları (Adım 2): sekmeli bir öğenin her tab anahtarı → o öğenin tabs dizisi.
+    // route() bu sayfalardayken içeriğin üstüne sekme şeridi çizer.
+    const TABGROUPS = {};
     let FIRST_KEY = null;
     function reg(key, file, fn, path, crumbKey, navKey, hidden) {
       BY_KEY[key] = { key, file, fn, path, crumbKey, navKey, hidden };
@@ -184,7 +187,7 @@
         if (Array.isArray(node)) {                 // yaprak öğe
           reg(node[0], node[1], node[2], path, node[0], node[0], false);
         } else if (node.tabs) {                     // sekmeli öğe
-          for (const [k, file, fn] of node.tabs) reg(k, file, fn, path, node.key, node.key, false);
+          for (const [k, file, fn] of node.tabs) { reg(k, file, fn, path, node.key, node.key, false); TABGROUPS[k] = node.tabs; }
         } else if (node.item) {                     // tekil üst bağlantı
           reg(node.item[0], node.item[1], node.item[2], [], node.item[0], node.item[0], false);
         } else if (node.items) {                    // grup
@@ -355,16 +358,38 @@
       }
       renderNav();
       renderCrumb();
-      content.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
+      content.innerHTML = '';
+      // Sekmeli sayfa (Adım 2): içeriğin üstüne sekme şeridi + ayrı modül alanı. Modül
+      // şeridin ALTINDAKİ alana çizilir; eski adresler (#work-centers / #operations?id=…)
+      // aynen çalışır. Sekmeli değilse modül doğrudan content'e çizilir.
+      let target = content;
+      const tabs = TABGROUPS[key];
+      if (tabs) {
+        const strip = document.createElement('div');
+        strip.className = 'tab-strip';
+        for (const [k] of tabs) {
+          const a = document.createElement('a');
+          a.href = '#' + k;
+          a.className = 'tab' + (k === key ? ' active' : '');
+          a.textContent = t('menu.' + k);
+          strip.appendChild(a);
+        }
+        const area = document.createElement('div');
+        area.className = 'tab-content';
+        content.appendChild(strip);
+        content.appendChild(area);
+        target = area;
+      }
+      target.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
       const showErr = (err) => {
-        content.innerHTML = `<div class="state error"><div class="state-title">${t('err.GENERIC')}</div>
+        target.innerHTML = `<div class="state error"><div class="state-title">${t('err.GENERIC')}</div>
           <div class="state-msg">${err && err.message ? err.message : err}</div></div>`;
       };
       try {
         const mod = await import(`./js/modules/${m.file}?v=95`);
         // view fonksiyonu async — hatası sessiz kalmasın, ekranda göster.
         // params (ör. {id}) çapraz bağlantı odağı için modüle geçilir.
-        const p = mod[m.fn](content, params);
+        const p = mod[m.fn](target, params);
         if (p && p.catch) p.catch(showErr);
       } catch (err) {
         showErr(err);
