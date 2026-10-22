@@ -199,7 +199,7 @@ export async function viewKapasiteAnalizi(container) {
         ${segBtn('durussuz', t('ka.valDowntimeless'), 'deger', S.deger)}${segBtn('gercek', t('ka.valActual'), 'deger', S.deger)}
       </div>`}
       <div style="display:flex;gap:8px;align-items:center;">
-        <select id="ka-makine" style="padding:6px 8px;">
+        <select id="ka-makine" class="input" style="padding:6px 8px;">
           <option value="">${esc(t('ka.allMachines'))}</option>
           ${makineIds.map(id => `<option value="${id}" ${S.makine === String(id) ? 'selected' : ''}>${esc(wcLabel(id))}</option>`).join('')}
         </select>
