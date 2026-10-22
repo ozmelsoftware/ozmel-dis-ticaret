@@ -1,0 +1,2732 @@
+{
+ "kaynak": "qfw_konsol_yedek_2026-10-22 (2).json",
+ "baslangic": "2026-10-23",
+ "notDisla": true,
+ "ozet": {
+  "Yetişir": 15,
+  "Riskli": 1,
+  "Geç kalır": 10,
+  "Hesaplanamaz": 0
+ },
+ "siparisler": [
+  {
+   "no": "SP-2026-50484",
+   "urun": "400543",
+   "miktar": 400,
+   "teslim": "2026-10-26",
+   "bitisTanimli": "2026-10-30",
+   "bitisGercek": "2026-10-30",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-28",
+     "bit": "2026-10-30"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-28",
+     "bit": "2026-10-30"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50484",
+   "urun": "400457",
+   "miktar": 500,
+   "teslim": "2026-10-26",
+   "bitisTanimli": "2026-11-02",
+   "bitisGercek": "2026-11-02",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50594",
+   "urun": "221081",
+   "miktar": 40000,
+   "teslim": "2026-11-06",
+   "bitisTanimli": "2027-01-11",
+   "bitisGercek": "2027-01-07",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": "2026-10-23",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-10-23",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-27",
+     "bit": "2026-11-18"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-10-30",
+     "bit": "2026-12-25"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-06",
+     "bit": "2027-01-01"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-12",
+     "bit": "2027-01-07"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-27",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-12-01",
+     "bit": "2027-01-11"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": "2026-10-23",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-10-23",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-27",
+     "bit": "2026-11-18"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-03",
+     "bit": "2026-12-29"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-09",
+     "bit": "2027-01-01"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-11",
+     "bit": "2027-01-05"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-25",
+     "bit": "2027-01-06"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-27",
+     "bit": "2027-01-07"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50485",
+   "urun": "400543",
+   "miktar": 400,
+   "teslim": "2026-11-09",
+   "bitisTanimli": "2026-11-05",
+   "bitisGercek": "2026-11-04",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-02",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-04",
+     "bit": "2026-11-05"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-03",
+     "bit": "2026-11-04"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50503",
+   "urun": "221175",
+   "miktar": 20000,
+   "teslim": "2026-11-09",
+   "bitisTanimli": "2026-11-13",
+   "bitisGercek": "2026-11-13",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-10-23",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-23",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-10-26",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-28",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-02",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-11-06",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-10",
+     "bit": "2026-11-13"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-10-23",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-23",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-10-26",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-10-28",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-02",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-11-06",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-10",
+     "bit": "2026-11-13"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221122",
+   "miktar": 6000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2026-11-19",
+   "bitisGercek": "2027-01-14",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-23",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-03",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-05",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-10",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-11-13",
+     "bit": "2026-11-17"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-18",
+     "bit": "2026-11-19"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-23",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-03",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-05",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-06",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-08",
+     "bit": "2027-01-12"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-13",
+     "bit": "2027-01-14"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221149",
+   "miktar": 1000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2027-01-12",
+   "bitisGercek": "2027-01-14",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-27",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-09",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-07",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-11",
+     "bit": "2027-01-11"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-12",
+     "bit": "2027-01-12"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-27",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-09",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-08",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-12",
+     "bit": "2027-01-12"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-14",
+     "bit": "2027-01-14"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221156",
+   "miktar": 1000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2027-01-12",
+   "bitisGercek": "2027-01-14",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-04",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-08",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-11",
+     "bit": "2027-01-11"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-12",
+     "bit": "2027-01-12"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-04",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-08",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-12",
+     "bit": "2027-01-13"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-14",
+     "bit": "2027-01-14"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221147",
+   "miktar": 1000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2026-11-02",
+   "bitisGercek": "2026-11-02",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221182",
+   "miktar": 1000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2026-11-02",
+   "bitisGercek": "2026-11-02",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-23",
+     "bit": "2026-10-23"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221121",
+   "miktar": 11000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2026-10-28",
+   "bitisGercek": "2026-10-28",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "9",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "10",
+     "bas": "2026-10-23",
+     "bit": "2026-10-28"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "9",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "10",
+     "bas": "2026-10-23",
+     "bit": "2026-10-28"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50723",
+   "urun": "221175",
+   "miktar": 14000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2027-01-20",
+   "bitisGercek": "2027-01-21",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-05",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-10",
+     "bit": "2026-11-16"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-08",
+     "bit": "2027-01-15"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-14",
+     "bit": "2027-01-18"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-18",
+     "bit": "2027-01-20"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-05",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-10",
+     "bit": "2026-11-16"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-08",
+     "bit": "2027-01-15"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-15",
+     "bit": "2027-01-19"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-19",
+     "bit": "2027-01-21"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50741",
+   "urun": "221124",
+   "miktar": 4000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2027-01-27",
+   "bitisGercek": "2027-01-27",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-12-25",
+     "bit": "2026-12-29"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-12-30",
+     "bit": "2026-12-31"
+    },
+    {
+     "sira": "7",
+     "bas": "2027-01-01",
+     "bit": "2027-01-07"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-15",
+     "bit": "2027-01-21"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-22",
+     "bit": "2027-01-25"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-26",
+     "bit": "2027-01-27"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": "2026-12-29",
+     "bit": "2026-12-31"
+    },
+    {
+     "sira": "6",
+     "bas": "2027-01-01",
+     "bit": "2027-01-04"
+    },
+    {
+     "sira": "7",
+     "bas": "2027-01-04",
+     "bit": "2027-01-07"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-15",
+     "bit": "2027-01-21"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-22",
+     "bit": "2027-01-25"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-01-26",
+     "bit": "2027-01-27"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50741",
+   "urun": "221158",
+   "miktar": 2000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2026-11-03",
+   "bitisGercek": "2026-11-03",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-02",
+     "bit": "2026-11-03"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-02",
+     "bit": "2026-11-03"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50741",
+   "urun": "221161",
+   "miktar": 2000,
+   "teslim": "2026-11-13",
+   "bitisTanimli": "2026-11-04",
+   "bitisGercek": "2026-11-05",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-10",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-03",
+     "bit": "2026-11-04"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-10",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "9",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "10",
+     "bas": "2026-11-04",
+     "bit": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50486",
+   "urun": "400555",
+   "miktar": 100,
+   "teslim": "2026-11-23",
+   "bitisTanimli": "2026-11-05",
+   "bitisGercek": "2026-11-05",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": "2026-10-26",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": "2026-10-28",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "4",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "5",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "6",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "7",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50486",
+   "urun": "400467",
+   "miktar": 100,
+   "teslim": "2026-11-23",
+   "bitisTanimli": "2026-11-16",
+   "bitisGercek": "2026-11-16",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-27",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-10-28",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-10-30",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-03",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-06",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-16",
+     "bit": "2026-11-16"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-30",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-03",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-09",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-16",
+     "bit": "2026-11-16"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50486",
+   "urun": "400468",
+   "miktar": 100,
+   "teslim": "2026-11-23",
+   "bitisTanimli": "2026-11-16",
+   "bitisGercek": "2026-11-16",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-27",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-10-28",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-10-30",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-03",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-16",
+     "bit": "2026-11-16"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-03",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-09",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-10",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-12",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-16",
+     "bit": "2026-11-16"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50486",
+   "urun": "226181",
+   "miktar": 500,
+   "teslim": "2026-11-23",
+   "bitisTanimli": "2026-11-17",
+   "bitisGercek": "2026-11-17",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-10-26",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-11",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-16",
+     "bit": "2026-11-17"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "1.1",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-10-26",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-11",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-16",
+     "bit": "2026-11-17"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50504",
+   "urun": "221122",
+   "miktar": 20000,
+   "teslim": "2026-11-23",
+   "bitisTanimli": "2027-02-05",
+   "bitisGercek": "2027-02-04",
+   "durum": "Geç kalır",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": "2026-11-05",
+     "bit": "2026-11-19"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-12",
+     "bit": "2026-11-20"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-16",
+     "bit": "2026-11-24"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-18",
+     "bit": "2026-11-27"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-12-29",
+     "bit": "2027-01-08"
+    },
+    {
+     "sira": "6",
+     "bas": "2027-01-05",
+     "bit": "2027-01-11"
+    },
+    {
+     "sira": "7",
+     "bas": "2027-01-07",
+     "bit": "2027-01-19"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-21",
+     "bit": "2027-02-01"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-26",
+     "bit": "2027-02-04"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-02-01",
+     "bit": "2027-02-05"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": "2026-11-10",
+     "bit": "2026-11-27"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-17",
+     "bit": "2026-11-30"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-19",
+     "bit": "2026-12-01"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-23",
+     "bit": "2026-12-03"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-12-31",
+     "bit": "2027-01-11"
+    },
+    {
+     "sira": "6",
+     "bas": "2027-01-06",
+     "bit": "2027-01-12"
+    },
+    {
+     "sira": "7",
+     "bas": "2027-01-08",
+     "bit": "2027-01-18"
+    },
+    {
+     "sira": "8",
+     "bas": "2027-01-21",
+     "bit": "2027-02-01"
+    },
+    {
+     "sira": "9",
+     "bas": "2027-01-27",
+     "bit": "2027-02-02"
+    },
+    {
+     "sira": "10",
+     "bas": "2027-02-01",
+     "bit": "2027-02-04"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50487",
+   "urun": "226181",
+   "miktar": 500,
+   "teslim": "2026-12-07",
+   "bitisTanimli": "2026-11-18",
+   "bitisGercek": "2026-11-18",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": "2026-10-23",
+     "bit": "2026-10-26"
+    },
+    {
+     "sira": "1.1",
+     "bas": "2026-10-23",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-26",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-02",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-13",
+     "bit": "2026-11-16"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-17",
+     "bit": "2026-11-18"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": "2026-10-23",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "1.1",
+     "bas": "2026-10-23",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "2",
+     "bas": null,
+     "bit": null
+    },
+    {
+     "sira": "3",
+     "bas": "2026-10-26",
+     "bit": "2026-10-27"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-02",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-13",
+     "bit": "2026-11-16"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-17",
+     "bit": "2026-11-18"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50487",
+   "urun": "400416",
+   "miktar": 100,
+   "teslim": "2026-12-07",
+   "bitisTanimli": "2026-11-17",
+   "bitisGercek": "2026-11-17",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-27",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-10-30",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-03",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-10",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-13",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-17",
+     "bit": "2026-11-17"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-09",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-10",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-11",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-13",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-17",
+     "bit": "2026-11-17"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50487",
+   "urun": "400452",
+   "miktar": 100,
+   "teslim": "2026-12-07",
+   "bitisTanimli": "2026-11-17",
+   "bitisGercek": "2026-11-17",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-28",
+     "bit": "2026-10-28"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-03",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-13",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-17",
+     "bit": "2026-11-17"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": "2026-11-02",
+     "bit": "2026-11-02"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-06",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-10",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-12",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-16",
+     "bit": "2026-11-16"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-17",
+     "bit": "2026-11-17"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50505",
+   "urun": "221171",
+   "miktar": 10000,
+   "teslim": "2026-12-07",
+   "bitisTanimli": "2026-12-07",
+   "bitisGercek": "2026-12-15",
+   "durum": "Riskli",
+   "asamalarTanimli": [
+    {
+     "sira": "1",
+     "bas": "2026-11-19",
+     "bit": "2026-11-26"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-26",
+     "bit": "2026-11-30"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-30",
+     "bit": "2026-12-02"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-12-02",
+     "bit": "2026-12-07"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1",
+     "bas": "2026-11-27",
+     "bit": "2026-12-04"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-12-04",
+     "bit": "2026-12-08"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-12-08",
+     "bit": "2026-12-10"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-12-10",
+     "bit": "2026-12-15"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50488",
+   "urun": "400415",
+   "miktar": 400,
+   "teslim": "2026-12-21",
+   "bitisTanimli": "2026-11-20",
+   "bitisGercek": "2026-11-23",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": "2026-10-28",
+     "bit": "2026-10-30"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-02",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-05",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-11",
+     "bit": "2026-11-11"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-12",
+     "bit": "2026-11-17"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-18",
+     "bit": "2026-11-18"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-20",
+     "bit": "2026-11-20"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": "2026-11-02",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-04",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-09",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-11",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-13",
+     "bit": "2026-11-13"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-16",
+     "bit": "2026-11-19"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-20",
+     "bit": "2026-11-20"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-23",
+     "bit": "2026-11-23"
+    }
+   ]
+  },
+  {
+   "no": "SP-2026-50488",
+   "urun": "400453",
+   "miktar": 50,
+   "teslim": "2026-12-21",
+   "bitisTanimli": "2026-11-20",
+   "bitisGercek": "2026-11-24",
+   "durum": "Yetişir",
+   "asamalarTanimli": [
+    {
+     "sira": "1.1",
+     "bas": "2026-11-03",
+     "bit": "2026-11-03"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-04",
+     "bit": "2026-11-04"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-10",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-12",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-17",
+     "bit": "2026-11-17"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-19",
+     "bit": "2026-11-19"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-20",
+     "bit": "2026-11-20"
+    }
+   ],
+   "asamalarGercek": [
+    {
+     "sira": "1.1",
+     "bas": "2026-11-05",
+     "bit": "2026-11-05"
+    },
+    {
+     "sira": "1.2",
+     "bas": "2026-11-06",
+     "bit": "2026-11-06"
+    },
+    {
+     "sira": "2",
+     "bas": "2026-11-09",
+     "bit": "2026-11-09"
+    },
+    {
+     "sira": "3",
+     "bas": "2026-11-10",
+     "bit": "2026-11-10"
+    },
+    {
+     "sira": "4",
+     "bas": "2026-11-12",
+     "bit": "2026-11-12"
+    },
+    {
+     "sira": "5",
+     "bas": "2026-11-16",
+     "bit": "2026-11-16"
+    },
+    {
+     "sira": "6",
+     "bas": "2026-11-19",
+     "bit": "2026-11-19"
+    },
+    {
+     "sira": "7",
+     "bas": "2026-11-23",
+     "bit": "2026-11-23"
+    },
+    {
+     "sira": "8",
+     "bas": "2026-11-24",
+     "bit": "2026-11-24"
+    }
+   ]
+  }
+ ],
+ "not": "Referans index.html (22 Ekim) projeksiyonVeriHazirla + projeksiyonSimule ile hesaplandı; KAP_AN_NOT_DISLA=true; asamalar* alanları hata ayıklama için."
+}
