@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=70">
+  <link rel="stylesheet" href="css/app.css?v=71">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
@@ -103,66 +103,103 @@
     window.SESSION_ROLE = localStorage.getItem('sessionRole') || 'editor';
     window.SESSION_USER = localStorage.getItem('sessionUser') || 'Kullanıcı';
 
-    // Modül kaydı: [grupAnahtarı, [[key, dosya, fn], ...]]. Etiketler t('menu.<key>')
-    // / t('group.<grup>') ile — dile göre çevrilir.
-    const GROUPS = [
-      ['general', [['dashboard', 'dashboard.js', 'viewDashboard']]],
-      ['supplierQuality', [
-        ['sites', 'tedarikciSite.js', 'viewTedarikciSite'],
+    // Modül kaydı — iç içe menü ağacı (Oytun kararı, 22 Ekim). Etiketler t('menu.<key>')
+    // / t('group.<grup>') ile dile göre çevrilir.
+    //   Öğe: [key, dosya, fn]  ·  Sekmeli öğe: { key, tabs: [[key, dosya, fn], ...] }
+    //   Grup: { group, items }  ·  Alt gruplu: { group, sub: [{ group, items }, ...] }
+    //   Tekil bağlantı: { item: [key, dosya, fn] }
+    const MENU = [
+      { group: 'quality', items: [
         ['gunluk-kalite', 'gunlukKalite.js', 'viewGunlukKalite'],
-        ['kalite-kontrol', 'kaliteKontrol.js', 'viewKaliteKontrol'],
-      ]],
-      ['production', [
-        ['work-centers', 'workCenters.js', 'viewWorkCenters'],
-        ['operations', 'operations.js', 'viewOperations'],
-        ['operators', 'operators.js', 'viewOperators'],
+      ]},
+      { group: 'production', sub: [
+        { group: 'productionPlanning', items: [
+          ['machine-plans', 'machinePlans.js', 'viewMachinePlans'],
+          ['work-orders', 'workOrders.js', 'viewWorkOrders'],
+          ['production', 'production.js', 'viewProduction'],
+          ['orders', 'orders.js', 'viewOrders'],
+        ]},
+        { group: 'productionAnalysis', items: [
+          ['kapasite-analizi', 'kapasiteAnalizi.js', 'viewKapasiteAnalizi'],
+          ['uretim-raporu', 'uretimRaporu.js', 'viewUretimRaporu'],
+          ['uretim-panosu', 'uretimPanosu.js', 'viewUretimPanosu'],
+          ['verimlilik', 'verimlilik.js', 'viewVerimlilik'],
+        ]},
+      ]},
+      { group: 'productManagement', items: [
         ['routes', 'routes.js', 'viewRoutes'],
+        // Sekmeli öğe: menüde tek satır (#work-centers'a gider); sekme şeridi Adım 2.
+        { key: 'work-centers-operations', tabs: [
+          ['work-centers', 'workCenters.js', 'viewWorkCenters'],
+          ['operations', 'operations.js', 'viewOperations'],
+        ]},
         ['capacities', 'capacities.js', 'viewCapacities'],
-        ['kapasite-analizi', 'kapasiteAnalizi.js', 'viewKapasiteAnalizi'],
-        ['machine-plans', 'machinePlans.js', 'viewMachinePlans'],
-        ['work-orders', 'workOrders.js', 'viewWorkOrders'],
-        ['production', 'production.js', 'viewProduction'],
-        ['uretim-raporu', 'uretimRaporu.js', 'viewUretimRaporu'],
-        ['uretim-panosu', 'uretimPanosu.js', 'viewUretimPanosu'],
-        ['verimlilik', 'verimlilik.js', 'viewVerimlilik'],
         ['product-trees', 'productTrees.js', 'viewProductTrees'],
-      ]],
-      ['purchasingStock', [
+        ['product-codes', 'productCodes.js', 'viewProductCodes'],
+      ]},
+      { group: 'sales', items: [
+        ['satis-siparisleri', 'satisSiparisleri.js', 'viewSatisSiparisleri'],
+        ['sales', 'salesReports.js', 'viewSalesReports'],
+      ]},
+      { group: 'purchasing', items: [
         ['purchase-requests', 'purchaseRequests.js', 'viewPurchaseRequests'],
         ['purchase-receipts', 'purchaseReceipts.js', 'viewPurchaseReceipts'],
-        ['stok', 'stok.js', 'viewStok'],
-      ]],
-      ['sales', [
-        ['satis-siparisleri', 'satisSiparisleri.js', 'viewSatisSiparisleri'],
-        ['orders', 'orders.js', 'viewOrders'],
-        ['sales', 'salesReports.js', 'viewSalesReports'],
-      ]],
-      ['definitions', [
-        ['product-codes', 'productCodes.js', 'viewProductCodes'],
-        ['terms', 'terms.js', 'viewTerms'],
-        ['working-hours', 'workingHours.js', 'viewWorkingHours'],
-        ['downtime-reasons', 'downtimeReasons.js', 'viewDowntimeReasons'],
-        // Nokta tanımları birer TANIM — Günlük Kalite'yi kullanan kişi nadiren dokunur
-        // (müşteri kararı). Modül dosyaları değişmedi, yalnız menü grubu.
-        ['first-off-points', 'firstOffPoints.js', 'viewFirstOffPoints'],
-        ['hourly-points', 'hourlyPoints.js', 'viewHourlyPoints'],
-      ]],
-      ['admin', [
+        ['sites', 'tedarikciSite.js', 'viewTedarikciSite'],
+      ]},
+      { item: ['stok', 'stok.js', 'viewStok'] },
+      { group: 'admin', items: [
         ['tasks', 'tasks.js', 'viewTasks'],
         ['users', 'users.js', 'viewUsers'],
-      ]],
+        ['operators', 'operators.js', 'viewOperators'],
+      ]},
     ];
 
+    // Menüde görünmez, adresle açılmaya devam eder — silinmedi (Oytun kararı, 22 Ekim).
+    const HIDDEN = [
+      ['dashboard', 'dashboard.js', 'viewDashboard'],
+      ['kalite-kontrol', 'kaliteKontrol.js', 'viewKaliteKontrol'],
+      ['first-off-points', 'firstOffPoints.js', 'viewFirstOffPoints'],
+      ['hourly-points', 'hourlyPoints.js', 'viewHourlyPoints'],
+      ['working-hours', 'workingHours.js', 'viewWorkingHours'],
+      ['terms', 'terms.js', 'viewTerms'],
+      ['downtime-reasons', 'downtimeReasons.js', 'viewDowntimeReasons'],
+    ];
+
+    // BY_KEY: her kayıt yolunu (path: grup anahtarları), crumb ve vurgu anahtarını taşır.
+    //   path     → üst şerit grup segmentleri (gizli sayfada boş)
+    //   crumbKey → üst şeritteki yaprak etiketi (sekmelerde birleşik "work-centers-operations")
+    //   navKey   → menüde vurgulanacak bağlantı (sekmelerde birleşik öğe)
     const BY_KEY = {};
-    for (const [group, items] of GROUPS)
-      for (const [key, file, fn] of items) BY_KEY[key] = { key, file, fn, group };
+    let FIRST_KEY = null;
+    function reg(key, file, fn, path, crumbKey, navKey, hidden) {
+      BY_KEY[key] = { key, file, fn, path, crumbKey, navKey, hidden };
+      if (!hidden && FIRST_KEY === null) FIRST_KEY = key;
+    }
+    (function buildIndex() {
+      const walk = (node, path) => {
+        if (Array.isArray(node)) {                 // yaprak öğe
+          reg(node[0], node[1], node[2], path, node[0], node[0], false);
+        } else if (node.tabs) {                     // sekmeli öğe
+          for (const [k, file, fn] of node.tabs) reg(k, file, fn, path, node.key, node.key, false);
+        } else if (node.item) {                     // tekil üst bağlantı
+          reg(node.item[0], node.item[1], node.item[2], [], node.item[0], node.item[0], false);
+        } else if (node.items) {                    // grup
+          for (const it of node.items) walk(it, [...path, node.group]);
+        } else if (node.sub) {                      // alt gruplu grup
+          for (const s of node.sub) walk(s, [...path, node.group]);
+        }
+      };
+      for (const node of MENU) walk(node, []);
+      for (const [key, file, fn] of HIDDEN) reg(key, file, fn, [], key, key, true);
+    })();
 
     // Hash'i modül anahtarı + parametrelere ayırır: "#work-orders?id=5" -> { key, params:{id} }.
     // Çapraz bağlantılar (sipariş detayından iş emri/ürün) bu ?id desenini kullanır.
+    // Boş hash → menünün ilk öğesi (FIRST_KEY).
     function parseHash() {
       const raw = location.hash.slice(1);
       const qi = raw.indexOf('?');
-      const key = (qi < 0 ? raw : raw.slice(0, qi)) || 'work-centers';
+      const key = (qi < 0 ? raw : raw.slice(0, qi)) || FIRST_KEY;
       const params = {};
       if (qi >= 0) for (const [k, v] of new URLSearchParams(raw.slice(qi + 1))) params[k] = v;
       return { key, params };
@@ -172,27 +209,76 @@
     const content = document.getElementById('content');
     const crumb = document.getElementById('crumb');
 
+    // Açık grup durumu localStorage'da ('navOpen'); kayıtsız grup açık varsayılır.
+    function loadNavOpen() {
+      try { return JSON.parse(localStorage.getItem('navOpen')) || {}; } catch { return {}; }
+    }
+    function toggleGroup(gkey) {
+      const open = loadNavOpen();
+      open[gkey] = !(open[gkey] !== false);   // açık->kapalı, kapalı/kayıtsız->açık
+      localStorage.setItem('navOpen', JSON.stringify(open));
+      renderNav();
+    }
+    function navLink(key, cur, nested) {
+      const a = document.createElement('a');
+      a.href = '#' + key;
+      a.textContent = t('menu.' + key);
+      a.dataset.key = key;
+      if (nested) a.className = 'nested';
+      a.setAttribute('aria-current', key === cur ? 'page' : 'false');
+      return a;
+    }
+    function navItem(it, cur, nested) {
+      if (Array.isArray(it)) return navLink(it[0], cur, nested);
+      // Sekmeli öğe: tek bağlantı, ilk sekmeye gider; sekmelerden biri açıksa vurgulanır.
+      const a = document.createElement('a');
+      a.href = '#' + it.tabs[0][0];
+      a.textContent = t('menu.' + it.key);
+      if (nested) a.className = 'nested';
+      a.setAttribute('aria-current', it.tabs.some(([k]) => k === cur) ? 'page' : 'false');
+      return a;
+    }
     function renderNav() {
       const cur = parseHash().key;
+      const curRec = BY_KEY[cur];
+      const curTop = (curRec && !curRec.hidden) ? curRec.path[0] : null; // bulunulan sayfanın üst grubu
+      const open = loadNavOpen();
       nav.innerHTML = '';
-      for (const [group, items] of GROUPS) {
-        const g = document.createElement('div');
-        g.className = 'nav-group';
-        g.textContent = t('group.' + group);
-        nav.appendChild(g);
-        for (const [key] of items) {
-          const a = document.createElement('a');
-          a.href = '#' + key;
-          a.textContent = t('menu.' + key);
-          a.dataset.key = key;
-          a.setAttribute('aria-current', key === cur ? 'page' : 'false');
-          nav.appendChild(a);
+      for (const node of MENU) {
+        if (node.item) { nav.appendChild(navItem(node.item, cur, false)); continue; }
+        const gkey = node.group;
+        // Bulunulan sayfanın grubu, kapalı kaydedilmiş olsa bile her zaman açık.
+        const isOpen = (open[gkey] !== false) || gkey === curTop;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nav-group';
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        btn.innerHTML = `<span class="nav-caret">${isOpen ? '▾' : '▸'}</span><span></span>`;
+        btn.lastChild.textContent = t('group.' + gkey);
+        btn.addEventListener('click', () => toggleGroup(gkey));
+        nav.appendChild(btn);
+        const body = document.createElement('div');
+        body.className = 'nav-group-body';
+        body.hidden = !isOpen;
+        if (node.sub) {
+          for (const s of node.sub) {              // 2. seviye alt başlıklar: kapanmaz
+            const sh = document.createElement('div');
+            sh.className = 'nav-subgroup';
+            sh.textContent = t('group.' + s.group);
+            body.appendChild(sh);
+            for (const it of s.items) body.appendChild(navItem(it, cur, true));
+          }
+        } else {
+          for (const it of node.items) body.appendChild(navItem(it, cur, false));
         }
+        nav.appendChild(body);
       }
     }
     function renderCrumb() {
-      const m = BY_KEY[parseHash().key] || BY_KEY['work-centers'];
-      crumb.textContent = `${t('group.' + m.group)} / ${t('menu.' + m.key)}`;
+      const rec = BY_KEY[parseHash().key] || BY_KEY[FIRST_KEY];
+      const parts = rec.hidden ? [] : rec.path.map(g => t('group.' + g));
+      parts.push(t('menu.' + rec.crumbKey));
+      crumb.textContent = parts.join(' / ');
     }
 
     // Üst bar: kullanıcı + rol + ismin baş harfi
@@ -237,7 +323,7 @@
 
     async function route() {
       const { key, params } = parseHash();
-      const m = BY_KEY[key] || BY_KEY['work-centers'];
+      const m = BY_KEY[key] || BY_KEY[FIRST_KEY];
       renderNav();
       renderCrumb();
       content.innerHTML = `<div class="loading">${t('common.loading')}</div>`;

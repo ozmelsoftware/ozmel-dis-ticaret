@@ -10,9 +10,10 @@
 const DICT = {
   tr: {
     // — menü grupları —
-    'group.general': 'Genel', 'group.supplierQuality': 'Tedarikçi & Kalite',
-    'group.production': 'Üretim', 'group.purchasingStock': 'Satınalma & Stok',
-    'group.sales': 'Satış', 'group.definitions': 'Tanımlar', 'group.admin': 'Yönetim',
+    'group.quality': 'Kalite', 'group.production': 'Üretim',
+    'group.productionPlanning': 'Üretim Planlama', 'group.productionAnalysis': 'Üretim Analiz ve Raporlama',
+    'group.productManagement': 'Ürün Yönetimi', 'group.sales': 'Satış',
+    'group.purchasing': 'Satın Alma', 'group.admin': 'Yönetim',
     // — menü —
     'menu.dashboard': 'Genel Bakış', 'menu.incoming-inspections': 'Giriş Kalite Kontrolleri',
     'menu.first-off-points': 'First-Off Noktaları', 'menu.first-off-records': 'First-Off Kayıtları',
@@ -20,7 +21,8 @@ const DICT = {
     'menu.hourly-points': 'Saatlik Noktalar', 'menu.hourly-records': 'Saatlik Kayıtlar',
     'menu.kalite-kontrol': 'Kalite Kontrol',
     'menu.work-centers': 'İş Merkezleri', 'menu.operations': 'Operasyonlar',
-    'menu.operators': 'Operatörler', 'menu.routes': 'Rotalar', 'menu.capacities': 'Kapasiteler', 'menu.kapasite-analizi': 'Kapasite Analizi',
+    'menu.work-centers-operations': 'İş Merkezi ve Operasyonlar',
+    'menu.operators': 'Operatörler', 'menu.routes': 'Rotalar', 'menu.capacities': 'Kapasite Yönetimi', 'menu.kapasite-analizi': 'Kapasite Analizi',
     'menu.machine-plans': 'Üretim Planı', 'menu.work-orders': 'İş Emirleri',
     'menu.production': 'Üretim Girişi', 'menu.product-trees': 'Ürün Ağaçları',
     // — Kapasite Analizi (ekran) —
@@ -722,9 +724,10 @@ const DICT = {
   },
   en: {
     // — menu groups —
-    'group.general': 'General', 'group.supplierQuality': 'Supplier & Quality',
-    'group.production': 'Production', 'group.purchasingStock': 'Purchasing & Stock',
-    'group.sales': 'Sales', 'group.definitions': 'Definitions', 'group.admin': 'Administration',
+    'group.quality': 'Quality', 'group.production': 'Production',
+    'group.productionPlanning': 'Production Planning', 'group.productionAnalysis': 'Production Analysis & Reporting',
+    'group.productManagement': 'Product Management', 'group.sales': 'Sales',
+    'group.purchasing': 'Purchasing', 'group.admin': 'Administration',
     // — menu —
     'menu.dashboard': 'Dashboard', 'menu.incoming-inspections': 'Incoming Inspections',
     'menu.first-off-points': 'First-Off Points', 'menu.first-off-records': 'First-Off Records',
@@ -732,7 +735,8 @@ const DICT = {
     'menu.hourly-points': 'Hourly Points', 'menu.hourly-records': 'Hourly Records',
     'menu.kalite-kontrol': 'Quality Control',
     'menu.work-centers': 'Work Centers', 'menu.operations': 'Operations',
-    'menu.operators': 'Operators', 'menu.routes': 'Routes', 'menu.capacities': 'Capacities', 'menu.kapasite-analizi': 'Capacity Analysis',
+    'menu.work-centers-operations': 'Work Centers & Operations',
+    'menu.operators': 'Operators', 'menu.routes': 'Routes', 'menu.capacities': 'Capacity Management', 'menu.kapasite-analizi': 'Capacity Analysis',
     'menu.machine-plans': 'Production Plan', 'menu.work-orders': 'Work Orders',
     'menu.production': 'Production Entry', 'menu.product-trees': 'Product Trees',
     // — Capacity Analysis (screen) —
