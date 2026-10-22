@@ -9,6 +9,7 @@
 
 import { t } from './i18n.js';
 import { cached, invalidateWrite, isCacheableList, isCacheableGet } from './store.js';
+import { toLogin } from './session.js';
 
 const API = new URL('../../api/index.php', import.meta.url).href;
 
@@ -125,7 +126,10 @@ async function _doRequest(path, { method = 'GET', body = null } = {}) {
     throw new ValidationError(t('err.VALIDATION'), fields);
   }
   if (res.status === 409 || code === 'STALE') throw new ConflictError(errText(code, 'err.STALE'));
-  if (res.status === 403 || res.status === 401) throw new AuthError(errText(code, 'err.READ_ONLY'), res.status, code);
+  // 401 = oturum doldu/geçersiz: jetonu temizle ve giriş ekranına dön (sonra fırlat ki
+  // çağıran akış durup navigasyona bıraksın). 403 = yetki hatası, oturumla ilgisiz — dokunma.
+  if (res.status === 401) { toLogin(); throw new AuthError(errText(code, 'err.READ_ONLY'), 401, code); }
+  if (res.status === 403) throw new AuthError(errText(code, 'err.READ_ONLY'), res.status, code);
   throw new ApiError(errText(code), { status: res.status, code });
 }
 
