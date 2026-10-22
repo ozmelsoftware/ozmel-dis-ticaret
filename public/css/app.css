@@ -145,19 +145,16 @@ textarea.input { min-height: 84px; resize: vertical; }
 /* 2. seviye alt baslik (kapanmaz): girintili, daha soluk */
 .nav-subgroup { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: #6f8296;
   padding: 8px 18px 4px 30px; }
-.sidebar-nav a { display: flex; align-items: center; height: 36px; padding: 0 18px; color: #e6ebf1;
+/* tüm bağlantılar aynı girintide (sol 32px) — grup ile alt-başlık öğeleri hizalı */
+.sidebar-nav a { display: flex; align-items: center; height: 36px; padding: 0 18px 0 32px; color: #e6ebf1;
   font-size: 14.5px; text-decoration: none; border-left: 3px solid transparent; }
 .sidebar-nav a:hover { background: rgba(255,255,255,0.08); }
 .sidebar-nav a[aria-current='page'] { background: rgba(255,255,255,0.12); color: #fff; font-weight: 500;
-  border-left-color: var(--color-accent-500); padding-left: 15px; }
-/* 2. seviye altindaki baglantilar: ek girinti */
-.sidebar-nav a.nested { padding-left: 32px; }
-.sidebar-nav a.nested[aria-current='page'] { padding-left: 29px; }
+  border-left-color: var(--color-accent-500); padding-left: 29px; }
 .sidebar-nav a .count { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: #93a7bc; }
 /* pasif (yakında) menü öğesi + küçük mono rozet */
-.sidebar-nav .disabled { display: flex; align-items: center; height: 36px; padding: 0 18px;
+.sidebar-nav .disabled { display: flex; align-items: center; height: 36px; padding: 0 18px 0 32px;
   color: #6f8296; font-size: 14.5px; cursor: default; border-left: 3px solid transparent; }
-.sidebar-nav .disabled.nested { padding-left: 32px; }
 .nav-soon { margin-left: auto; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: #8397ac; }
 
 /* sayfa sekme şeridi (İş Merkezi ve Operasyonlar — Adım 2) */
