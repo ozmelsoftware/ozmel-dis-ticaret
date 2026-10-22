@@ -1420,3 +1420,14 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
     radial-gradient(farthest-side at 100% 50%, rgba(29,31,32,0.20), transparent) 100% 0 / 12px 100% no-repeat scroll;
   background-color: var(--color-surface);
 }
+
+/* Günlük Kalite Raporları ≤600px: sekmeler kendi kutusunda yatay kayar; filtre alt satıra
+   sarar (iki sütun), özet tam genişlik — sayfa yana kaymaz. */
+@media (max-width: 600px) {
+  .gkr-tabs { overflow-x: auto; }
+  .gkr-tab { flex: none; }
+  .gkr-filter { flex-wrap: wrap; overflow-x: visible; }
+  .gkr-f { flex: 1 1 calc(50% - 8px); }
+  .gkr-f select.input { min-width: 0; }
+  .gkr-summary { flex: 1 1 100%; margin-left: 0; white-space: normal; }
+}
