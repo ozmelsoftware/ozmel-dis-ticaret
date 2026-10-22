@@ -195,3 +195,12 @@ rapor. Bir şey ters giderse geri dönülebilsin.
 **Doğrulama:** `php -l` tüm değişen PHP, `node --check` tüm değişen JS,
 TR/EN anahtar dengesi. Mümkünse tarayıcıda açıp konsola bak — TDZ gibi
 hatalar sadece orada görünür.
+
+## Çalışma temposu (risk seviyesine göre)
+
+- **Yüksek risk** — migration / veritabanı şeması, ETL, veri silme, canlı ortam,
+  kimlik ve yetki: her adımdan sonra dur, raporla, onay bekle.
+- **Düşük risk** — arayüz, metin ve çeviri, CSS, menü: brief'teki bütün adımları
+  sırayla yap, her adımı ayrı commit'le, sonunda push et ve tek rapor ver.
+  Sadece brief'te karşılığı olmayan bir karar gerekirse dur ve sor.
+- Her iki durumda da brief'ten sapma olursa raporda açıkça yaz.
