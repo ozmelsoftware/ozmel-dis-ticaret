@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=74">
+  <link rel="stylesheet" href="css/app.css?v=75">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
+    <div class="nav-backdrop" id="nav-backdrop"></div>
+    <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="174.60 227.37 109.37 38.10" fill="currentColor"><defs xmlns="http://www.w3.org/2000/svg">
 <clipPath id="clip-0">
 <path clip-rule="nonzero" d="M 220 156 L 226 156 L 226 207 L 220 207 Z M 220 156 " />
@@ -51,6 +52,7 @@
     </aside>
     <main class="main">
       <header class="topbar">
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div class="crumb" id="crumb"></div>
         <div class="right">
           <button class="topsearch" id="global-search" type="button">
@@ -294,9 +296,18 @@
     }
     function renderCrumb() {
       const rec = BY_KEY[parseHash().key] || BY_KEY[FIRST_KEY];
-      const parts = rec.hidden ? [] : rec.path.map(g => t('group.' + g));
-      parts.push(t('menu.' + rec.crumbKey));
-      crumb.textContent = parts.join(' / ');
+      const path = rec.hidden ? [] : rec.path.map(g => t('group.' + g));
+      // İki parça: telefonda .crumb-path gizlenir, yalnız sayfa adı (.crumb-leaf) kalır.
+      // textContent ile — innerHTML'e metin koyma (çeviri metni serbest).
+      crumb.textContent = '';
+      const pathSpan = document.createElement('span');
+      pathSpan.className = 'crumb-path';
+      pathSpan.textContent = path.length ? path.join(' / ') + ' / ' : '';
+      const leafSpan = document.createElement('span');
+      leafSpan.className = 'crumb-leaf';
+      leafSpan.textContent = t('menu.' + rec.crumbKey);
+      crumb.appendChild(pathSpan);
+      crumb.appendChild(leafSpan);
     }
 
     // Üst bar: kullanıcı + rol + ismin baş harfi
@@ -313,6 +324,7 @@
     const logoutBtn = document.getElementById('logout');
     function paintChrome() {
       logoutBtn.textContent = t('action.signout');
+      navToggle.setAttribute('aria-label', t('nav.open'));
       langEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.lang === getLang()));
     }
     langEl.addEventListener('click', (e) => {
@@ -320,6 +332,20 @@
       setLang(b.dataset.lang);
     });
     onLangChange(() => { renderNav(); renderCrumb(); paintChrome(); });
+
+    // Telefonda açılır-kapanır menü (≤900px). Masaüstünde ☰ gizli, bu durum hiç kurulmaz.
+    const appEl = document.querySelector('.app');
+    const navToggle = document.getElementById('nav-toggle');
+    const navBackdrop = document.getElementById('nav-backdrop');
+    function setNav(open) {
+      appEl.classList.toggle('nav-open', open);
+      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    navToggle.addEventListener('click', () => setNav(!appEl.classList.contains('nav-open')));
+    navBackdrop.addEventListener('click', () => setNav(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
+    // Menü bağlantısına basınca hash değişir → route() kapatır. Grup başlığı (chevron)
+    // hash'i değiştirmediğinden menüyü kapatmaz.
 
     // Çıkış: sunucu oturumunu sil (fire-and-forget), yerel oturumu temizle, giriş ekranına dön.
     logoutBtn.addEventListener('click', () => {
@@ -340,6 +366,7 @@
     });
 
     async function route() {
+      setNav(false); // telefonda bağlantıya basınca açık menü kapansın
       let { key, params } = parseHash();
       // Bilinmeyen adres: önce adresi ilk sayfaya düzelt (hashchange tetiklemez), sonra
       // devam et — adres, içerik, menü vurgusu ve üst şerit hep aynı sayfayı gösterir.

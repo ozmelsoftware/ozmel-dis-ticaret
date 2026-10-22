@@ -107,14 +107,20 @@ textarea.input { min-height: 84px; resize: vertical; }
 .tag + .tag { margin-left: 4px; }
 
 /* — app kabuk: koyu gruplu kenar cubugu + ust bar — */
-.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100vh; }
+/* height:100dvh — iOS Safari'de adres cubugu yuzunden 100vh ekrandan tasiyordu */
+.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+/* telefonda menuyu acan ☰ (≤900px'te gorunur) + arkasindaki yari saydam katman */
+.nav-toggle { display: none; background: none; border: 0; font-size: 22px; line-height: 1;
+  color: var(--color-neutral-700); cursor: pointer; padding: 6px 8px; }
+.nav-backdrop { display: none; }
 
 .sidebar { background: var(--color-accent-900); color: #e6ebf1; display: flex; flex-direction: column; overflow: hidden; }
 .sidebar-brand { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px;
   border-bottom: 1px solid rgba(255,255,255,0.14); flex: none;
   font-family: var(--font-heading); font-weight: 700; font-size: 20px; letter-spacing: 0.05em; text-transform: uppercase; }
 .sidebar-brand svg { height: 48px; width: auto; color: #fff; }
-.sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 0 28px; display: flex; flex-direction: column; gap: 2px; }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 0 28px; display: flex; flex-direction: column; gap: 2px;
+  overscroll-behavior: contain; }
 /* 1. seviye grup basligi: tiklanabilir buton, eski .nav-group gorunumu korunur */
 .nav-group { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em; color: #8397ac;
   padding: 14px 18px 6px; display: flex; align-items: center; gap: 7px; width: 100%;
@@ -179,14 +185,15 @@ textarea.input { min-height: 84px; resize: vertical; }
 
 /* — module head + toolbar — */
 .module-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); gap: var(--space-4); }
-.toolbar { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.toolbar { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap; }
 .toolbar .search { flex: 0 1 320px; }
 .toolbar .search input { padding-left: 30px; background-image:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237a7a7d' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 9px center; }
 
 /* — table — */
-.table-wrap { border: 1px solid var(--color-divider); background: var(--color-surface); }
+/* overflow-x her genislikte: genis tablo kendi kutusunda kayar, sayfa kaymaz (masaustune zararsiz) */
+.table-wrap { border: 1px solid var(--color-divider); background: var(--color-surface); overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th { text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
   color: color-mix(in srgb, var(--color-text) 60%, transparent);
@@ -243,7 +250,7 @@ textarea.input { min-height: 84px; resize: vertical; }
 
 /* — drawer (yan panel) — */
 .drawer-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--color-neutral-900) 42%, transparent); z-index: 50; }
-.drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(460px, 100%);
+.drawer { position: fixed; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(460px, 100%);
   background: var(--color-surface); border-left: 1px solid var(--color-divider); box-shadow: var(--shadow-lg);
   display: flex; flex-direction: column; z-index: 51; animation: drawer-in 0.16s ease-out; }
 @keyframes drawer-in { from { transform: translateX(18px); opacity: 0.5; } to { transform: none; opacity: 1; } }
@@ -1188,7 +1195,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .ss-prog-pct { flex: none; font-size: 12px; color: var(--color-neutral-600); }
 
 .ss-modal-backdrop { position: fixed; inset: 0; background: rgba(29,31,32,0.5); display: grid; place-items: center; z-index: 40; padding: 24px; }
-.ss-modal { width: 820px; max-width: 100%; max-height: calc(100vh - 48px); background: var(--color-surface); border: 1px solid var(--color-neutral-500);
+.ss-modal { width: 820px; max-width: 100%; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); background: var(--color-surface); border: 1px solid var(--color-neutral-500);
   box-shadow: var(--shadow-lg); display: flex; flex-direction: column; }
 .ss-modal-head { flex: none; padding: 16px 20px 14px; border-bottom: 1px solid var(--color-neutral-300); display: flex; align-items: center; gap: 12px; }
 .ss-modal-title { font-family: var(--font-heading); font-size: 22px; font-weight: 600; }
@@ -1245,3 +1252,45 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .uo-modal-body .field { margin-bottom: 12px; }
 .uo-modal-body .field label { display: block; font-size: 12.5px; color: var(--color-neutral-700); margin-bottom: 5px; }
 .uo-form-err { font-size: 13px; color: var(--color-danger); border: 1px solid var(--color-danger); background: var(--color-danger-fill); padding: 8px 12px; }
+
+/* =========================================================================
+   TELEFON UYUMU (Bolum A) — yalniz ≤900px; masaustu gorunumu degismez.
+   ========================================================================= */
+@media (max-width: 900px) {
+  /* tek sutun: kenar cubugu akistan cikar, ana alan tam genislik */
+  .app { grid-template-columns: 1fr; }
+  .nav-toggle { display: inline-flex; align-items: center; }
+
+  /* kenar cubugu: sol kenarda sabit cekmece, varsayilan gizli; drawer/dialog ALTINDA (z<50) */
+  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(280px, 85vw);
+    transform: translateX(-100%); transition: transform 0.22s ease; z-index: 45; }
+  .app.nav-open .sidebar { transform: translateX(0); }
+  .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 44;
+    background: color-mix(in srgb, var(--color-neutral-900) 42%, transparent);
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+  .app.nav-open .nav-backdrop { opacity: 1; pointer-events: auto; }
+
+  /* dokunma hedefi: menu baglantilari en az 44px */
+  .sidebar-nav a, .sidebar-nav .disabled { height: 44px; }
+
+  /* ust cubuk: daha dar padding/gap; crumb yolu gizli, yalniz sayfa adi */
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar .right { gap: 10px; }
+  .topbar .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb-path { display: none; }
+  .user .who { display: none; }
+}
+
+/* dar ekranda sirayla gizle: ayiricilar → avatar (ust cubuk 360px'te tasmasin) */
+@media (max-width: 560px) { .topbar .sep { display: none; } }
+@media (max-width: 430px) { .user .avatar { display: none; } }
+
+@media (max-width: 600px) {
+  .content { padding: 14px 12px 32px; }
+  .toolbar .search { flex: 1 1 100%; }
+  .drawer { width: 100%; }
+  .drawer-body { padding: var(--space-4); }
+  .dialog-backdrop { padding: var(--space-2); }
+  /* iOS: 16px'ten kucuk alana dokununca yakinlastirip geri birakmiyor */
+  .input, select, textarea { font-size: 16px; }
+}
