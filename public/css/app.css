@@ -1309,3 +1309,13 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 @media (max-width: 900px) {
   .input, select, textarea { font-size: 16px; }
 }
+
+/* =========================================================================
+   MOBIL BOLUM B — sikisik ekranlar (yalniz ≤900/≤600px; masaustu degismez)
+   ========================================================================= */
+/* B1 — tablo hucreleri kirilmasin; tablo dogal genisliginde kendi kutusunda kaysin.
+   Istisna: .wrap verilen uzun serbest metin kolonlari normal sarilir. */
+@media (max-width: 900px) {
+  .table td { white-space: nowrap; }
+  .table td.wrap { white-space: normal; min-width: 220px; }
+}

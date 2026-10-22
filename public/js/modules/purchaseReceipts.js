@@ -36,7 +36,7 @@ export async function viewPurchaseReceipts(container) {
       { label: () => t('prc.requestCol'), render: (r) => esc(requests.label(r.purchaseRequestId)) },
       { label: () => t('field.date'), render: (r) => esc(r.date || '—') },
       { label: () => t('field.quantity'), render: (r) => r.quantity ?? '—', className: 'mono' },
-      { label: () => t('field.note'), render: (r) => esc(r.note || '—') }
+      { label: () => t('field.note'), render: (r) => esc(r.note || '—'), className: 'wrap' }
     ]
   });
 

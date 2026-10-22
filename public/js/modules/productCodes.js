@@ -79,7 +79,7 @@ export async function viewProductCodes(container, params) {
     ], t('pc.noExtra')),
     columns: [
       { label: () => t('field.code'), key: 'code', className: 'mono' },
-      { label: () => t('field.name'), key: 'name' },
+      { label: () => t('field.name'), key: 'name', className: 'wrap' },
       { label: () => t('field.type'), render: (r) => `<span class="tag tag-neutral">${esc(typeLabel(r.type))}</span>` },
       { label: () => t('field.unit'), render: (r) => esc(r.unit ?? '—') },
       { label: () => t('field.status'), render: (r) => esc(r.status ?? '—') }
