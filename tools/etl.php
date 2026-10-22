@@ -1052,10 +1052,14 @@ foreach ($auditSpec as $col => $srcKey) {
 // Yedekte olmayan (legacy_id dolu ama yedekte id yok) kayitlari SERT siler. NULL
 // legacy satirlara ASLA dokunmaz. Kapsam: $auditSpec - $refTables. Yalniz butun
 // koleksiyonlar hatasiz bittiyse calisir. FK: silinecegi olan tablolara gelen FK'lar
-// CASCADE degilse DUR. Silme tek transaction (dry-run'da dis txn ile geri alinir).
+// CASCADE degilse DUR — tek istisna izinli listedeki (tasarim gereği SET NULL) baglar:
+// gecer, bosalacak kayit sayisi raporlanir. Silme tek transaction (dry-run'da dis txn
+// ile geri alinir).
 // =========================================================================
+// CASCADE disi ama tasarim geregi guvenli FK'lar: "tablo.sutun" => kural
+$reconcileFkAllowed = ['machine_plans.work_order_id' => 'SET NULL'];
 $reconcileReport = ['requested' => $reconcile, 'ran' => false, 'skippedReason' => null,
-    'perTable' => [], 'fkChecked' => [], 'fkBlocked' => []];
+    'perTable' => [], 'fkChecked' => [], 'fkBlocked' => [], 'setNull' => []];
 if ($reconcile) {
     if ($stoppedAt !== null) {
         $reconcileReport['skippedReason'] = "isleme durdu ({$stoppedAt['collection']}) — reconcile atlandi";
@@ -1070,14 +1074,22 @@ if ($reconcile) {
         }
         // FK guvenlik: silinecegi olan tablolara GELEN FK'lar CASCADE olmali.
         $blocked = false;
-        foreach ($targets as $col => $_) {
+        foreach ($targets as $col => $targetIds) {
             foreach ($repo[$col]->etlReferencingForeignKeys() as $fk) {
-                $line = "{$col} <- {$fk['table']}.{$fk['column']} ({$fk['deleteRule']})";
+                $rule = strtoupper($fk['deleteRule']);
+                $key  = "{$fk['table']}.{$fk['column']}";
+                $line = "{$col} <- {$key} ({$fk['deleteRule']})";
                 $reconcileReport['fkChecked'][] = $line;
-                if (strtoupper($fk['deleteRule']) !== 'CASCADE') {
-                    $reconcileReport['fkBlocked'][] = $line;
-                    $blocked = true;
+                if ($rule === 'CASCADE') {
+                    continue;
                 }
+                if ($rule === 'SET NULL' && ($reconcileFkAllowed[$key] ?? null) === 'SET NULL') {
+                    $n = $repo[$col]->etlCountReferencing($fk['table'], $fk['column'], $targetIds);
+                    $reconcileReport['setNull'][] = ['line' => $line, 'count' => $n];
+                    continue;
+                }
+                $reconcileReport['fkBlocked'][] = $line;
+                $blocked = true;
             }
         }
         if ($blocked) {
@@ -1214,8 +1226,15 @@ if (!$reconcileReport['requested']) {
     echo "Kapali (acmak icin --reconcile / &reconcile=1). Hicbir sey silinmedi.\n";
 } else {
     if ($reconcileReport['fkChecked'] !== []) {
+        $setNullLines = array_column($reconcileReport['setNull'], 'line');
         echo "FK kontrolu (silinecegi olan tablolara gelen baglar):\n";
-        foreach ($reconcileReport['fkChecked'] as $l) echo "  $l\n";
+        foreach ($reconcileReport['fkChecked'] as $l) {
+            echo "  $l" . (in_array($l, $setNullLines, true) ? " — izinli" : "") . "\n";
+        }
+    }
+    foreach ($reconcileReport['setNull'] as $sn) {
+        echo "SET NULL (izinli): " . preg_replace('/\s*\([^)]*\)$/', '', $sn['line'])
+            . " — {$sn['count']} kaydin is emri bagi bosalir\n";
     }
     if ($reconcileReport['skippedReason'] !== null) {
         echo "!!! UZLASTIRMA ATLANDI: {$reconcileReport['skippedReason']}\n";

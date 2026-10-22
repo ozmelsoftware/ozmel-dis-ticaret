@@ -245,7 +245,8 @@ abstract class BaseRepository
 
     /**
      * Bu tabloya ISARET EDEN (gelen) yabanci anahtarlari dondurur — reconcile oncesi
-     * guvenlik kontrolu. CASCADE disi bir bag varsa silme engellenir (yetim/ihlal riski).
+     * guvenlik kontrolu. CASCADE disi bir bag varsa silme engellenir (yetim/ihlal riski),
+     * tek istisna reconcile'in izinli listesindeki tasarim gereği SET NULL baglaridir.
      *
      * @return list<array{table:string, column:string, constraint:string, deleteRule:string}>
      */
@@ -270,6 +271,33 @@ abstract class BaseRepository
             ];
         }
         return $out;
+    }
+
+    /**
+     * Bu tablodaki legacy_id'si listede olan satirlara, $refTable.$refColumn uzerinden
+     * bagli kac satir var (tenant kapsamli). Reconcile'da SET NULL ile bagi bosalacak
+     * kayitlari raporlamak icin.
+     *
+     * @param list<string> $legacyIds
+     */
+    public function etlCountReferencing(string $refTable, string $refColumn, array $legacyIds): int
+    {
+        if ($legacyIds === []) {
+            return 0;
+        }
+        // $refTable / $refColumn information_schema'dan gelse de SQL'e koymadan once dogrula.
+        if (!preg_match('/^[a-z0-9_]+$/', $refTable) || !preg_match('/^[a-z0-9_]+$/', $refColumn)) {
+            throw new \RuntimeException("Gecersiz referans tablo/sutun: {$refTable}.{$refColumn}");
+        }
+        $ph = implode(',', array_fill(0, count($legacyIds), '?'));
+        $stmt = $this->pdo()->prepare(
+            "SELECT COUNT(*) FROM `{$refTable}` r
+               JOIN `{$this->table()}` t ON r.`{$refColumn}` = t.id
+              WHERE r.tenant_id = ? AND t.tenant_id = ?
+                AND t.legacy_id IS NOT NULL AND t.legacy_id IN ($ph)"
+        );
+        $stmt->execute([$this->ctx->tenantId, $this->ctx->tenantId, ...$legacyIds]);
+        return (int) $stmt->fetchColumn();
     }
 
     /**
