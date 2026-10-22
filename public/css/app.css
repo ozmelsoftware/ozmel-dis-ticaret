@@ -1378,3 +1378,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 @media (max-width: 600px) {
   .ug-statbox { grid-template-columns: 1fr; }
 }
+
+/* Kapasite Yönetimi: ≤900px'te liste üstte (kendi içinde kayar), detay altta tam genişlik */
+@media (max-width: 900px) {
+  .part-picker { flex-direction: column; }
+  .part-picker .part-list { width: auto; flex: none; max-height: 45vh; }
+  .part-picker .timeline { width: 100%; }
+}

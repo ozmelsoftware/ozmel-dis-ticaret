@@ -324,7 +324,11 @@ export async function viewCapacities(container, params) {
       const item = e.target.closest('.part-list-item');
       if (!item) return;
       const pid = Number(item.dataset.pid);
-      if (pid !== SELECTED_PRODUCT) { SELECTED_PRODUCT = pid; render(); }
+      if (pid !== SELECTED_PRODUCT) {
+        SELECTED_PRODUCT = pid; render();
+        // Telefonda liste üstte, detay altta → seçince detaya kaydır.
+        if (matchMedia('(max-width: 900px)').matches) container.querySelector('.timeline')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
     return list;
   }
