@@ -1441,3 +1441,22 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .gt-tab { flex: none; white-space: nowrap; }
   #wo-tabs { max-width: 100%; overflow-x: auto; }
 }
+
+/* Sekme/filtre şeritleri ≤600px: yatay kayarken dikeyde oynamasın + kaydırma gölgesi.
+   Kapatıcı katmanlar sayfa zemini (--color-bg) — şeritlerin arkası yüzey değil; yoksa
+   uçlarda beyaz şerit görünürdü. (Gölge tekniği: 911bd1d tablolarla aynı.) */
+@media (max-width: 600px) {
+  .gkr-tabs, .gt-tabs, #wo-tabs, .ss-filters {
+    overflow-y: hidden; overscroll-behavior-x: contain;
+    background:
+      linear-gradient(to right, var(--color-bg), var(--color-bg)) 0 0 / 28px 100% no-repeat local,
+      linear-gradient(to left, var(--color-bg), var(--color-bg)) 100% 0 / 28px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(29,31,32,0.20), transparent) 0 0 / 12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(29,31,32,0.20), transparent) 100% 0 / 12px 100% no-repeat scroll;
+    background-color: var(--color-bg);
+  }
+  /* sekmeli şeritlerde alt çizgi box-shadow ile; margin-bottom:-1px (Y taşması) kalkar.
+     Aktif sekme (opak yüzey) çizginin üstünü örtüp çizgiyle birleşik görünür — masaüstüyle aynı. */
+  .gkr-tabs, .gt-tabs { border-bottom: 0; box-shadow: inset 0 -1px 0 var(--color-neutral-400); }
+  .gkr-tab, .gt-tab { margin-bottom: 0; }
+}
