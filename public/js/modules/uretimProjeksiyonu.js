@@ -54,21 +54,6 @@ export async function viewUretimProjeksiyonu(container) {
     return { ts, bas, veri, sT, sG, durum, detay: S.senaryo === 'gercek' ? sG : sT };
   }
 
-  // GEÇİCİ — golden karşılaştırması bitince silinecek (ayrı commit'le).
-  window.__projeksiyonKontrol = (baslangic) => {
-    const { veri, sT, sG, durum } = hesapla(baslangic);
-    const etiket = { yeter: 'Yetişir', riskli: 'Riskli', gec: 'Geç kalır', hesaplanamaz: 'Hesaplanamaz' };
-    const ozet = { 'Yetişir': 0, 'Riskli': 0, 'Geç kalır': 0, 'Hesaplanamaz': 0 };
-    const siparisler = veri.siparisler.map(s => {
-      const d = etiket[durum[s.id]]; ozet[d]++;
-      const tt = sT.sonuc[s.id], gg = sG.sonuc[s.id];
-      return { no: s.no, urun: prodCode(s.urun), miktar: s.hedef, teslim: s.teslim,
-        bitisTanimli: s.hesaplanamaz ? null : (tt ? tt.bitis : null), bitisGercek: s.hesaplanamaz ? null : (gg ? gg.bitis : null),
-        durum: d, asamalarTanimli: tt ? tt.asamalar : [], asamalarGercek: gg ? gg.asamalar : [] };
-    });
-    return { baslangic: hesapla(baslangic).bas, notDisla: true, ozet, siparisler };
-  };
-
   function emptyBox(title, hint) {
     const d = document.createElement('div');
     d.className = 'panel';
