@@ -134,6 +134,11 @@ textarea.input { min-height: 84px; resize: vertical; }
 .sidebar-nav a.nested { padding-left: 32px; }
 .sidebar-nav a.nested[aria-current='page'] { padding-left: 29px; }
 .sidebar-nav a .count { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: #93a7bc; }
+/* pasif (yakında) menü öğesi + küçük mono rozet */
+.sidebar-nav .disabled { display: flex; align-items: center; height: 36px; padding: 0 18px;
+  color: #6f8296; font-size: 14.5px; cursor: default; border-left: 3px solid transparent; }
+.sidebar-nav .disabled.nested { padding-left: 32px; }
+.nav-soon { margin-left: auto; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: #8397ac; }
 
 .main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .topbar { height: 60px; flex: none; background: var(--color-neutral-100);
