@@ -1406,3 +1406,17 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .rt-root .panel { flex: none; }
   .rt-root .panel-body { overflow: visible; }
 }
+
+/* Yatay kayan tablolarda kaydırma gölgesi (CSS scroll-shadow): iki "kapatıcı" katman
+   içerikle birlikte kayar (local), iki gölge katman sabit durur (scroll). Sağda gölge =
+   daha fazla içerik var; sola kaydırılınca solda da belirir. Kapatıcılar surface rengiyle
+   gölgeyi kenarda gizler. Not: başlık hücreleri (th) opak arkaplanlı olduğundan gölge
+   gövde satırlarının arkasında görünür, başlık satırının arkasında görünmez. */
+.table-wrap, .ss-tablewrap, .gkr-tablewrap, .gb-tablewrap, .wgrid {
+  background:
+    linear-gradient(to right, var(--color-surface), var(--color-surface)) 0 0 / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface), var(--color-surface)) 100% 0 / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(29,31,32,0.20), transparent) 0 0 / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(29,31,32,0.20), transparent) 100% 0 / 12px 100% no-repeat scroll;
+  background-color: var(--color-surface);
+}
