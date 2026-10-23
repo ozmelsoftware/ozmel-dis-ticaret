@@ -339,8 +339,7 @@ export async function viewProduction(container) {
       q('.ug-err-title').textContent = e.title;
       q('.ug-err-sol').textContent = e.sol;
       errBox.style.display = '';
-      elUret.style.borderColor = /ug\.errNoQty|ug\.errZero/.test(e.code) ? 'var(--color-danger)' : 'var(--color-neutral-500)';
-      elOp.style.borderColor = e.code === 'ug.errNoOp' ? 'var(--color-danger)' : '';
+      elUret.style.borderColor = /ug\.errNoQty/.test(e.code) ? 'var(--color-danger)' : 'var(--color-neutral-500)';
     }
 
     if (canWrite) {
@@ -379,17 +378,17 @@ export async function viewProduction(container) {
     const k = key(plan);
     const dtOpen = openDt.has(k) ? openDt.get(k) : !!(F.elDtS.value || F.elDtE.value || F.elDtR.value);
     const uretilenRaw = F.elUret.value.trim();
-    const uretilen = uretilenRaw === '' ? null : Number(uretilenRaw);
+    // Boş = 0 (referans kaydetUretimGirisi). 0 geçerli değer; operatör zorunlu değil.
+    const uretilen = uretilenRaw === '' ? 0 : Number(uretilenRaw);
     const fire = F.elFire.value.trim() === '' ? 0 : Number(F.elFire.value);
     const operatorId = F.elOp.value || '';
     const dtStart = dtOpen ? F.elDtS.value : '';
     const dtEnd = dtOpen ? F.elDtE.value : '';
     const dtReason = dtOpen ? F.elDtR.value : '';
 
+    // Yalnız geçersiz sayı ve duruş tutarlılığı engeller (referans uyumu: 0 ve operatörsüz serbest).
     let err = null;
-    if (uretilen === null || !isFinite(uretilen)) err = { code: 'ug.errNoQty', title: t('ug.errNoQtyTitle'), sol: t('ug.errNoQtySol') };
-    else if (uretilen <= 0) err = { code: 'ug.errZero', title: t('ug.errZeroTitle'), sol: t('ug.errZeroSol') };
-    else if (!operatorId) err = { code: 'ug.errNoOp', title: t('ug.errNoOpTitle'), sol: t('ug.errNoOpSol') };
+    if (!isFinite(uretilen)) err = { code: 'ug.errNoQty', title: t('ug.errNoQtyTitle'), sol: t('ug.errNoQtySol') };
     else if ((dtStart || dtEnd) && !(dtStart && dtEnd)) err = { code: 'ug.errDtHalf', title: t('ug.errDtHalfTitle'), sol: t('ug.errDtHalfSol') };
     else if (dtStart && dtEnd && toMin(dtEnd) <= toMin(dtStart)) err = { code: 'ug.errDtOrder', title: t('ug.errDtOrderTitle'), sol: t('ug.errDtOrderSol') };
     else if (dtStart && dtEnd && !dtReason) err = { code: 'ug.errDtReason', title: t('ug.errDtReasonTitle'), sol: t('ug.errDtReasonSol') };
@@ -399,13 +398,18 @@ export async function viewProduction(container) {
       el.replaceWith(buildCard(plan));
       return;
     }
+    // Adet 0 ve duruş girilmemiş → engelleme yok, onay iste (Kapasite Analizi bunu "boş satır" sayar).
+    if (uretilen <= 0 && !dtStart && !dtEnd) {
+      const ok = await confirmDialog({ title: t('ug.zeroConfirmTitle'), body: t('ug.zeroConfirmBody'), confirmLabel: t('action.confirm') });
+      if (!ok) return;
+    }
     // uretilen > kalan → engelleme YOK (uyarı zaten kartta gösterildi); meşru durum.
 
     const body = {
       workOrderId: plan.workOrderId, date, shift,
       targetQuantity: shiftTarget(wh, shift, plan.targetQuantity),
       actualQuantity: uretilen, scrapQuantity: fire,
-      operatorId: Number(operatorId),
+      operatorId: operatorId ? Number(operatorId) : null,
       downtimeStart: dtStart || null, downtimeEnd: dtEnd || null,
       downtimeReasonId: dtReason ? Number(dtReason) : null,
       note: F.elNote.value.trim(),
