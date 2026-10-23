@@ -339,7 +339,7 @@ export async function viewProduction(container) {
       q('.ug-err-title').textContent = e.title;
       q('.ug-err-sol').textContent = e.sol;
       errBox.style.display = '';
-      elUret.style.borderColor = /ug\.errNoQty/.test(e.code) ? 'var(--color-danger)' : 'var(--color-neutral-500)';
+      elUret.style.borderColor = /ug\.errNoQty|ug\.errNegative/.test(e.code) ? 'var(--color-danger)' : 'var(--color-neutral-500)';
     }
 
     if (canWrite) {
@@ -389,6 +389,7 @@ export async function viewProduction(container) {
     // Yalnız geçersiz sayı ve duruş tutarlılığı engeller (referans uyumu: 0 ve operatörsüz serbest).
     let err = null;
     if (!isFinite(uretilen)) err = { code: 'ug.errNoQty', title: t('ug.errNoQtyTitle'), sol: t('ug.errNoQtySol') };
+    else if (uretilen < 0 || fire < 0) err = { code: 'ug.errNegative', title: t('ug.errNegative'), sol: '' };
     else if ((dtStart || dtEnd) && !(dtStart && dtEnd)) err = { code: 'ug.errDtHalf', title: t('ug.errDtHalfTitle'), sol: t('ug.errDtHalfSol') };
     else if (dtStart && dtEnd && toMin(dtEnd) <= toMin(dtStart)) err = { code: 'ug.errDtOrder', title: t('ug.errDtOrderTitle'), sol: t('ug.errDtOrderSol') };
     else if (dtStart && dtEnd && !dtReason) err = { code: 'ug.errDtReason', title: t('ug.errDtReasonTitle'), sol: t('ug.errDtReasonSol') };
