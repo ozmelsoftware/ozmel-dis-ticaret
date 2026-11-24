@@ -1196,6 +1196,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .ss-acts { display: flex; gap: 8px; justify-content: flex-end; }
 .ss-empty { padding: 44px 24px; text-align: center; color: var(--color-neutral-600); font-size: 14.5px; }
 .ss-foot { padding: 10px 2px 0; font-size: 12.5px; }
+.ss-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ss-tabs-hint { margin-left: 6px; font-size: 12.5px; color: var(--color-neutral-600); }
+.ss-note { font-size: 12.5px; color: var(--color-neutral-700); min-width: 140px; max-width: 260px; }
+.ss-ship-info { font-size: 13.5px; color: var(--color-neutral-700); margin-bottom: 12px; }
 
 .ss-badge { display: inline-block; padding: 2px 8px; font-size: 12.5px; border: 1px solid; white-space: nowrap; }
 .ss-badge-success { border-color: var(--color-success); background: var(--color-success-fill); color: var(--color-success); }
@@ -1396,6 +1400,9 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 @media (max-width: 600px) {
   .ss-filters { flex: 1 1 100%; width: 100%; overflow-x: auto; }
   .ss-filters > * { flex: none; white-space: nowrap; }
+  /* Güncel / Sevk Edilenler: düğmeler alt alta değil yan yana kalır, ipucu alt satıra; 44 px dokunma */
+  .ss-tabs .btn { min-height: 44px; }
+  .ss-tabs-hint { flex: 1 1 100%; margin-left: 0; }
 }
 
 /* Rotalar: ≤900px'te iç içe kaydırma yok — liste ve detay doğal yükseklikte, sayfa tek

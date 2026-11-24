@@ -9,18 +9,23 @@
 //
 // Sıralanabilir tablo (kolon başlığı) + arama + durum filtreleri + Rapor modalı + drawer.
 // i18n: dil değişince VERİ ÇEKMEDEN yeniden çizilir (veri closure'da).
+//
+// 24 Kasım referansı (docs/referans-2026-11-24-brief.md): iki sekme — Güncel (sevk edilmemiş)
+// ve Sevk Edilenler. "Sevk Et" sevk tarihi + notu yazar, durumu 'Tamamlandı' yapar (projeksiyon,
+// stok ihtiyacı, panolar artık açık saymaz). "Sevki Geri Al" ikisini temizler, durum 'Üretimde'
+// (referans 'Aktif' yazar; Order::STATUSES'te yok — migration 030 eşlemesi).
 
-import { resource, request } from '../core/api.js';
+import { resource, request, ValidationError, ConflictError } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
 import { FkSelect } from '../core/fkselect.js';
 import { toast } from '../core/toast.js';
-import { errorState, esc } from '../core/states.js';
+import { errorState, esc, confirmDialog } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
-import { startOfDay } from '../core/report.js';
+import { startOfDay, fmtISO, parseISO } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
-import { orderSummary, orderStatus, orderReportBody } from './_orderReport.js';
+import { orderSummary, orderStatus, orderReportBody, uretimBittiMi, sevkEdildiMi } from './_orderReport.js';
 
 const api = resource('orders');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
@@ -36,8 +41,11 @@ const COLUMNS = [
   ['requestedDeliveryDate', 'ss.colDue', '150px', 'left'],
   ['durum', 'ss.colStatus', '200px', 'left'],
 ];
-const FILTERS = [['hepsi', 'ss.fAll'], ['bekleyen', 'ss.fWaiting'], ['geride', 'ss.fRisk'], ['tamam', 'ss.fDone']];
-const SEARCH_FIELDS = ['salesOrderNo', 'orderNo', 'customer', 'note'];
+// 'Tamamlandı' filtresi yok: tamamlanan (sevk edilen) siparişler "Sevk Edilenler" sekmesinde.
+const FILTERS = [['hepsi', 'ss.fAll'], ['bekleyen', 'ss.fWaiting'], ['geride', 'ss.fRisk']];
+const SEARCH_FIELDS = ['salesOrderNo', 'orderNo', 'customer', 'note', 'shippingNote'];
+// Sekme oturum boyu korunur (modüle dönünce aynı kalır) — referans SATIS_SIP_SEKME.
+const SS = { tab: 'guncel' };
 
 export async function viewSatisSiparisleri(container, params) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
@@ -78,21 +86,29 @@ export async function viewSatisSiparisleri(container, params) {
 
   let search = '';
   let filter = 'hepsi';
-  let sortKey = 'startDate';
-  let sortDir = -1;
+  // Varsayılan sıra: istenen teslim, en yakın üstte (referans 24 Kasım).
+  let sortKey = 'requestedDeliveryDate';
+  let sortDir = 1;
   let reportId = null;
 
-  function visible() {
+  // Arama iki sekmeye de uygulanır; sekme sayıları aramadan sonraki adettir (referans).
+  function searched() {
     const q = search.trim().toLocaleLowerCase('tr');
-    const rows = orders.filter(o => {
-      if (q) {
-        const hay = [...SEARCH_FIELDS.map(k => o[k] || ''), products.byId.get(o.productCodeId)?.code || ''].join(' ').toLocaleLowerCase('tr');
-        if (!hay.includes(q)) return false;
-      }
-      // Filtreler yeni rozetlere eşlenir: İş Emri Bekliyor / Gecikme Riski / Tamamlandı (durum).
+    if (!q) return orders;
+    return orders.filter(o => {
+      const hay = [...SEARCH_FIELDS.map(k => o[k] || ''), products.byId.get(o.productCodeId)?.code || ''].join(' ').toLocaleLowerCase('tr');
+      return hay.includes(q);
+    });
+  }
+  const currentOf = (list) => list.filter(o => !sevkEdildiMi(o));
+  const shippedOf = (list) => list.filter(o => sevkEdildiMi(o))
+    .sort((a, b) => String(b.shippedAt || '').localeCompare(String(a.shippedAt || '')));
+
+  function visible() {
+    const rows = currentOf(searched()).filter(o => {
+      // Filtreler rozetlere eşlenir: İş Emri Bekliyor / Gecikme Riski.
       if (filter === 'bekleyen') return !(woByOrder.get(o.id) || []).length;
       if (filter === 'geride') { const z = summary(o); return z.isEmriVar && z.riskli; }
-      if (filter === 'tamam') return o.status === 'Tamamlandı';
       return true;
     });
     const val = (o) => {
@@ -112,6 +128,7 @@ export async function viewSatisSiparisleri(container, params) {
   bindLang(container, render);
 
   function render() {
+    const guncel = SS.tab === 'guncel';
     container.innerHTML = `
       <div class="module-head">
         <div>
@@ -120,27 +137,39 @@ export async function viewSatisSiparisleri(container, params) {
         </div>
         <button class="btn btn-primary" id="ss-new"${canWrite ? '' : ` disabled title="${esc(t('common.readonlyHint'))}"`}>${esc(t('ss.new'))}</button>
       </div>
+      <div class="panel"><div class="panel-body ss-tabs">
+        <button class="btn ${guncel ? 'btn-primary' : 'btn-ghost'}" data-tab="guncel">${esc(t('ss.tabCurrent'))} (<span id="ss-n-guncel"></span>)</button>
+        <button class="btn ${guncel ? 'btn-ghost' : 'btn-primary'}" data-tab="sevk">${esc(t('ss.tabShipped'))} (<span id="ss-n-sevk"></span>)</button>
+        <span class="ss-tabs-hint">${esc(t(guncel ? 'ss.tabCurrentHint' : 'ss.tabShippedHint'))}</span>
+      </div></div>
       <div class="toolbar" style="align-items:center; gap:12px; flex-wrap:wrap;">
         <div class="search"><input class="input" type="search" id="ss-search" placeholder="${esc(t('ss.searchPlaceholder'))}" value="${esc(search)}"></div>
-        <div class="ss-filters">
+        ${guncel ? `<div class="ss-filters">
           ${FILTERS.map(([id, lbl]) => `<button type="button" class="ss-filter${id === filter ? ' on' : ''}" data-f="${id}">${esc(t(lbl))}</button>`).join('')}
-        </div>
+        </div>` : ''}
         <span class="mono text-muted" id="ss-count" style="font-size:12px; margin-left:auto;"></span>
       </div>
       <div id="ss-table"></div>
-      <div class="ss-foot text-muted">${esc(t('ss.footNote'))}</div>`;
+      ${guncel ? `<div class="ss-foot text-muted">${esc(t('ss.footNote'))}</div>` : ''}`;
 
     const inp = container.querySelector('#ss-search');
     inp.addEventListener('input', () => { search = inp.value; paint(); });
     container.querySelector('#ss-new').addEventListener('click', () => { if (canWrite) openForm(null); });
+    container.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { SS.tab = b.dataset.tab; render(); }));
     // Filtre değişince TAM yeniden çiz — düğmelerin .on sınıfı da tazelensin (arama değeri korunur).
     container.querySelectorAll('.ss-filter').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; render(); }));
     paint();
   }
 
   function paint() {
+    const all = searched();
+    container.querySelector('#ss-n-guncel').textContent = currentOf(all).length;
+    container.querySelector('#ss-n-sevk').textContent = all.length - currentOf(all).length;
+    if (SS.tab === 'sevk') { paintShipped(); return; }
+
     const list = visible();
-    container.querySelector('#ss-count').textContent = t('ss.counter', { shown: list.length, total: orders.length });
+    const tabTotal = currentOf(orders).length;
+    container.querySelector('#ss-count').textContent = t('ss.counter', { shown: list.length, total: tabTotal });
 
     const arrow = (k) => sortKey === k ? (sortDir === 1 ? ' ↑' : ' ↓') : '';
     const head = COLUMNS.map(([key, lbl, w, al]) =>
@@ -149,7 +178,9 @@ export async function viewSatisSiparisleri(container, params) {
 
     const rows = list.map(o => {
       const z = summary(o);
-      const st = orderStatus(o, z);
+      // Üretim bitti (her adım hedefinde) → sevke hazır rozeti, "Sevk Et" birincil (referans).
+      const hazir = z.isEmriVar && uretimBittiMi(o, ctx);
+      const st = hazir ? { text: t('ss.stReady'), cls: 'success' } : orderStatus(o, z);
       const p = products.byId.get(o.productCodeId) || {};
       const overdue = !z.doneByProduction && z.due && z.due < today;
       return `
@@ -170,6 +201,7 @@ export async function viewSatisSiparisleri(container, params) {
               <button class="btn btn-primary btn-sm" data-report="${o.id}">${esc(t('ss.report'))}</button>
               <button class="btn btn-ghost btn-sm" data-goprod="${o.id}">${esc(t('ss.goProd'))}</button>
               ${canWrite ? `<button class="btn btn-ghost btn-sm" data-edit="${o.id}">${esc(t('action.edit'))}</button>` : ''}
+              ${canWrite ? `<button class="btn ${hazir ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ship="${o.id}">${esc(t('ss.ship'))}</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -179,7 +211,7 @@ export async function viewSatisSiparisleri(container, params) {
       <div class="ss-tablewrap">
         <table class="ss-table">
           <thead><tr>${head}</tr></thead>
-          <tbody>${list.length ? rows : `<tr><td colspan="${COLUMNS.length + 1}" class="ss-empty">${esc(t('ss.empty'))}</td></tr>`}</tbody>
+          <tbody>${list.length ? rows : `<tr><td colspan="${COLUMNS.length + 1}" class="ss-empty">${esc(t(tabTotal ? 'ss.empty' : 'ss.emptyCurrent'))}</td></tr>`}</tbody>
         </table>
       </div>`;
 
@@ -193,6 +225,109 @@ export async function viewSatisSiparisleri(container, params) {
     if (canWrite) container.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
       const o = orders.find(x => x.id === Number(b.dataset.edit)); if (o) openForm(o);
     }));
+    if (canWrite) container.querySelectorAll('[data-ship]').forEach(b => b.addEventListener('click', () => {
+      const o = orders.find(x => x.id === Number(b.dataset.ship)); if (o) openShip(o);
+    }));
+  }
+
+  // --- Sevk Edilenler sekmesi --- (referans: en son sevk edilen üstte; sıralama başlığı yok)
+  function paintShipped() {
+    const list = shippedOf(searched());
+    const tabTotal = orders.length - currentOf(orders).length;
+    container.querySelector('#ss-count').textContent = t('ss.counter', { shown: list.length, total: tabTotal });
+    const dash = t('common.dash');
+    const head = ['ss.colSalesNo', 'ss.colOrderNo', 'ss.colCustomer', 'ss.colProduct', 'ss.colShipQty', 'ss.colDue',
+      'ss.colShipDate', 'ss.colDelivery', 'ss.colNote'].map(k => `<th>${esc(t(k))}</th>`).join('') + '<th class="ss-th-actions"></th>';
+
+    const rows = list.map(o => {
+      const p = products.byId.get(o.productCodeId) || {};
+      // Teslim durumu: sevk tarihi − istenen teslim (gün). İkisinden biri yoksa —.
+      const fark = (o.shippedAt && o.requestedDeliveryDate)
+        ? Math.round((parseISO(o.shippedAt) - parseISO(o.requestedDeliveryDate)) / 86400000) : null;
+      const teslim = fark === null ? `<span class="text-muted">${esc(dash)}</span>`
+        : fark > 0 ? `<span class="ss-badge ss-badge-danger">${esc(t('ss.daysLate', { n: fark }))}</span>`
+          : `<span class="ss-badge ss-badge-success">${esc(t('ss.stOnTime'))}</span>`;
+      return `
+        <tr>
+          <td class="mono ss-strong">${esc(o.salesOrderNo || dash)}</td>
+          <td class="mono text-muted">${esc(o.orderNo || dash)}</td>
+          <td>${esc(o.customer || dash)}</td>
+          <td><div class="mono">${esc(p.code || ('#' + o.productCodeId))}</div><div class="ss-sub">${esc(p.name || '')}</div></td>
+          <td class="mono" style="text-align:right;">${esc(fmtTr(o.targetQuantity))}</td>
+          <td class="mono">${esc(o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash)}</td>
+          <td class="mono">${esc(o.shippedAt ? fmtDateTR(o.shippedAt) : dash)}</td>
+          <td>${teslim}</td>
+          <td class="ss-note">${esc(o.shippingNote || '')}</td>
+          <td class="ss-c-actions">
+            <div class="ss-acts">
+              <button class="btn btn-ghost btn-sm" data-report="${o.id}">${esc(t('ss.report'))}</button>
+              ${canWrite ? `<button class="btn btn-ghost btn-sm" data-unship="${o.id}">${esc(t('ss.unship'))}</button>` : ''}
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    container.querySelector('#ss-table').innerHTML = `
+      <div class="ss-tablewrap">
+        <table class="ss-table">
+          <thead><tr>${head}</tr></thead>
+          <tbody>${list.length ? rows : `<tr><td colspan="10" class="ss-empty">${esc(t(tabTotal ? 'ss.empty' : 'ss.emptyShipped'))}</td></tr>`}</tbody>
+        </table>
+      </div>`;
+
+    container.querySelectorAll('[data-report]').forEach(b => b.addEventListener('click', () => openReport(Number(b.dataset.report))));
+    if (canWrite) container.querySelectorAll('[data-unship]').forEach(b => b.addEventListener('click', () => {
+      const o = orders.find(x => x.id === Number(b.dataset.unship)); if (o) unship(o);
+    }));
+  }
+
+  async function reload() {
+    orders = (await api.listAll()).data.filter(o => o.source === 'satis');
+    render();
+  }
+
+  // --- Sevk Et (referans openSevkModal) — drawer ---
+  function openShip(o) {
+    const z = summary(o);
+    const bitti = z.isEmriVar && uretimBittiMi(o, ctx);
+    const p = products.byId.get(o.productCodeId) || {};
+    const dash = t('common.dash');
+    const info = () => [o.customer || dash, p.code || ('#' + o.productCodeId), t('sr.metaQty', { n: fmtTr(o.targetQuantity) }),
+      t('ss.shipInfoDue', { date: o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash })].join(' · ');
+    // Bilgi satırı (veri içerir — section başlığı büyük harf yapar, kullanılmaz) + üretim
+    // sistemde bitmemiş görünüyorsa uyarı; yine de işaretlenebilir (referans).
+    const head = document.createElement('div');
+    head.innerHTML = `<div class="ss-ship-info">${esc(info())}</div>`
+      + (bitti ? '' : `<div class="ss-r-warn">${esc(t('ss.shipNotDone'))}</div>`);
+    const fields = [
+      { type: 'component', name: '_info', label: '', component: { el: head, getValue: () => undefined } },
+      { name: 'shippedAt', label: () => t('ss.shipDate'), type: 'date', required: true },
+      { name: 'shippingNote', label: () => t('ss.shipNote'), type: 'text', placeholder: () => t('ss.shipNotePh') },
+    ];
+    openDrawer({
+      title: () => t('ss.shipTitle', { no: o.salesOrderNo || o.orderNo || '' }),
+      submitLabel: () => t('ss.ship'),
+      values: { shippedAt: fmtISO(new Date()), shippingNote: '', updatedAt: o.updatedAt },
+      fields,
+      onSubmit: async (v) => {
+        if (!v.shippedAt) throw new ValidationError('', { shippedAt: t('ss.shipDateRequired') });
+        return (await api.update(o.id, { shippedAt: v.shippedAt, shippingNote: v.shippingNote, status: 'Tamamlandı', updatedAt: v.updatedAt })).data;
+      },
+      onSaved: async () => { toast(t('ss.shipped'), 'success'); await reload(); },
+    });
+  }
+
+  // --- Sevki Geri Al (referans sevkGeriAl) --- durum 'Üretimde' (bkz. dosya başı).
+  async function unship(o) {
+    const ok = await confirmDialog({ title: t('ss.unship'), body: t('ss.unshipBody', { no: o.salesOrderNo || o.orderNo || '' }), confirmLabel: t('ss.unship') });
+    if (!ok) return;
+    try {
+      await api.update(o.id, { shippedAt: null, shippingNote: null, status: 'Üretimde', updatedAt: o.updatedAt });
+      toast(t('ss.unshipped'), 'success');
+    } catch (e) {
+      toast(e instanceof ConflictError ? t('err.STALE') : (e.message || t('err.GENERIC')), 'danger');
+    }
+    await reload();
   }
 
   // --- Rapor modalı --- (gövde ortak modülden: orderReportBody)
@@ -245,7 +380,7 @@ export async function viewSatisSiparisleri(container, params) {
         const payload = { ...v, source: 'satis', status: statuses[0] || 'Hammadde Bekleniyor', orderNo: makeOrderNo(v.salesOrderNo) };
         return (await api.create(payload)).data;
       },
-      onSaved: async () => { toast(t('ss.saved'), 'success'); orders = (await api.listAll()).data.filter(o => o.source === 'satis'); render(); },
+      onSaved: async () => { toast(t('ss.saved'), 'success'); await reload(); },
     });
   }
 
