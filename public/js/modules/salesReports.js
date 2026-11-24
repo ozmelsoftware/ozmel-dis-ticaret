@@ -15,7 +15,7 @@ import { fmtTr, fmtDateTR } from '../core/format.js';
 import { startOfDay, fmtISO } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
 import { collapsiblePanel } from '../core/collapsible.js';
-import { orderSummary, orderStatus, orderReportBody } from './_orderReport.js';
+import { orderSummary, orderStatus, orderReportBody, uretimBittiMi } from './_orderReport.js';
 
 // Görünüm + açık pano satırları oturum boyu korunur (modüle dönünce aynı kalır).
 const SR = { view: 'liste', panoOpen: new Set() };
@@ -62,7 +62,7 @@ export async function viewSalesReports(container) {
   const woDone = (w) => producedByWo.get(w.id) || 0;
   const woPct = (w) => { const tgt = w.targetQuantity || 0; return tgt > 0 ? Math.min(100, Math.round(woDone(w) / tgt * 100)) : 0; };
   const genelYuzde = (o) => { const s = stepsOf(o); if (!s.length) return 0; const done = s.filter(w => (w.targetQuantity || 0) > 0 && woDone(w) >= w.targetQuantity).length; return Math.round(done / s.length * 100); };
-  const tamamMi = (o) => { const s = stepsOf(o); return s.length > 0 && s.every(w => (w.targetQuantity || 0) > 0 && woDone(w) >= w.targetQuantity); };
+  const tamamMi = (o) => uretimBittiMi(o, ctx);
 
   let search = '';
 

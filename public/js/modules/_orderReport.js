@@ -75,6 +75,22 @@ export function orderSummary(order, ctx) {
     riskli, gerekliGun, planFinish, kapasiteYetersiz, isEmriVar: wos.length > 0 };
 }
 
+// Referans siparisTamamlandiMi: siparişin HER adımı (iş emri) hedefine ulaştı mı — üretimden
+// hesaplanır, sipariş durumuna bakmaz. İş emri yoksa false. (Satış Siparişleri "sevke hazır"
+// rozeti + Satış Raporları panosu.)
+export function uretimBittiMi(order, ctx) {
+  const wos = ctx.woByOrder.get(order.id) || [];
+  return wos.length > 0 && wos.every(w => {
+    const tgt = Number(w.targetQuantity) || 0;
+    return tgt > 0 && (ctx.producedByWo.get(w.id) || 0) >= tgt;
+  });
+}
+
+// Referans siparisSevkEdildiMi (24 Kasım): sevk tarihi var ya da durum Tamamlandı.
+export function sevkEdildiMi(order) {
+  return !!order.shippedAt || order.status === 'Tamamlandı';
+}
+
 // Referans orderStatusBadge + "İş Emri Bekliyor". Öncelik sırası (brief bölüm 3, Adım 1):
 // iş emri yok → Tamamlandı (durum) → İptal (durum) → Gecikme Riski → Kapasite Yetersiz → Zamanında.
 // SAPMA 4: sipariş durumu sözlüğü bu adımda DEĞİŞTİRİLMEZ; rozet yalnız Tamamlandı/İptal
