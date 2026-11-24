@@ -3,8 +3,10 @@
 // Eski sipariş-seçmeli WIP zaman çizgisi KALDIRILDI — ekran kategori sekmeli ve sade.
 //
 // 3 sekme: Hammadde / Satınalınan Malzeme / Yarı Mamül (kategori ağaçtan türetilir — core/bom.js).
-//   Hammadde/Satınalınan: Kod | Açıklama | Mevcut Stok | Açık Siparişler İçin Gerekli | Kalan
-//     (satır açılınca açık sipariş kırılımı). Mevcut = onaylı gelen − tüketilen (malzemenin birimi).
+//   Hammadde/Satınalınan: Kod | Açıklama | Mevcut Stok | Açık Satınalma | Açık Siparişler İçin
+//     Gerekli | Kalan (satır açılınca açık satınalma talepleri + açık sipariş kırılımı).
+//     Mevcut = onaylı gelen − tüketilen (malzemenin birimi). Kalan = stok + satınalma − gerekli
+//     (24 Kasım referansı, acikSatinalmaBilgisi).
 //   Yarı Mamül: Kod | Üretilen (kendi siparişleri, son aşama) | Diğer Ürünlerin İhtiyacı | Kalan.
 //
 // Tüketim: ürünün rotasındaki EN DÜŞÜK sıra adımının üretimi × BOM kümülatif çarpanı (referans:
@@ -17,7 +19,7 @@ import { resource } from '../core/api.js';
 import { errorState, esc } from '../core/states.js';
 import { loadLookup } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
-import { fmtTr } from '../core/format.js';
+import { fmtTr, fmtDateTR } from '../core/format.js';
 import { createBom } from '../core/bom.js';
 
 const mapProductFull = (r) => ({ id: r.id, code: r.code, name: r.name, type: r.type, unit: r.unit });
@@ -172,6 +174,44 @@ export async function viewStok(container) {
     return { toplam: Math.round(toplam * 100) / 100, detay };
   }
 
+  // — acikSatinalmaBilgisi (referans birebir, 24 Kasım) — talep edilip henüz stoğa girmemiş miktar:
+  //   yolda = talep − gelen (girişi yapılmış) miktar; kalite bekleyen = girişi yapılmış ama kalite
+  //   kontrolü Bekliyor (stokta sayılmıyor). Red girişler sayılmaz. Stok birimine (kg / adet) çevrilir.
+  const receiptsByRequest = new Map();   // requestId → girişler
+  for (const rc of receipts) {
+    if (rc.purchaseRequestId == null) continue;
+    if (!receiptsByRequest.has(rc.purchaseRequestId)) receiptsByRequest.set(rc.purchaseRequestId, []);
+    receiptsByRequest.get(rc.purchaseRequestId).push(rc);
+  }
+  function acikSatinalma(code) {
+    const matId = prodByCode.get(code)?.id;
+    const kgBazli = unitOf(code) === 'kg';
+    const h = leafYield(code);
+    const cevir = (m, birim) => { const d = birimDonusum(m, birim, h); return kgBazli ? d.kg : d.adet; };
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const qty = (list) => list.reduce((sum, rc) => sum + (Number(rc.quantity) || 0), 0);
+    let toplam = 0;
+    const detay = [];
+    if (matId == null) return { toplam: 0, detay };
+    for (const req of requests) {
+      if (req.materialCodeId !== matId) continue;
+      const rcs = receiptsByRequest.get(req.id) || [];
+      const gelen = qty(rcs);
+      const bekleyenKalite = qty(rcs.filter(rc => kaliteDurumu(rc.id) === 'Bekliyor'));
+      const yolda = Math.max(0, (Number(req.quantity) || 0) - gelen);
+      const ham = yolda + bekleyenKalite;
+      if (ham <= 0.0005) continue;
+      const v = cevir(ham, req.unit);
+      if (!(v > 0.0005)) continue;
+      toplam += v;
+      const o = req.orderId != null ? orderById.get(req.orderId) : null;
+      detay.push({ miktar: r2(v), yolda: r2(cevir(yolda, req.unit)), kalite: r2(cevir(bekleyenKalite, req.unit)),
+        tedarikci: req.supplier || '', beklenen: req.expectedDate || '', orderId: o ? o.id : null, siparis: o?.orderNo || '' });
+    }
+    detay.sort((a, b) => String(a.beklenen || '9999').localeCompare(String(b.beklenen || '9999')));
+    return { toplam: r2(toplam), detay };
+  }
+
   render();
   bindLang(container, render);
 
@@ -216,12 +256,25 @@ export async function viewStok(container) {
       const birim = kgBazli ? t('stok.kg') : t('stok.piece');
       const mevcut = kgBazli ? bilgi.netKg : bilgi.netAdet;
       const gerekli = gerekliKalan(code);
-      const kalan = Math.round((mevcut - gerekli.toplam) * 100) / 100;
+      const satin = acikSatinalma(code);
+      const kalan = Math.round((mevcut + satin.toplam - gerekli.toplam) * 100) / 100;
+      const stoklaYetmez = (mevcut - gerekli.toplam) < -0.005;
       const acik = S.openRow === code;
-      const expandable = gerekli.detay.length > 0;
+      const expandable = gerekli.detay.length > 0 || satin.detay.length > 0;
       const kalanColor = kalan < 0 ? 'var(--color-danger)' : 'var(--color-success)';
+      const dash = t('common.dash');
+      const satinHTML = satin.detay.length ? `<div class="stok-dt-title">${esc(t('stok.dtPurchase'))}</div>`
+        + satin.detay.map(d => `<div class="stok-po">
+            <span class="mono stok-po-qty">${esc(fmtTr(d.miktar))} ${esc(birim)}</span>
+            <span class="stok-po-sup">${esc(d.tedarikci || dash)}</span>
+            <span class="mono stok-po-date">${esc(d.beklenen ? t('stok.expected', { date: fmtDateTR(d.beklenen) }) : t('stok.noDate'))}</span>
+            <span class="mono stok-po-ord">${d.orderId != null ? `<a class="xlink" href="#orders?id=${d.orderId}">${esc(d.siparis)}</a>` : esc(t('stok.general'))}</span>
+            <span class="stok-po-note">${d.kalite > 0 ? esc(t('stok.qcPending', { n: fmtTr(d.kalite), unit: birim })) : ''}</span>
+          </div>`).join('')
+        + (gerekli.detay.length ? `<div class="stok-dt-title stok-dt-next">${esc(t('stok.dtNeeded'))}</div>` : '') : '';
       const detayHTML = (acik && expandable) ? `
-        <tr><td colspan="5" style="background:var(--color-surface-2, var(--color-neutral-100)); padding:10px 20px;">
+        <tr><td colspan="6" style="background:var(--color-surface-2, var(--color-neutral-100)); padding:10px 20px;">
+          ${satinHTML}
           ${gerekli.detay.map(dt => `<div style="display:flex;justify-content:space-between;max-width:320px;padding:3px 0;font-size:13px;">
             <a class="xlink mono" href="#orders?id=${dt.orderId}">${esc(dt.orderNo || '')}</a>
             <span class="mono">${esc(fmtTr(dt.kalan))} ${esc(birim)}</span>
@@ -232,8 +285,9 @@ export async function viewStok(container) {
           <td class="mono"><b>${esc(code)}</b></td>
           <td>${esc(descOf(code))}</td>
           <td class="mono" style="text-align:right;">${esc(fmtTr(mevcut))} ${esc(birim)}</td>
+          <td class="mono" style="text-align:right;">${satin.toplam > 0 ? `${esc(fmtTr(satin.toplam) + ' ' + birim)}<div class="stok-sub">${esc(t('stok.requests', { n: satin.detay.length }))}</div>` : '<span class="text-muted">—</span>'}</td>
           <td class="mono" style="text-align:right;">${gerekli.toplam > 0 ? esc(fmtTr(gerekli.toplam) + ' ' + birim) : '<span class="text-muted">—</span>'} ${expandable ? `<span class="text-muted">${acik ? '▾' : '▸'}</span>` : ''}</td>
-          <td class="mono" style="text-align:right;"><b style="color:${kalanColor};">${esc(fmtTr(kalan))} ${esc(birim)}</b></td>
+          <td class="mono" style="text-align:right;"><b style="color:${kalanColor};">${esc(fmtTr(kalan))} ${esc(birim)}</b>${kalan >= 0 && stoklaYetmez && satin.toplam > 0 ? `<div class="stok-sub stok-warn">${esc(t('stok.waitPurchase'))}</div>` : ''}</td>
         </tr>${detayHTML}`;
     }).join('');
     return `
@@ -241,8 +295,9 @@ export async function viewStok(container) {
         <thead><tr>
           <th>${esc(t('stok.colCode'))}</th><th>${esc(t('stok.colDesc'))}</th>
           <th style="text-align:right;">${esc(t('stok.colCurrent'))}</th>
+          <th style="text-align:right;">${esc(t('stok.colPurchase'))}</th>
           <th style="text-align:right;">${esc(t('stok.colNeeded'))}</th>
-          <th style="text-align:right;">${esc(t('stok.colRemain'))}</th>
+          <th style="text-align:right;">${esc(t('stok.colRemain'))}<div class="stok-th-hint">${esc(t('stok.remainHint'))}</div></th>
         </tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 

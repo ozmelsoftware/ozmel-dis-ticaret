@@ -885,6 +885,17 @@ textarea.input { min-height: 84px; resize: vertical; }
 .stok-table .mono { font-family: var(--font-mono); font-size: 13px; }
 .stok-sub { font-size: 12px; color: var(--color-neutral-600); margin-top: 2px; }
 .stok-ellip { overflow: hidden; text-overflow: ellipsis; }
+/* Stok — Açık Satınalma (24 Kasım): Kalan başlık ipucu, uyarı, açılan satırda talep listesi */
+.stok-th-hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--color-neutral-600); }
+.stok-warn { color: var(--color-warning); }
+.stok-dt-title { font-size: 12px; color: var(--color-neutral-600); margin: 0 0 4px; }
+.stok-dt-next { margin-top: 8px; }
+.stok-po { display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 760px; padding: 3px 0; font-size: 13px; }
+.stok-po-qty { min-width: 90px; }
+.stok-po-sup { min-width: 150px; }
+.stok-po-date { min-width: 120px; }
+.stok-po-ord { min-width: 110px; }
+.stok-po-note { font-size: 12.5px; color: var(--color-neutral-600); }
 .stok-badge { display: inline-block; padding: 2px 7px; font-size: 12px; border: 1px solid; }
 .stok-badge-danger { border-color: var(--color-danger); background: var(--color-danger-fill); color: var(--color-danger); }
 .stok-badge-warning { border-color: var(--color-warning); background: var(--color-warning-fill); color: var(--color-warning); }
