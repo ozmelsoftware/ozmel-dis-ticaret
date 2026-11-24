@@ -15,7 +15,7 @@ import { fmtTr, fmtDateTR } from '../core/format.js';
 import { startOfDay, fmtISO } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
 import { collapsiblePanel } from '../core/collapsible.js';
-import { orderSummary, orderStatus, orderReportBody, uretimBittiMi } from './_orderReport.js';
+import { orderSummary, orderStatus, orderReportBody, uretimBittiMi, sevkEdildiMi } from './_orderReport.js';
 
 // Görünüm + açık pano satırları oturum boyu korunur (modüle dönünce aynı kalır).
 const SR = { view: 'liste', panoOpen: new Set() };
@@ -112,7 +112,8 @@ export async function viewSalesReports(container) {
   function paintPano() {
     const host = container.querySelector('#sr-pano');
     const dash = t('common.dash');
-    const list = orders.filter(o => !tamamMi(o))
+    // Üretimi biten ya da sevk edilen sipariş panoda yok (24 Kasım referansı).
+    const list = orders.filter(o => !tamamMi(o) && !sevkEdildiMi(o))
       .sort((a, b) => (a.requestedDeliveryDate || '9999-99-99').localeCompare(b.requestedDeliveryDate || '9999-99-99'));
 
     const body = list.length === 0
@@ -128,17 +129,17 @@ export async function viewSalesReports(container) {
           <div class="sr-pano-bar" data-oid="${o.id}" style="position:relative; height:52px; background:#21262d; border-radius:8px; overflow:hidden; cursor:pointer; border:1px solid #30363d;">
             <div style="position:absolute; inset:0; width:${gy}%; background:${renk}; transition:width .2s;"></div>
             <div style="position:relative; z-index:1; height:100%; display:flex; align-items:center; justify-content:space-between; padding:0 18px;">
-              <div style="display:flex; align-items:center; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px; min-width:0; overflow:hidden;">
                 <span style="font-family:var(--font-mono); font-size:11px; color:#e6edf3; opacity:.85;">${acik ? '▼' : '▶'}</span>
                 <span style="font-family:var(--font-mono); font-weight:700; font-size:19px; color:#e6edf3; text-shadow:0 1px 2px rgba(0,0,0,.4);">${esc(o.orderNo || o.salesOrderNo || '')}</span>
                 ${steps.length === 0 ? `<span style="font-size:13px; color:#f0883e;">${esc(t('sr.panoWaiting'))}</span>` : ''}
                 ${gecikmis ? `<span style="font-size:12px; color:#f85149; font-weight:600;">${esc(t('sr.panoLate'))}</span>` : ''}
+                <span class="sr-pano-meta">${esc(o.customer || dash)} · <b>${esc(p.code || ('#' + o.productCodeId))}</b> · ${esc(t('sr.metaQty', { n: fmtTr(o.targetQuantity) }))} · ${esc(t('sr.metaDue', { date: o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash }))}</span>
               </div>
               <span style="font-family:var(--font-mono); font-weight:700; font-size:19px; color:#e6edf3; text-shadow:0 1px 2px rgba(0,0,0,.4);">%${gy}</span>
             </div>
           </div>
           ${acik ? `<div style="background:#161b22; border:1px solid #30363d; border-top:none; border-radius:0 0 8px 8px; padding:16px 20px;">
-            <div style="font-size:14px; color:#8b949e; margin-bottom:12px;">${esc(o.customer || dash)} · ${esc(p.code || ('#' + o.productCodeId))} · ${esc(t('sr.metaQty', { n: fmtTr(o.targetQuantity) }))} · ${esc(t('sr.metaDue', { date: o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash }))}</div>
             ${steps.length === 0 ? '' : `<div style="display:flex; flex-direction:column; gap:9px;">${steps.map(w => {
               const pct = woPct(w);
               const barRenk = pct >= 100 ? '#3fb950' : pct > 0 ? '#58a6ff' : '#30363d';
