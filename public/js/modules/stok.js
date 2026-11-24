@@ -69,11 +69,24 @@ export async function viewStok(container) {
   const orderStepProduced = (orderId, seq) => workOrders.reduce((s, w) =>
     (w.orderId === orderId && w.sequence === seq) ? s + woProduced(w.id) : s, 0);
 
-  // — Onaylı gelen: incoming_inspections.overallResult='Uygun' → receipt → request —
-  const approvedReceiptIds = new Set(inspections.filter(i => i.overallResult === 'Uygun' && i.purchaseReceiptId != null).map(i => i.purchaseReceiptId));
+  // — Giriş kalite durumu (referans girisKaliteDurumu): kontrol kaydı yok → Bekliyor; Kabul →
+  //   Uygun; Red → Uygun Değil; diğer → Bekliyor. 'Şartlı Kabul' v2'ye özgü — Uygun sayılır
+  //   (stoğa girer; brief kararı). DB genel sonucu ham saklar (Kabul/Red/Şartlı Kabul); eskiden
+  //   burada 'Uygun' aranıyordu → hiçbir giriş stoğa sayılmıyordu.
+  //   Not: v2 bir kalite kaydını TEK girişe bağlar; referanstaki çoklu bağ ayrı iş (brief).
+  const inspByReceipt = new Map();   // receiptId → ilk kalite kaydı (referans .find)
+  for (const i of inspections) if (i.purchaseReceiptId != null && !inspByReceipt.has(i.purchaseReceiptId)) inspByReceipt.set(i.purchaseReceiptId, i);
+  function kaliteDurumu(receiptId) {
+    const sonuc = inspByReceipt.get(receiptId)?.overallResult;
+    if (sonuc === 'Kabul' || sonuc === 'Şartlı Kabul') return 'Uygun';
+    if (sonuc === 'Red') return 'Uygun Değil';
+    return 'Bekliyor';
+  }
+
+  // — Onaylı gelen: kalite durumu Uygun olan girişler → request —
   const approvedByRequest = new Map();   // requestId → onaylı miktar toplamı
   for (const rc of receipts) {
-    if (!approvedReceiptIds.has(rc.id) || rc.purchaseRequestId == null) continue;
+    if (kaliteDurumu(rc.id) !== 'Uygun' || rc.purchaseRequestId == null) continue;
     approvedByRequest.set(rc.purchaseRequestId, (approvedByRequest.get(rc.purchaseRequestId) || 0) + (Number(rc.quantity) || 0));
   }
   const orderById = new Map(orders.map(o => [o.id, o]));
