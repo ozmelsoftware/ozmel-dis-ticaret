@@ -608,6 +608,9 @@ $runCollection('orders', $D['orders'] ?? [], function (array $r)
         'start_date'              => $str($r['baslangicTarihi'] ?? null),
         'requested_delivery_date' => $str($r['istenenTeslimTarihi'] ?? null),
         'note'                    => $str($r['not'] ?? null),
+        // 24 Kasım referansı: sevk edilen sipariş (migration 050). Yoksa NULL.
+        'shipped_at'              => $str($r['sevkTarihi'] ?? null),
+        'shipping_note'           => $str($r['sevkNotu'] ?? null),
     ]);
     $idMap['orders'][$r['id']] = $res['id'];
     return $res['action'];
