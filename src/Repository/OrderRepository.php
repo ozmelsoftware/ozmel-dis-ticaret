@@ -18,6 +18,7 @@ final class OrderRepository extends BaseRepository
         return [
             'order_no', 'source', 'status', 'customer', 'sales_order_no',
             'product_code_id', 'target_quantity', 'start_date', 'requested_delivery_date', 'note',
+            'shipped_at', 'shipping_note',
         ];
     }
 
