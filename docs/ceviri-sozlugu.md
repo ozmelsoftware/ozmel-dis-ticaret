@@ -937,3 +937,56 @@ Operatörler ekranı iki sekme (`localStorage: ozmel.opr.tab`): **Operatör List
 | proj.emptyNoWorkT | Kalan işi olan sipariş yok | No orders with remaining work |
 | proj.emptyNoWorkH | Tüm siparişlerin işi tamamlanmış görünüyor. | All orders appear to be completed. |
 | proj.methodHtml | <b>Nasıl çalışıyor?</b> Her açık siparişin her adımında kalan miktar, o adımın makinelerinin günlük kapasitesiyle gün gün işlenir. Bir adım, <b>kendi {esik} günlük ihtiyacı kadar stok</b> (önceki adımın toplam çıktısı) oluşmadan başlamaz; başladıktan sonra eldeki stok kadar çalışır. Önceki adımın çıktısı bir sonraki iş günü kullanılabilir. Makinede iş sırası: başlamış iş önce, sonra teslim tarihi yakın olan. Parti bölünmez; yalnızca bir adımın miktarı alternatif makineler arasında dağıtılabilir (kararlar kaydedilir, iş emirlerini değiştirmez). <b>Bitiş (tanımlı)</b> Kapasite Yönetimi'ndeki rakamlarla, <b>Bitiş (gerçekleşen)</b> Kapasite Analizi'ndeki duruşlu gerçek hızla (en az {min} üretim günü varsa; yoksa tanımlıyla) hesaplanır. | <b>How does it work?</b> For each step of each open order, the remaining quantity is processed day by day at the daily capacity of that step's machines. A step does not start until <b>stock equal to its own {esik} days of need</b> (the previous step's total output) has formed; once started it runs on the stock on hand. The previous step's output becomes available the next working day. Machine job order: already-started work first, then earliest delivery date. Batches are not split; only one step's quantity may be distributed across alternative machines (decisions are saved and do not change work orders). <b>Finish (defined)</b> is computed with Capacity Management figures, <b>Finish (actual)</b> with the downtime-inclusive actual speed from Capacity Analysis (if at least {min} production days exist; otherwise defined). |
+
+### Satış Siparişleri — Sevk takibi (24 Kasım referansı)
+
+`docs/referans-2026-11-24-brief.md`. İki sekme: Güncel Siparişler / Sevk Edilenler. "Sevk Et"
+sevk tarihi + notu yazar ve durumu `Tamamlandı` yapar; "Sevki Geri Al" ikisini temizler, durum
+`Üretimde`. `ss.fDone` (Tamamlandı filtresi) **kaldırıldı** — içeriği artık Sevk Edilenler sekmesi.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ss.tabCurrent | Güncel Siparişler | Current Orders |
+| ss.tabShipped | Sevk Edilenler | Shipped |
+| ss.tabCurrentHint | Henüz sevk edilmemiş siparişler. Sevk edileni “Sevk Et” ile işaretleyin. | Orders not shipped yet. Mark shipped ones with “Ship”. |
+| ss.tabShippedHint | Sevk edilmiş siparişler — en son sevk edilen üstte. | Shipped orders — most recently shipped first. |
+| ss.stReady | Üretim bitti — sevke hazır | Production done — ready to ship |
+| ss.emptyCurrent | Güncel sipariş yok — hepsi sevk edilmiş. | No current orders — all have been shipped. |
+| ss.emptyShipped | Henüz sevk edilmiş sipariş yok. | No shipped orders yet. |
+| ss.colShipQty | MİKTAR | QUANTITY |
+| ss.colShipDate | SEVK TARİHİ | SHIPPED ON |
+| ss.colDelivery | TESLİM DURUMU | DELIVERY |
+| ss.colNote | NOT | NOTE |
+| ss.daysLate | {n} gün geç | {n} days late |
+| ss.ship | Sevk Et | Ship |
+| ss.shipTitle | Sevk Et — {no} | Ship — {no} |
+| ss.shipInfoDue | istenen teslim {date} | requested delivery {date} |
+| ss.shipNotDone | Bu siparişin üretimi sistemde henüz tamamlanmış görünmüyor. Yine de sevk edildi olarak işaretleyebilirsiniz. | Production of this order does not appear complete in the system yet. You can still mark it as shipped. |
+| ss.shipDate | Sevk Tarihi | Shipping Date |
+| ss.shipDateRequired | Sevk tarihini girin | Enter the shipping date |
+| ss.shipNote | Not (irsaliye no vb.) | Note (delivery note no. etc.) |
+| ss.shipNotePh | İsteğe bağlı | Optional |
+| ss.shipped | Sipariş sevk edildi olarak işaretlendi | Order marked as shipped |
+| ss.unship | Sevki Geri Al | Undo Shipment |
+| ss.unshipBody | {no} için sevk işareti kaldırılsın mı? Sipariş tekrar güncel siparişlere döner. | Remove the shipped mark for {no}? The order returns to current orders. |
+| ss.unshipped | Sevk işareti kaldırıldı | Shipped mark removed |
+
+Satış Raporları panosu yeni anahtar kullanmaz: başlık satırındaki bilgi `sr.metaQty` / `sr.metaDue`.
+
+### Stok — Açık Satınalma (24 Kasım referansı)
+
+Hammadde / Satınalınan sekmesi: Mevcut Stok ile Gerekli arasına "Açık Satınalma" (yolda + kalite
+bekleyen, stok biriminde); Kalan = stok + satınalma − gerekli.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| stok.colPurchase | Açık Satınalma | Open Purchasing |
+| stok.remainHint | stok + satınalma − gerekli | stock + purchasing − required |
+| stok.requests | {n} talep | {n} requests |
+| stok.waitPurchase | satınalma gelmeden yetmez | not enough until purchasing arrives |
+| stok.dtPurchase | Açık satınalma talepleri | Open purchase requests |
+| stok.dtNeeded | Açık siparişler için gerekli | Required for open orders |
+| stok.expected | beklenen {date} | expected {date} |
+| stok.noDate | tarih yok | no date |
+| stok.general | genel | general |
+| stok.qcPending | {n} {unit} geldi, kalite kontrol bekliyor | {n} {unit} received, awaiting quality inspection |
