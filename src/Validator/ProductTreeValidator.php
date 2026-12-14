@@ -25,7 +25,8 @@ final class ProductTreeValidator extends Validator
              ->positiveInt($input, 'materialCodeId', 'Malzeme kodu')
              ->maxLength($input, 'materialDescription', 255, 'Malzeme aciklamasi')
              ->maxLength($input, 'description', 255, 'Aciklama')
-             ->maxLength($input, 'revision', 32, 'Revizyon');
+             ->maxLength($input, 'revision', 32, 'Revizyon')
+             ->maxLength($input, 'consumedOperation', 120, 'Tuketildigi operasyon');
 
         // Dongu korumasi: kendi kendine parent olamaz.
         if ($selfId !== null && array_key_exists('parentId', $input) && (int) $input['parentId'] === $selfId) {

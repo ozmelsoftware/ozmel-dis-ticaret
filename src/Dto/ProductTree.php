@@ -21,6 +21,7 @@ namespace App\Dto;
  *   parcaBoyu              -> partLength
  *   kesimKaybi             -> cutLoss
  *   tedarikciKesimUzunlugu -> supplierCutLength
+ *   tuketildigiOperasyon   -> consumedOperation (serbest metin; 051)
  */
 final class ProductTree
 {
@@ -30,6 +31,7 @@ final class ProductTree
         'description'         => 'description',
         'revision'            => 'revision',
         'revisionDate'        => 'revision_date',
+        'consumedOperation'   => 'consumed_operation',
     ];
 
     /** FK alanlari (pozitif int ya da null): API camelCase -> DB snake_case. */
@@ -39,7 +41,7 @@ final class ProductTree
         'materialCodeId' => 'material_code_id',
     ];
 
-    /** Sayisal alanlar: DECIMAL(12,3) NULL. Bos string -> NULL. */
+    /** Sayisal alanlar: DECIMAL(12,3) NULL (unit_quantity, material_weight 051'den beri DOUBLE). Bos string -> NULL. */
     private const DECIMAL = [
         'unitQuantity'      => 'unit_quantity',
         'outerDiameter'     => 'outer_diameter',
@@ -62,6 +64,7 @@ final class ProductTree
             'description'         => self::str($row['description'] ?? null),
             'revision'            => self::str($row['revision'] ?? null),
             'revisionDate'        => self::str($row['revision_date'] ?? null),
+            'consumedOperation'   => self::str($row['consumed_operation'] ?? null),
         ];
         foreach (self::DECIMAL as $key => $col) {
             $out[$key] = $row[$col] !== null ? (float) $row[$col] : null;
