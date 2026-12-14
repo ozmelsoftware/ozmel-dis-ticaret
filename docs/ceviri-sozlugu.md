@@ -1010,3 +1010,45 @@ bekleyen, stok biriminde); Kalan = stok + satınalma − gerekli.
 | stok.noDate | tarih yok | no date |
 | stok.general | genel | general |
 | stok.qcPending | {n} {unit} geldi, kalite kontrol bekliyor | {n} {unit} received, awaiting quality inspection |
+
+### Stok — Sayım, hariç tarihler; Ürün Ağaçları — Tüketildiği Operasyon (9 Aralık referansı)
+
+`docs/referans-2026-12-14-brief.md`. Stok ekranında Sayım çekmecesi, sayım düzeltmeleri listesi,
+"Stok hesabına dahil edilmeyen tarihler" paneli; Ürün Ağaçları formunda Tüketildiği Operasyon.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| tree.consumedOp | Tüketildiği Operasyon | Consumed at Operation |
+| tree.consumedOpFirst | — Rotanın ilk adımı | — First route step |
+| tree.consumedOpHelp | Bu malzeme hangi operasyonda tüketiliyor? Stok hesabı bu adımın üretimini esas alır; boşsa rotanın ilk adımı. | At which operation is this material consumed? The stock calculation uses that step's production; if empty, the first route step. |
+| stok.approxTubes | ≈ {n} tüp | ≈ {n} tubes |
+| stok.approxKg | ≈ {n} kg | ≈ {n} kg |
+| stok.adjustHint | sayım düzeltmesi: {n} {unit} | count adjustment: {n} {unit} |
+| stok.dtAdjust | Sayım düzeltmeleri | Count adjustments |
+| stok.count | Sayım | Count |
+| stok.countTitle | Stok Sayımı — {code} | Stock Count — {code} |
+| stok.countInfo | Sistemdeki net stok: {net} {unit} (gelen {in} − tüketilen {out} {unit}). Depodaki fiili miktarı girin; aradaki fark sayım düzeltmesi olarak kaydedilir. Geçmiş üretim ve tüketim kayıtları değişmez. | Net stock in the system: {net} {unit} (received {in} − consumed {out} {unit}). Enter the actual quantity in the warehouse; the difference is saved as a count adjustment. Past production and consumption records do not change. |
+| stok.countCounted | Fiili (sayılan) stok ({unit}) | Actual (counted) stock ({unit}) |
+| stok.countNote | Not | Note |
+| stok.countNotePh | Örn. depo sayımı, açılış stoğu | E.g. warehouse count, opening stock |
+| stok.countPreview | Düzeltme: {diff} {unit} (sistem {net} → sayım {counted} {unit}) | Adjustment: {diff} {unit} (system {net} → count {counted} {unit}) |
+| stok.countRequired | Sayılan miktarı girin | Enter the counted quantity |
+| stok.countSame | Sistem stoğu zaten sayımla aynı | System stock already matches the count |
+| stok.countSaved | Sayım düzeltmesi kaydedildi | Count adjustment saved |
+| stok.adjDelTitle | Sayım düzeltmesi silinsin mi? | Delete this count adjustment? |
+| stok.adjDelBody | Stok, düzeltme öncesi değerine döner. | Stock returns to its value before the adjustment. |
+| stok.adjDeleted | Sayım düzeltmesi silindi | Count adjustment deleted |
+| stok.exclTitle | Stok hesabına dahil edilmeyen tarihler | Dates excluded from the stock calculation |
+| stok.exclHint | Bu tarihlerdeki üretim kayıtları hammadde stoğundan düşülmez (hammaddesi sisteme girilmemiş, önceden üretilmiş parçalar). Siparişin kalan ihtiyacından ise düşülür. | Production records on these dates are not deducted from raw material stock (pre-made parts whose raw material was never entered). They are still deducted from the order's remaining need. |
+| stok.exclEmpty | Hariç tutulan tarih yok. | No excluded dates. |
+| stok.exclRecords | Kayıt | Records |
+| stok.exclQty | Adet | Qty |
+| stok.exclInclude | Dahil et | Include |
+| stok.exclIncludeBody | Bu tarih stok hesabına yeniden dahil edilsin mi? Hammadde tüketimi buna göre artar. | Include this date in the stock calculation again? Raw material consumption increases accordingly. |
+| stok.exclNotePh | Açıklama (örn. stok girişi) | Description (e.g. stock entry) |
+| stok.exclAdd | + Tarihi Hariç Tut | + Exclude Date |
+| stok.exclManual | Elle eklendi | Added manually |
+| stok.exclPickDate | Tarih seçin | Pick a date |
+| stok.exclDup | Bu tarih zaten listede | This date is already listed |
+| stok.exclAdded | Tarih stok hesabından hariç tutuldu | Date excluded from the stock calculation |
+| stok.exclRemoved | Tarih stok hesabına dahil edildi | Date included in the stock calculation |
