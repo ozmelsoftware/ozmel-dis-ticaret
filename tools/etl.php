@@ -92,6 +92,8 @@ $repo = [
     'routes'          => new App\Repository\RouteRepository($ctx),
     'capacities'      => new App\Repository\CapacityRepository($ctx),
     'capacity_exclusions' => new App\Repository\CapacityExclusionRepository($ctx),
+    'stock_exclusions'    => new App\Repository\StockExclusionRepository($ctx),
+    'stock_adjustments'   => new App\Repository\StockAdjustmentRepository($ctx),
     'holidays'            => new App\Repository\HolidayRepository($ctx),
     'projection_decisions' => new App\Repository\ProjectionDecisionRepository($ctx),
     // Denetim Soruları modülü kaldırıldı (müşteri kararı, Eylül 2026).
@@ -159,7 +161,8 @@ $rec = static function (string $col) use (&$report, &$order): array {
     return [];
 };
 $materialIssues = [];        // Melih'e: malzeme kod yerine aciklama tasiyan istekler
-$multiReceiptIssues = [];    // Giris kalite: birden fazla satinalma girisi olan kayitlar (yalniz ilki baglanir)
+$multiReceiptIssues = [];    // Giris kalite: kapsanan satinalma girisi cozulemeyen kayitlar (054)
+$multiReceiptLinked = 0;     // Giris kalite: incoming_inspection_receipts'e yeni eklenen bag sayisi
 $stoppedAt      = null;      // koleksiyon patlarsa
 
 // Kayit atlama sinyali (beklenen: eksik FK). Koleksiyon transaction'ini BOZMAZ.
@@ -452,6 +455,8 @@ if ($stoppedAt === null) {
             'part_length'         => $num($r['parcaBoyu'] ?? null),
             'cut_loss'            => $num($r['kesimKaybi'] ?? null),
             'supplier_cut_length' => $num($r['tedarikciKesimUzunlugu'] ?? null),
+            // 051: serbest metin operasyon adi (FK degil; eslesme FE'de ceviri-duyarli).
+            'consumed_operation'  => $str($r['tuketildigiOperasyon'] ?? null),
         ];
         // malzemeKodu (varsa) -> hammadde kodu FK; bulunamazsa null (zorunlu degil)
         $mk = $str($r['malzemeKodu'] ?? null);
@@ -537,6 +542,40 @@ $runCollection('capacity_exclusions', $D['kapasiteHaricTarihler'] ?? [], functio
     $res = $repo['capacity_exclusions']->etlUpsert($str($r['id'] ?? null), [
         'date' => $d,
         'note' => $str($r['not'] ?? null),
+    ]);
+    return $res['action'];
+});
+
+// Stok hesabinda hammaddeden dusulmeyen uretim gunleri (052; referans stokHaricTarihler).
+// 'stokHaricKuruldu' bayragi AKTARILMAZ (v2'de acilista otomatik tespit yok — brief).
+$runCollection('stock_exclusions', $D['stokHaricTarihler'] ?? [], function (array $r)
+        use ($repo, $str, $date): string {
+    $d = $date($str($r['tarih'] ?? null), 'stock_exclusions', (string) ($r['id'] ?? ''));
+    if ($d === null) throw new EtlSkip('stok haric: tarih bos/gecersiz');
+    $res = $repo['stock_exclusions']->etlUpsert($str($r['id'] ?? null), [
+        'date' => $d,
+        'note' => $str($r['not'] ?? null),
+    ]);
+    return $res['action'];
+});
+
+// Stok sayim duzeltmeleri (053; referans stokDuzeltmeleri). kod -> product_code_id.
+$runCollection('stock_adjustments', $D['stokDuzeltmeleri'] ?? [], function (array $r)
+        use ($repo, $str, $num, $date, $resolveProduct): string {
+    $productId = $resolveProduct($str($r['kod'] ?? null)); // yoksa EtlSkip
+    $d = $date($str($r['tarih'] ?? null), 'stock_adjustments', (string) ($r['id'] ?? ''));
+    if ($d === null) throw new EtlSkip('sayim duzeltmesi: tarih bos/gecersiz');
+    $qty = $num($r['miktar'] ?? null);
+    if ($qty === null) throw new EtlSkip('sayim duzeltmesi: miktar bos');
+    $birim = $str($r['birim'] ?? null) === 'kg' ? 'kg' : 'adet';
+    $res = $repo['stock_adjustments']->etlUpsert($str($r['id'] ?? null), [
+        'product_code_id' => $productId,
+        'date'            => $d,
+        'quantity'        => $qty,
+        'unit'            => $birim,
+        'system_net'      => $num($r['sistemNet'] ?? null),
+        'counted'         => $num($r['sayilan'] ?? null),
+        'note'            => $str($r['not'] ?? null),
     ]);
     return $res['action'];
 });
@@ -930,25 +969,19 @@ $runCollection('purchase_receipts', $D['satinalmaGirisleri'] ?? [], function (ar
 
 if ($stoppedAt === null)
 $runCollection('incoming_inspections', $D['girisKaliteKontrolleri'] ?? [], function (array $r)
-        use ($repo, &$idMap, &$ref, &$multiReceiptIssues, $str, $num, $int): string {
+        use ($repo, &$idMap, &$ref, &$multiReceiptIssues, &$multiReceiptLinked, $str, $num, $int): string {
     // satinalmaGirisId (tekil) cogunlukla bos; gercek bag satinalmaGirisIdleri (liste)
-    // alaninda. Tekil bossa listenin ILK elemani alinir; sema tek bag tutar.
+    // alaninda (referans girisKaliteKapsananGirisIdleri: liste doluysa o, yoksa tekil).
+    // Birincil (purchase_receipt_id) = tekil ya da listenin ILKI; TAM liste 054
+    // incoming_inspection_receipts'e yazilir (asagida).
     $receiptLegacy = $str($r['satinalmaGirisId'] ?? null);
     $matCode = $str($r['malzeme'] ?? null);
-    if ($receiptLegacy === null) {
-        $list = $r['satinalmaGirisIdleri'] ?? [];
-        if (is_array($list) && $list !== []) {
-            $receiptLegacy = $str($list[0] ?? null);
-            if (count($list) > 1) {
-                // Coklu bag: yalniz ilki baglanir, kalanlar duser. Ayri karar; burada uyari.
-                $multiReceiptIssues[] = [
-                    'malzeme' => $matCode ?? '(kod yok)',
-                    'tarih'   => $str($r['kontrolTarihi'] ?? null) ?? '(tarih yok)',
-                    'dropped' => count($list) - 1,
-                ];
-            }
-        }
+    $list = $r['satinalmaGirisIdleri'] ?? [];
+    $list = is_array($list) ? array_values(array_filter(array_map($str, $list))) : [];
+    if ($receiptLegacy === null && $list !== []) {
+        $receiptLegacy = $list[0];
     }
+    $kapsanan = $list !== [] ? $list : ($receiptLegacy !== null ? [$receiptLegacy] : []);
     $res = $repo['incoming_inspections']->etlUpsert($str($r['id'] ?? null), [
         // legacy referans korunur (eslesmese de); yeni FK varsa cozulur.
         'legacy_purchase_receipt_id' => $receiptLegacy,
@@ -994,6 +1027,22 @@ $runCollection('incoming_inspections', $D['girisKaliteKontrolleri'] ?? [], funct
         ];
     }
     $repo['incoming_inspections']->updateWithChildren($inspId, [], $chars, null);
+
+    // 054: kapsanan tum girisler. Cozulemeyen (yedekte olmayan) giris raporlanir.
+    $receiptIds = [];
+    $cozulemeyen = 0;
+    foreach ($kapsanan as $lg) {
+        if (isset($idMap['purchase_receipts'][$lg])) $receiptIds[] = $idMap['purchase_receipts'][$lg];
+        else $cozulemeyen++;
+    }
+    $multiReceiptLinked += $repo['incoming_inspections']->etlLinkReceipts($inspId, $receiptIds);
+    if ($cozulemeyen > 0) {
+        $multiReceiptIssues[] = [
+            'malzeme' => $matCode ?? '(kod yok)',
+            'tarih'   => $str($r['kontrolTarihi'] ?? null) ?? '(tarih yok)',
+            'dropped' => $cozulemeyen,
+        ];
+    }
     return $res['action'];
 });
 
@@ -1085,6 +1134,8 @@ $auditSpec = [
     'routes'               => 'routes',
     'capacities'           => 'capacity',
     'capacity_exclusions'  => 'kapasiteHaricTarihler',
+    'stock_exclusions'     => 'stokHaricTarihler',
+    'stock_adjustments'    => 'stokDuzeltmeleri',
     'holidays'             => 'tatilGunleri',
     'projection_decisions' => 'projeksiyonKararlari',
     'tasks'                => 'gorevler',
@@ -1240,13 +1291,11 @@ if ($materialIssues !== []) {
     }
 }
 
-// Giris kalite — coklu satinalma girisi bagi (yalniz ilki baglandi).
-echo "\nGiris kalite — coklu satinalma girisi olan kayit: " . count($multiReceiptIssues) . " kayit"
-    . ($multiReceiptIssues === [] ? " (hepsinde tek bag)\n" : " (yalniz ILK bag kuruldu; kalanlar ayri karar)\n");
-if ($multiReceiptIssues !== []) {
-    foreach ($multiReceiptIssues as $m) {
-        echo "  {$m['malzeme']} / {$m['tarih']}: {$m['dropped']} bag dustu\n";
-    }
+// Giris kalite — kapsanan satinalma girisleri (054 incoming_inspection_receipts).
+echo "\nGiris kalite — kapsanan giris baglari: $multiReceiptLinked yeni bag eklendi; cozulemeyen: "
+    . count($multiReceiptIssues) . " kayit\n";
+foreach ($multiReceiptIssues as $m) {
+    echo "  {$m['malzeme']} / {$m['tarih']}: {$m['dropped']} giris yedekte bulunamadi\n";
 }
 
 // Durus nedeni tohum temizligi + production durus nedeni cozumleme ozeti.
@@ -1352,10 +1401,8 @@ $countField = static function (array $rows, string $field): int {
     }
     return $n;
 };
-$treeConsumed = $countField($D['urunAgaclari'] ?? [], 'tuketildigiOperasyon');
 $routeConv    = $countField($D['routes'] ?? [], 'donusumKodu');
 echo "\n--- Eslenmeyen alanlar (spesifikasyonda karsiligi yok, bilerek atlandi) ---\n";
-echo "  urunAgaclari.tuketildigiOperasyon: $treeConsumed kayitta dolu\n";
 echo "  routes.donusumKodu: $routeConv kayitta dolu\n";
 
 if ($stoppedAt !== null) {
