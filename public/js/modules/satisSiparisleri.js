@@ -14,6 +14,12 @@
 // ve Sevk Edilenler. "Sevk Et" sevk tarihi + notu yazar, durumu 'Tamamlandı' yapar (projeksiyon,
 // stok ihtiyacı, panolar artık açık saymaz). "Sevki Geri Al" ikisini temizler, durum 'Üretimde'
 // (referans 'Aktif' yazar; Order::STATUSES'te yok — migration 030 eşlemesi).
+//
+// 9 Aralık referansı (docs/referans-2026-12-14-brief.md): iki sekmede de "Sil". Onay penceresi
+// birlikte silinecekleri sayar (iş emri, üretim kaydı, kalite ölçümü) ve bağlantısı kalkacakları
+// söyler (makine planı, satınalma isteği). Üretimi girilmiş siparişte ayrıca uyarı: geçmiş
+// rakamlar değişir, tamamlandıysa Sevk Et önerilir. Silme BE'de tek transaction (OrderRepository).
+// Üretim Siparişleri ekranındaki "iş emri varsa silme" engeli bilerek DEĞİŞMEDİ.
 
 import { resource, request, ValidationError, ConflictError } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
@@ -77,6 +83,10 @@ export async function viewSatisSiparisleri(container, params) {
   for (const w of workOrders) { if (!woByOrder.has(w.orderId)) woByOrder.set(w.orderId, []); woByOrder.get(w.orderId).push(w); }
   const producedByWo = new Map();
   for (const p of production) producedByWo.set(p.workOrderId, (producedByWo.get(p.workOrderId) || 0) + (Number(p.actualQuantity) || 0));
+  const prodCountByWo = new Map();   // silme onayı: iş emri başına üretim kaydı sayısı
+  for (const p of production) prodCountByWo.set(p.workOrderId, (prodCountByWo.get(p.workOrderId) || 0) + 1);
+  const planCountByWo = new Map();   // silme onayı: iş emri başına makine planı kaydı sayısı
+  for (const m of plans) if (m.workOrderId != null) planCountByWo.set(m.workOrderId, (planCountByWo.get(m.workOrderId) || 0) + 1);
   const today = startOfDay(new Date());
 
   // Ortak rapor modülüne (referans orderStats/orderStatusBadge/siparisRaporIcerigi) geçilen bağlam.
@@ -202,6 +212,7 @@ export async function viewSatisSiparisleri(container, params) {
               <button class="btn btn-ghost btn-sm" data-goprod="${o.id}">${esc(t('ss.goProd'))}</button>
               ${canWrite ? `<button class="btn btn-ghost btn-sm" data-edit="${o.id}">${esc(t('action.edit'))}</button>` : ''}
               ${canWrite ? `<button class="btn ${hazir ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ship="${o.id}">${esc(t('ss.ship'))}</button>` : ''}
+              ${canWrite ? `<button class="btn btn-danger btn-sm" data-del="${o.id}">${esc(t('action.delete'))}</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -228,6 +239,7 @@ export async function viewSatisSiparisleri(container, params) {
     if (canWrite) container.querySelectorAll('[data-ship]').forEach(b => b.addEventListener('click', () => {
       const o = orders.find(x => x.id === Number(b.dataset.ship)); if (o) openShip(o);
     }));
+    bindDelete();
   }
 
   // --- Sevk Edilenler sekmesi --- (referans: en son sevk edilen üstte; sıralama başlığı yok)
@@ -262,6 +274,7 @@ export async function viewSatisSiparisleri(container, params) {
             <div class="ss-acts">
               <button class="btn btn-ghost btn-sm" data-report="${o.id}">${esc(t('ss.report'))}</button>
               ${canWrite ? `<button class="btn btn-ghost btn-sm" data-unship="${o.id}">${esc(t('ss.unship'))}</button>` : ''}
+              ${canWrite ? `<button class="btn btn-danger btn-sm" data-del="${o.id}">${esc(t('action.delete'))}</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -278,6 +291,14 @@ export async function viewSatisSiparisleri(container, params) {
     container.querySelectorAll('[data-report]').forEach(b => b.addEventListener('click', () => openReport(Number(b.dataset.report))));
     if (canWrite) container.querySelectorAll('[data-unship]').forEach(b => b.addEventListener('click', () => {
       const o = orders.find(x => x.id === Number(b.dataset.unship)); if (o) unship(o);
+    }));
+    bindDelete();
+  }
+
+  function bindDelete() {
+    if (!canWrite) return;
+    container.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      const o = orders.find(x => x.id === Number(b.dataset.del)); if (o) removeOrder(o, b);
     }));
   }
 
@@ -326,6 +347,51 @@ export async function viewSatisSiparisleri(container, params) {
       toast(t('ss.unshipped'), 'success');
     } catch (e) {
       toast(e instanceof ConflictError ? t('err.STALE') : (e.message || t('err.GENERIC')), 'danger');
+    }
+    await reload();
+  }
+
+  // --- Sil (referans deleteOrderCascade, 9 Aralık) ---
+  // Sayılar: iş emri / üretim / plan ekrandaki veriden; kalite ölçümü ve satınalma isteği o an
+  // çekilir (bu ekran onları yüklemiyor). BE silmesi tek transaction (OrderRepository::delete).
+  async function removeOrder(o, btn) {
+    if (btn) btn.disabled = true;
+    let olcum = 0, satin = 0;
+    try {
+      const [qm, pr] = await Promise.all([
+        resource('quality-measurements').listAll().then(r => r.data),
+        resource('purchase-requests').listAll().then(r => r.data),
+      ]);
+      olcum = qm.filter(x => x.orderId === o.id).length;
+      satin = pr.filter(x => x.orderId === o.id).length;
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      toast(e.message || t('err.GENERIC'), 'danger'); return;
+    }
+    const wos = woByOrder.get(o.id) || [];
+    const uretim = wos.reduce((s, w) => s + (prodCountByWo.get(w.id) || 0), 0);
+    const plan = wos.reduce((s, w) => s + (planCountByWo.get(w.id) || 0), 0);
+    const p = products.byId.get(o.productCodeId) || {};
+    const kim = [o.salesOrderNo ? t('ss.delSalesNo', { no: o.salesOrderNo }) : '', o.orderNo || ''].filter(Boolean).join(' / ');
+    const parca = [t('ss.delWo', { n: fmtTr(wos.length) })];
+    if (uretim) parca.push(t('ss.delProd', { n: fmtTr(uretim) }));
+    if (olcum) parca.push(t('ss.delQm', { n: fmtTr(olcum) }));
+    const body = [
+      t('ss.delBody', { who: kim, product: p.code || ('#' + o.productCodeId), qty: fmtTr(o.targetQuantity), customer: o.customer ? ', ' + o.customer : '' }),
+      t('ss.delWith', { list: parca.join(', ') }),
+      plan ? t('ss.delPlans', { n: fmtTr(plan) }) : '',
+      satin ? t('ss.delPurchase', { n: fmtTr(satin) }) : '',
+      uretim ? t('ss.delProdWarn') : '',
+      t('ss.delIrreversible'),
+    ].filter(Boolean).join(' ');
+    const ok = await confirmDialog({ title: t('ss.delTitle'), body, confirmLabel: t('action.delete'), danger: true });
+    if (btn) btn.disabled = false;
+    if (!ok) return;
+    try {
+      await api.remove(o.id);
+      toast(t('ss.deleted'), 'success');
+    } catch (e) {
+      toast(e.message || t('err.GENERIC'), 'danger');
     }
     await reload();
   }

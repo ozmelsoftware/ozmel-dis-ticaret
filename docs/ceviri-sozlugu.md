@@ -973,6 +973,26 @@ sevk tarihi + notu yazar ve durumu `Tamamlandı` yapar; "Sevki Geri Al" ikisini 
 
 Satış Raporları panosu yeni anahtar kullanmaz: başlık satırındaki bilgi `sr.metaQty` / `sr.metaDue`.
 
+### Satış Siparişleri — Sil (9 Aralık referansı)
+
+`docs/referans-2026-12-14-brief.md`. İki sekmede "Sil" (`action.delete`). Onay penceresi birlikte
+silinecekleri sayar; Üretim Siparişleri'nin `uo.del*` anahtarları değişmedi.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ss.delTitle | Sipariş silinsin mi? | Delete this order? |
+| ss.delSalesNo | Satış siparişi {no} | Sales order {no} |
+| ss.delBody | {who} ({product}, {qty} adet{customer}) silinecek. | {who} ({product}, {qty} pcs{customer}) will be deleted. |
+| ss.delWith | Birlikte silinecekler: {list}. | Also deleted: {list}. |
+| ss.delWo | {n} iş emri | {n} work orders |
+| ss.delProd | {n} üretim kaydı | {n} production records |
+| ss.delQm | {n} kalite ölçümü | {n} quality measurements |
+| ss.delPlans | {n} haftalık plan kaydı silinmez; iş emri bağlantısı kalkar. | {n} weekly plan records are kept; their work order link is removed. |
+| ss.delPurchase | {n} satınalma isteği silinmez; siparişle bağlantısı kaldırılıp genel stok talebi olur. | {n} purchase requests are kept; their order link is removed and they become general stock requests. |
+| ss.delProdWarn | ⚠ Bu siparişe girilmiş üretim kayıtları da silinir. … "Sevk Et" ile kapatmanız önerilir. | ⚠ Production records entered for this order are deleted too. … close it with "Ship" instead of deleting. |
+| ss.delIrreversible | Bu işlem geri alınamaz. | This cannot be undone. |
+| ss.deleted | Sipariş ve bağlı kayıtları silindi | Order and linked records deleted |
+
 ### Stok — Açık Satınalma (24 Kasım referansı)
 
 Hammadde / Satınalınan sekmesi: Mevcut Stok ile Gerekli arasına "Açık Satınalma" (yolda + kalite
