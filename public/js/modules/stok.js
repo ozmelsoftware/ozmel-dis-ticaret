@@ -68,6 +68,10 @@ export async function viewStok(container) {
   const unitOf = (code) => (prodByCode.get(code)?.unit || '').toLowerCase();
 
   const bom = createBom(trees, (n) => codeOf(n.productCodeId));
+  // Referans DB.urunAgaclari.find(...) İLK eşleşmeyi (en eski düğümü) alır; API listesi id DESC
+  // gelir. Aynı malzeme ağaçlarda farklı ağırlıkla durabildiği için (ör. 11037) sıra önemli:
+  // örnek düğüm / kök seçimi hep artan id sırasıyla yapılır.
+  const nodesAsc = [...bom.nodes].sort((a, b) => a.id - b.id);
   const treeById = new Map(trees.map(n => [n.id, n]));   // ham satır (consumedOperation için)
 
   // — Üretim: iş emri id → kayıtlar —
@@ -128,7 +132,7 @@ export async function viewStok(container) {
     });
   }
   const rootByCode = new Map();
-  for (const n of bom.nodes) if (n.parentId == null && !rootByCode.has(n.code)) rootByCode.set(n.code, n);
+  for (const n of nodesAsc) if (n.parentId == null && !rootByCode.has(n.code)) rootByCode.set(n.code, n);
   // siparisMalzemeKullanimi — tam ihtiyaç / hammaddeden düşen (tuk) / üretilmiş sayılan (kapsanan)
   function malzemeKullanimi(order, code, yalnizYaprak) {
     const kok = rootByCode.get(codeOf(order.productCodeId));
@@ -171,7 +175,7 @@ export async function viewStok(container) {
 
   // — Bir malzeme kodunun örnek yaprak düğümü → verim (h) —
   function leafYield(code) {
-    const leaf = bom.nodes.find(n => n.code === code && bom.isLeaf(n.id));
+    const leaf = nodesAsc.find(n => n.code === code && bom.isLeaf(n.id));
     return leaf ? bom.nodeYield(leaf) : null;
   }
   const agirlikOf = (h) => (h && h.materialWeight > 0 ? h.materialWeight : null);
@@ -227,7 +231,7 @@ export async function viewStok(container) {
   //   kalan ihtiyacı (üretilmiş sayılan = hariç tarihler dahil). kg malzemede × ağırlık.
   function gerekliKalan(code) {
     const kgBazli = unitOf(code) === 'kg';
-    const ornek = bom.nodes.find(n => n.code === code);
+    const ornek = nodesAsc.find(n => n.code === code);
     const agirlik = ornek && ornek.materialWeight > 0 ? ornek.materialWeight : null;
     const yalnizYaprak = bom.category(code) !== 'Yarı Mamül';
     let toplam = 0;
