@@ -68,6 +68,12 @@ final class ProductionController
 
         try {
             $this->repo->update($id, Production::toColumns($input), $input['updatedAt'] ?? null);
+        } catch (\PDOException $e) {
+            // 1062: operator degisince (is emri, tarih, vardiya, operator) baska kayitla cakisti.
+            if (($e->errorInfo[1] ?? null) === 1062) {
+                Response::fail(409, 'Bu operatorun bu is emri icin ayni tarih ve vardiyada zaten kaydi var. O kaydi duzenleyin ya da silin.', 'DUPLICATE');
+            }
+            throw $e;
         } catch (RuntimeException $e) {
             if ($e->getMessage() === 'NOT_FOUND') {
                 Response::fail(404, 'Uretim kaydi bulunamadi');

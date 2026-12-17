@@ -1052,3 +1052,22 @@ bekleyen, stok biriminde); Kalan = stok + satınalma − gerekli.
 | stok.exclDup | Bu tarih zaten listede | This date is already listed |
 | stok.exclAdded | Tarih stok hesabından hariç tutuldu | Date excluded from the stock calculation |
 | stok.exclRemoved | Tarih stok hesabına dahil edildi | Date included in the stock calculation |
+
+### Üretim Girişi — kayıt düzenleme ve silme (17 Aralık)
+
+Kart bir kaydı düzenler (Güncelle üzerine yazar, operatör dahil); "+ Başka operatör için yeni giriş";
+kartta ve Bugünkü Girişler tablosunda Sil, tabloda Düzenle.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ug.shiftEntries | Bu vardiyadaki girişler: | Entries this shift: |
+| ug.noOperator | Operatörsüz | No operator |
+| ug.newEntryOn | Yeni giriş | New entry |
+| ug.newEntry | + Başka operatör için yeni giriş | + New entry for another operator |
+| ug.cancelNew | ← Mevcut girişe dön | ← Back to existing entry |
+| ug.deleteRecord | Kaydı Sil | Delete Entry |
+| ug.delTitle | Üretim kaydı silinsin mi? | Delete this production entry? |
+| ug.delBody | İE-{wo} · {date} / {shift} · {op} · {n} adet. Kayıt silinir; … | WO-{wo} · {date} / {shift} · {op} · {n} pcs. The entry is deleted; … |
+| ug.deletedToast | Üretim kaydı silindi | Production entry deleted |
+| ug.colActions | İŞLEM | ACTIONS |
+

@@ -8,6 +8,12 @@
 // olarak yazılır. Kayıt anahtarı (iş emri, tarih, vardiya, operatör) — migration 042;
 // ProductionRepository::create() upsert yapar, mevcut kayıtta önce onay istenir.
 //
+// Düzenleme / silme (17 Aralık): kart bir KAYDI düzenler — Güncelle o kaydın üzerine yazar
+// (operatörü değiştirmek dahil; yeni satır açılmaz). Aynı vardiyada ikinci operatör için
+// "+ Başka operatör için yeni giriş". Kartta ve Girişler tablosunda Sil; tabloda Düzenle
+// kaydı kartına yükler. Önceden operatör değişince ya da operatörsüz kayıtta her Kaydet
+// yeni satır açıyordu ve silme yoktu.
+//
 // i18n: özel görünüm (DataTable yok) — bindLang ile dil değişince VERİ ÇEKMEDEN yeniden
 // çizilir (tarih/vardiya/taslaklar closure'da korunur). Makine/ürün/operasyon adları
 // sunucudan geldiği gibi basılır (çevrilmez); etiketler t() ile.
@@ -63,6 +69,7 @@ export async function viewProduction(container) {
   const drafts = new Map();       // 'woId|date|shift' -> form taslağı
   const openDt = new Map();       // 'woId|date|shift' -> duruş bölümü açık mı (elle)
   const errors = new Map();       // 'woId|date|shift' -> { title, sol }
+  const editing = new Map();      // 'woId|date|shift' -> düzenlenen kayıt id'si | 'new' (yeni giriş)
 
   // --- türetmeler ---
   const producedByWo = () => {
@@ -88,17 +95,21 @@ export async function viewProduction(container) {
     downtimeReasonId: r.downtimeReasonId != null ? String(r.downtimeReasonId) : '',
     note: r.note || '',
   });
-  // Kartta gösterilen/kaydedilecek kayıt: seçili operatörün kaydı; operatör seçilmemişse
-  // (ilk açılış) bu iş emrinin tek kaydı — genelde makine başına vardiyada tek operatör.
-  const matchRecord = (plan, operatorId) => {
+  // Kartın düzenlediği kayıt: açıkça seçilen (tablodan Düzenle / kayıt çipi) ya da 'new'
+  // ise yok; seçim yoksa bu vardiyanın ilk kaydı (genelde makine başına tek operatör).
+  const recordOf = (plan) => {
     const recs = recordsFor(plan.workOrderId);
-    if (operatorId) return recs.find(e => String(e.operatorId) === String(operatorId)) || null;
+    const k = key(plan);
+    if (editing.has(k)) {
+      const v = editing.get(k);
+      return v === 'new' ? null : (recs.find(e => e.id === v) || null);
+    }
     return recs[0] || null;
   };
   const form = (plan) => {
     const k = key(plan);
     if (drafts.has(k)) return drafts.get(k);
-    const rec = matchRecord(plan, null);
+    const rec = recordOf(plan);
     return rec ? recToForm(rec) : blankForm();
   };
   const setDraft = (plan, patch) => { const k = key(plan); drafts.set(k, { ...form(plan), ...patch }); };
@@ -208,11 +219,8 @@ export async function viewProduction(container) {
   function buildCard(plan) {
     const wo = woById.get(plan.workOrderId);
     const f = form(plan);
-    // Gösterilecek/güncellenecek kayıt: taslak varsa YALNIZ seçili operatörünki (operatör
-    // seçilmediyse yeni giriş → yok); taslak yoksa ilk mevcut kayıt (açılış ön dolumu).
-    const rec = drafts.has(key(plan))
-      ? (f.operatorId ? recordsFor(plan.workOrderId).find(e => String(e.operatorId) === String(f.operatorId)) || null : null)
-      : (recordsFor(plan.workOrderId)[0] || null);
+    const rec = recordOf(plan);   // düzenlenen kayıt (yoksa yeni giriş)
+    const vardiyaKayitlari = recordsFor(plan.workOrderId);
     const target = shiftTarget(wh, shift, plan.targetQuantity);
     const produced = producedByWo().get(plan.workOrderId) || 0;
     // Bu kaydın kendi katkısını düşerek "kalan" (bu giriş olmasaydı ne kalırdı).
@@ -231,6 +239,15 @@ export async function viewProduction(container) {
 
     const el = document.createElement('div');
     el.style.cssText = `background:#fff; border:1px solid var(--color-neutral-400); border-left:4px solid ${seritRenk}; padding:15px 18px 18px; min-width:0; display:flex; flex-direction:column;`;
+    el.dataset.wo = String(plan.workOrderId);
+    // Bu vardiyada birden çok kayıt (farklı operatör) varsa ya da yeni giriş açıksa: hangi
+    // kaydın düzenlendiğini gösteren çipler + yeni giriş.
+    const cokKayit = vardiyaKayitlari.length > 1 || (vardiyaKayitlari.length > 0 && !rec);
+    const cipler = canWrite && cokKayit ? `<div class="ug-recs" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; font-size:12.5px;">
+        <span style="color:var(--color-neutral-600);">${esc(t('ug.shiftEntries'))}</span>
+        ${vardiyaKayitlari.map(e => { const on = rec && rec.id === e.id; return `<button type="button" class="ug-rec" data-rec="${e.id}" style="height:28px; padding:0 9px; font-size:12.5px; cursor:pointer; border:1px solid ${on ? 'var(--color-accent-700)' : 'var(--color-neutral-400)'}; background:${on ? 'var(--color-accent-900)' : '#fff'}; color:${on ? '#fff' : 'var(--color-text)'};">${esc((e.operatorId != null ? (operators.byId.get(e.operatorId)?.name || operators.label(e.operatorId)) : t('ug.noOperator')) + ' · ' + fmtTr(e.actualQuantity))}</button>`; }).join('')}
+        ${!rec ? `<span style="padding:2px 8px; border:1px dashed var(--color-accent-700); color:var(--color-accent-800);">${esc(t('ug.newEntryOn'))}</span>` : ''}
+      </div>` : '';
 
     const opts = (list, sel, ph) =>
       `<option value="">${esc(ph)}</option>` +
@@ -249,6 +266,7 @@ export async function viewProduction(container) {
         ${recDt > 0 ? `<span style="flex:none; padding:2px 8px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-warning); background:var(--color-warning-fill); color:var(--color-warning);">⏱ ${esc(t('ug.downtimeBadge', { n: recDt }))}</span>` : ''}
       </div>
 
+      ${cipler}
       <div class="ug-statbox">
         ${stat(t('ug.dailyTarget'), fmtTr(plan.targetQuantity), 'var(--color-text)')}
         ${stat(t('ug.shiftTarget'), target == null ? '—' : fmtTr(target), 'var(--color-accent-800)')}
@@ -308,7 +326,11 @@ export async function viewProduction(container) {
       </div>
 
       <div style="flex:1 1 auto;"></div>
-      ${canWrite ? `<button type="button" class="ug-save" style="width:100%; height:48px; margin-top:14px; font-family:var(--font-heading); font-size:17px; font-weight:600; cursor:pointer; background:${rec ? 'transparent' : 'var(--color-accent)'}; border:1px solid var(--color-accent-700); color:${rec ? 'var(--color-accent-800)' : '#fff'};">${esc(rec ? t('ug.update') : t('ug.save'))}</button>` : ''}
+      ${canWrite ? `<button type="button" class="ug-save" style="width:100%; height:48px; margin-top:14px; font-family:var(--font-heading); font-size:17px; font-weight:600; cursor:pointer; background:${rec ? 'transparent' : 'var(--color-accent)'}; border:1px solid var(--color-accent-700); color:${rec ? 'var(--color-accent-800)' : '#fff'};">${esc(rec ? t('ug.update') : t('ug.save'))}</button>
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        ${rec ? `<button type="button" class="btn btn-ghost btn-sm ug-new">${esc(t('ug.newEntry'))}</button>` : (vardiyaKayitlari.length ? `<button type="button" class="btn btn-ghost btn-sm ug-cancel-new">${esc(t('ug.cancelNew'))}</button>` : '<span></span>')}
+        ${rec ? `<button type="button" class="btn btn-ghost btn-sm ug-del" style="color:var(--color-danger);">${esc(t('ug.deleteRecord'))}</button>` : ''}
+      </div>` : ''}
     `;
 
     // --- referanslar + olaylar ---
@@ -349,15 +371,14 @@ export async function viewProduction(container) {
       elDtS.addEventListener('change', () => { setDraft(plan, { downtimeStart: elDtS.value }); clearErr(); paintDuration(); });
       elDtE.addEventListener('change', () => { setDraft(plan, { downtimeEnd: elDtE.value }); clearErr(); paintDuration(); });
       elDtR.addEventListener('change', () => { setDraft(plan, { downtimeReasonId: elDtR.value }); clearErr(); });
-      // Operatör değişince o operatörün mevcut kaydı varsa forma yükle (prefill), yoksa
-      // yalnız operatörü ayarla → kartı yeniden çiz (rozet/buton/kalan güncellensin).
-      elOp.addEventListener('change', () => {
-        const opId = elOp.value;
-        const other = opId ? recordsFor(plan.workOrderId).find(e => String(e.operatorId) === String(opId)) : null;
-        drafts.set(key(plan), other ? { ...recToForm(other), operatorId: opId } : { ...form(plan), operatorId: opId });
-        openDt.delete(key(plan)); clearErr();
-        el.replaceWith(buildCard(plan));
-      });
+      // Operatör, düzenlenen kaydın bir alanıdır: değiştirmek AYNI kaydı günceller (yeni satır
+      // açmaz). Başka operatörün kaydına geçmek için çip; yeni kayıt için "+ yeni giriş".
+      elOp.addEventListener('change', () => { setDraft(plan, { operatorId: elOp.value }); clearErr(); });
+      const sec = (v) => { editing.set(key(plan), v); drafts.delete(key(plan)); openDt.delete(key(plan)); clearErr(); el.replaceWith(buildCard(plan)); };
+      el.querySelectorAll('.ug-rec').forEach(b => b.addEventListener('click', () => sec(Number(b.dataset.rec))));
+      q('.ug-new')?.addEventListener('click', () => sec('new'));
+      q('.ug-cancel-new')?.addEventListener('click', () => { editing.delete(key(plan)); sec(recordsFor(plan.workOrderId)[0]?.id ?? 'new'); });
+      q('.ug-del')?.addEventListener('click', () => { if (rec) removeEntry(rec); });
       q('.ug-dt-toggle').addEventListener('click', () => {
         const open = !dtOpen;
         openDt.set(key(plan), open);
@@ -416,8 +437,14 @@ export async function viewProduction(container) {
       note: F.elNote.value.trim(),
     };
 
-    // Mükerrer koruması: (iş emri, tarih, vardiya, operatör) tekildir (migration 042).
-    const dup = recordsFor(plan.workOrderId).find(e => String(e.operatorId) === String(operatorId));
+    // Hedef kayıt: kart bir kaydı düzenliyorsa (rec) onun üzerine yazılır — operatör
+    // değişse bile. (iş emri, tarih, vardiya, operatör) tekildir (migration 042): seçilen
+    // operatörün bu vardiyada BAŞKA bir kaydı varsa onay alınır, o kayıt güncellenir ve
+    // düzenlenen kayıt silinir (tek satır kalır).
+    const rec = recordOf(plan);
+    const dup = operatorId
+      ? recordsFor(plan.workOrderId).find(e => String(e.operatorId) === String(operatorId) && (!rec || e.id !== rec.id))
+      : null;
     if (dup) {
       const ok = await confirmDialog({
         title: t('ug.dupTitle'),
@@ -426,15 +453,21 @@ export async function viewProduction(container) {
       });
       if (!ok) return;
     }
+    const hedef = dup || rec;   // güncellenecek kayıt (yoksa yeni)
 
     const saveBtn = el.querySelector('.ug-save');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = t('action.saving'); }
     try {
       let data;
-      if (dup) {
-        ({ data } = await api.update(dup.id, { ...body, updatedAt: dup.updatedAt }));
-        const i = entries.findIndex(e => e.id === dup.id);
+      if (hedef) {
+        ({ data } = await api.update(hedef.id, { ...body, updatedAt: hedef.updatedAt }));
+        const i = entries.findIndex(e => e.id === hedef.id);
         if (i >= 0) entries[i] = data; else entries.unshift(data);
+        if (dup && rec && rec.id !== dup.id) {   // başka operatörün kaydına yazıldı → eskisini kaldır
+          await api.remove(rec.id);
+          const j = entries.findIndex(e => e.id === rec.id);
+          if (j >= 0) entries.splice(j, 1);
+        }
         toast(t('ug.updatedToast', { n: fmtTr(data.actualQuantity) }), 'success');
       } else {
         ({ data } = await api.create(body));   // BE upsert eder; anahtar çarpışmasında mevcut döner
@@ -443,13 +476,49 @@ export async function viewProduction(container) {
         toast(t('ug.savedToast', { n: fmtTr(data.actualQuantity) }), 'success');
       }
       drafts.delete(k); openDt.delete(k); errors.delete(k);
+      editing.set(k, data.id);   // kart kaydedilen kaydı göstermeye devam etsin
       render();
     } catch (e) {
-      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = dup ? t('ug.update') : t('ug.save'); }
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = hedef ? t('ug.update') : t('ug.save'); }
       if (e instanceof ValidationError) toast(t('err.VALIDATION'), 'danger');
       else if (e instanceof ConflictError) toast(t('err.STALE'), 'danger');
       else toast(e instanceof ApiError ? e.message : t('err.GENERIC'), 'danger');
     }
+  }
+
+  // ------- Silme / tablodan düzenleme -------
+  async function removeEntry(e) {
+    const wo = woById.get(e.workOrderId);
+    const ok = await confirmDialog({
+      title: t('ug.delTitle'),
+      body: t('ug.delBody', {
+        wo: wo ? wo.woNo : '#' + e.workOrderId, date: fmtDateTR(e.date), shift: t('shift.' + e.shift),
+        op: e.operatorId != null ? (operators.byId.get(e.operatorId)?.name || operators.label(e.operatorId)) : t('ug.noOperator'), n: fmtTr(e.actualQuantity),
+      }),
+      confirmLabel: t('action.delete'), danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.remove(e.id);
+      const i = entries.findIndex(x => x.id === e.id);
+      if (i >= 0) entries.splice(i, 1);
+      const k = e.workOrderId + '|' + e.date + '|' + e.shift;
+      if (editing.get(k) === e.id) editing.delete(k);
+      drafts.delete(k); openDt.delete(k); errors.delete(k);
+      toast(t('ug.deletedToast'), 'success');
+      render();
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : t('err.GENERIC'), 'danger');
+    }
+  }
+
+  function editEntry(e) {
+    if (e.shift !== shift) { shift = e.shift; shiftManual = shift !== autoShift(); }
+    const k = e.workOrderId + '|' + e.date + '|' + e.shift;
+    editing.set(k, e.id); drafts.delete(k); openDt.delete(k); errors.delete(k);
+    render();
+    const card = container.querySelector(`[data-wo="${e.workOrderId}"]`);
+    if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.querySelector('.ug-uretilen')?.focus({ preventScroll: true }); }
   }
 
   // ------- Bugünkü Girişler tablosu (her iki vardiya) -------
@@ -467,6 +536,8 @@ export async function viewProduction(container) {
       ['ug.colShift', 'left', '130px'], ['ug.colOperator', 'left', '150px'], ['ug.colProduced', 'right', '110px'],
       ['ug.colScrap', 'right', '90px'], ['ug.colDowntime', 'right', '180px'], ['ug.colNote', 'left', 'auto'],
     ];
+    // İşlem sütunu BAŞTA: tablo geniş (yatay kayar); Düzenle/Sil kaydırmadan görünsün.
+    if (canWrite) cols.unshift(['ug.colActions', 'left', '120px']);
 
     let bodyHtml;
     if (rows.length === 0) {
@@ -486,6 +557,14 @@ export async function viewProduction(container) {
         <span style="font-size:13px; color:var(--color-neutral-600);">${esc(t('ug.entriesSummary', { date: fmtDateTR(date), n: rows.length }))}</span>
       </div>
       ${bodyHtml}`;
+    if (canWrite) {
+      wrap.querySelectorAll('[data-edit-entry]').forEach(b => b.addEventListener('click', () => {
+        const e = entries.find(x => x.id === Number(b.dataset.editEntry)); if (e) editEntry(e);
+      }));
+      wrap.querySelectorAll('[data-del-entry]').forEach(b => b.addEventListener('click', () => {
+        const e = entries.find(x => x.id === Number(b.dataset.delEntry)); if (e) removeEntry(e);
+      }));
+    }
     return wrap;
 
     function rowHtml(e) {
@@ -496,6 +575,10 @@ export async function viewProduction(container) {
       const td = (extra = '') => `padding:9px 12px; border-bottom:1px solid var(--color-neutral-200);${extra}`;
       const mono = "font-family:'IBM Plex Mono',monospace;";
       return `<tr>
+        ${canWrite ? `<td style="${td('white-space:nowrap; padding-left:6px;')}">
+          <button type="button" class="btn btn-ghost btn-sm" data-edit-entry="${e.id}">${esc(t('action.edit'))}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-del-entry="${e.id}" style="color:var(--color-danger);">${esc(t('action.delete'))}</button>
+        </td>` : ''}
         <td style="${td(mono + 'font-size:13px;')}">${esc((e.updatedAt || '').slice(11, 16) || '—')}</td>
         <td style="${td(mono + 'font-size:13px;')}">İE-${esc(wo ? wo.woNo : '#' + e.workOrderId)}</td>
         <td style="${td(mono + 'font-size:13px;')}">${esc(wo ? (products.byId.get(wo.productCodeId)?.code || '') : '')}</td>
