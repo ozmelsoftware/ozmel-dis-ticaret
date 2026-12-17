@@ -1082,3 +1082,81 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | ug.woProgress | İŞ EMRİ İLERLEMESİ | WORK ORDER PROGRESS |
 | ug.woProgressText | Üretilen {done} / {target} · Kalan {left} adet | Produced {done} / {target} · {left} pcs left |
 | wo.colActions | (boş — düğme sütunu) | (empty — button column) |
+
+### Yönetim Raporu (17 Aralık)
+
+`docs/yonetim-raporu-brief.md`. Menü: Raporlar → Yönetim Raporu. Ayrıca `err.MAIL_NOT_CONFIGURED`.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| group.reports | Raporlar | Reports |
+| menu.yonetim-raporu | Yönetim Raporu | Management Report |
+| err.MAIL_NOT_CONFIGURED | E-posta ayarı yapılmamış (sunucuda config.php → mail). | E-mail is not configured (config.php → mail on the server). |
+| yr.title | Yönetim Raporu | Management Report |
+| yr.subtitle | Gün sonu: planlanan iş emirleri ve vardiya girişleri, sipariş ilerlemesi, stok durumu. E-posta ve WhatsApp ile gönderilir. | End of day: planned work orders and shift entries, order progress, stock status. Sent by e-mail and WhatsApp. |
+| yr.prevDay | Önceki gün | Previous day |
+| yr.nextDay | Sonraki gün | Next day |
+| yr.print | Yazdır / PDF | Print / PDF |
+| yr.tabProduction | Günlük Üretim | Daily Production |
+| yr.tabOrders | Sipariş İlerleme | Order Progress |
+| yr.tabStock | Stok Durumu | Stock Status |
+| yr.tabSend | Gönder & Alıcılar | Send & Recipients |
+| yr.kPlanned | Planlanan iş emri | Planned work orders |
+| yr.kPlannedSub | günlük hedef {n} adet | daily target {n} pcs |
+| yr.kEntered | Toplam giriş | Total entered |
+| yr.kEnteredSub | hedefe göre %{p} | {p}% of target |
+| yr.noPlan | Bu gün için plan yok. | No plan for this day. |
+| yr.cMachine | Makine | Machine |
+| yr.cWo | İş emri | Work order |
+| yr.cDayTarget | Günlük hedef | Daily target |
+| yr.cDayTotal | Gün toplamı | Day total |
+| yr.cWoProgress | İş emri ilerlemesi | Work order progress |
+| yr.cLeft | Kalan | Left |
+| yr.kOpenOrders | Açık sipariş | Open orders |
+| yr.kAvg | Ortalama ilerleme | Average progress |
+| yr.kLate | Geciken | Late |
+| yr.stockHint | {date} gün sonu itibarıyla (o güne kadarki üretim, satınalma girişleri ve sayım düzeltmeleri). Hesap Stok Durumu ekranıyla aynı. | As of end of {date} (production, purchase receipts and count adjustments up to that day). Same calculation as the Stock Status screen. |
+| yr.mailNotConfigured | E-posta gönderimi için sunucuda e-posta ayarı yapılmamış (config.php → mail). WhatsApp paylaşımı çalışır. | E-mail is not configured on the server (config.php → mail). WhatsApp sharing works. |
+| yr.sendTitle | {date} raporunu gönder | Send the {date} report |
+| yr.sendHint | E-postada kısa özet ve programa giden linkler bulunur; linkler giriş ister. Her alıcıya seçtiği bölümler gider. | The e-mail contains a short summary and links to the program; links require sign-in. Each recipient gets the sections they chose. |
+| yr.sendEmail | E-posta ile gönder ({n} alıcı) | Send by e-mail ({n} recipients) |
+| yr.autoHint | Otomatik gönderim her gün sunucudaki zamanlanmış görevle yapılır. | Automatic sending runs every day as a scheduled task on the server. |
+| yr.waTitle | WhatsApp ile paylaş — düğme WhatsApp'ı hazır mesajla açar, "Gönder"e siz basarsınız | Share on WhatsApp — the button opens WhatsApp with the message ready; you press "Send" |
+| yr.copyText | Metni kopyala | Copy text |
+| yr.copied | Mesaj metni kopyalandı | Message text copied |
+| yr.recipients | Alıcılar | Recipients |
+| yr.addRecipient | Alıcı ekle | Add recipient |
+| yr.editRecipient | Alıcıyı düzenle | Edit recipient |
+| yr.rName | Ad | Name |
+| yr.rEmail | E-posta | E-mail |
+| yr.rPhone | Telefon (WhatsApp) | Phone (WhatsApp) |
+| yr.rPhoneHelp | Ülke koduyla; örn. +90 532 … | With country code, e.g. +90 532 … |
+| yr.rActive | Etkin | Active |
+| yr.rViaEmail | E-posta ile alsın | Receives by e-mail |
+| yr.rViaWa | WhatsApp ile alsın | Receives by WhatsApp |
+| yr.rNote | Not | Note |
+| yr.noRecipients | Henüz alıcı yok. | No recipients yet. |
+| yr.log | Gönderim günlüğü (e-posta) | Send log (e-mail) |
+| yr.noLog | Henüz gönderim yok. | Nothing sent yet. |
+| yr.lWhen | Gönderim | Sent |
+| yr.lDay | Rapor günü | Report day |
+| yr.lTrigger | Nasıl | How |
+| yr.lStatus | Durum | Status |
+| yr.trAuto | Otomatik | Automatic |
+| yr.trManual | Düğmeyle | By button |
+| yr.stSent | Gönderildi | Sent |
+| yr.stError | Hata | Error |
+| yr.sendConfirm | {date} raporu {n} alıcıya e-postayla gönderilecek. | The {date} report will be e-mailed to {n} recipients. |
+| yr.send | Gönder | Send |
+| yr.sending | Gönderiliyor… | Sending… |
+| yr.sentOk | Rapor {n} alıcıya gönderildi | Report sent to {n} recipients |
+| yr.sentPartial | {ok} alıcıya gitti, {bad} alıcıda hata — günlüğe bakın | Sent to {ok}, failed for {bad} — see the log |
+| yr.waHead | Özmel Günlük Rapor — {date} | Özmel Daily Report — {date} |
+| yr.waProduction | Üretim: {n} iş emri, hedef {target} · girilen {done} (%{p}) | Production: {n} work orders, target {target} · entered {done} ({p}%) |
+| yr.waOrders | Siparişler: {n} açık · ortalama %{p} | Orders: {n} open · average {p}% |
+| yr.waLate | {n} gecikmede | {n} late |
+| yr.waStockNeg | Stok: {n} malzeme eksiye düştü | Stock: {n} materials below zero |
+| yr.waStockOk | Stok: eksiye düşen malzeme yok | Stock: no materials below zero |
+| yr.waLink | Detay: | Details: |
+| yr.delTitle | Alıcı silinsin mi? | Delete this recipient? |
+| yr.delBody | {name} alıcı listesinden çıkarılacak. Gönderim günlüğü kalır. | {name} will be removed from the recipients. The send log is kept. |
