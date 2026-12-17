@@ -1,7 +1,10 @@
 // Yönetim Raporu — üst yönetime gün sonu raporu (docs/yonetim-raporu-brief.md, 17 Aralık).
 //
-// Adres: #yonetim-raporu?gun=YYYY-MM-DD&bolum=uretim|siparis|stok|gonder — e-postadaki
-// linkler doğrudan bölüme gelir (girişten sonra da; session.js/login.html hedefi saklar).
+// Adres: #yonetim-raporu?gun=YYYY-MM-DD&bolum=tum|uretim|siparis|stok|gonder[&goster=u,s,k]
+// — e-posta / WhatsApp linkleri doğrudan o günün raporuna gelir (girişten sonra da;
+// session.js/login.html hedefi saklar). 'tum' (varsayılan): üç bölüm tek sayfada alt alta;
+// 'goster' alıcının seçtiği bölümleri süzer (u=üretim, s=sipariş, k=stok).
+// WhatsApp (17 Aralık, Oytun): mesaj = başlık + o günün tam rapor linki (özet satırı yok).
 //
 //   Günlük Üretim / Sipariş İlerleme → BE özeti (GET management-report): e-postayla AYNI rakam.
 //   Stok Durumu → core/stokModel.js (Stok ekranıyla aynı hesap); "gün sonu" = seçilen günün
@@ -20,13 +23,16 @@ import { formatPhone } from '../core/phone.js';
 import { loadStokData, createStokModel } from '../core/stokModel.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
-const BOLUMLER = ['uretim', 'siparis', 'stok', 'gonder'];
+const BOLUMLER = ['tum', 'uretim', 'siparis', 'stok', 'gonder'];
+const GOSTER = { u: 'uretim', s: 'siparis', k: 'stok' };
 const recApi = resource('report-recipients');
 
 export async function viewYonetimRaporu(container, params = {}) {
   const bugun = fmtISO(new Date());
   const gun = /^\d{4}-\d{2}-\d{2}$/.test(params.gun || '') ? params.gun : bugun;
-  const bolum = BOLUMLER.includes(params.bolum) ? params.bolum : 'uretim';
+  const bolum = BOLUMLER.includes(params.bolum) ? params.bolum : 'tum';
+  const goster = String(params.goster || 'u,s,k').split(',').map(x => GOSTER[x.trim()]).filter(Boolean);
+  const gorunen = goster.length ? goster : Object.values(GOSTER);
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
 
   let ozet, meta, recipients = [], dispatches = [];
@@ -59,7 +65,7 @@ export async function viewYonetimRaporu(container, params = {}) {
     });
     return stok;
   }
-  if (bolum === 'stok') {
+  if (bolum === 'stok' || (bolum === 'tum' && gorunen.includes('stok'))) {
     try { await stokModel(); } catch (err) {
       container.innerHTML = '';
       container.appendChild(errorState({ message: err.message, onRetry: () => viewYonetimRaporu(container, params) }));
@@ -67,8 +73,9 @@ export async function viewYonetimRaporu(container, params = {}) {
     }
   }
 
-  const git = (g, b) => { location.hash = `#yonetim-raporu?gun=${g}&bolum=${b}`; };
-  const linkOf = (b) => new URL(`index.html#yonetim-raporu?gun=${gun}&bolum=${b}`, meta.appUrl || location.href).href;
+  const gosterParam = bolum === 'tum' && params.goster ? `&goster=${encodeURIComponent(params.goster)}` : '';
+  const git = (g, b) => { location.hash = `#yonetim-raporu?gun=${g}&bolum=${b}${b === 'tum' ? gosterParam : ''}`; };
+  const linkOf = (b, gs = '') => new URL(`index.html#yonetim-raporu?gun=${gun}&bolum=${b}${gs ? '&goster=' + gs : ''}`, meta.appUrl || location.href).href;
 
   render();
   bindLang(container, render);
@@ -88,12 +95,18 @@ export async function viewYonetimRaporu(container, params = {}) {
         <button class="btn btn-ghost" id="yr-print">⎙ ${esc(t('yr.print'))}</button>
       </div></div>
       <div class="panel yr-noprint"><div class="panel-body" style="display:flex; gap:8px; flex-wrap:wrap;">
-        ${tab('uretim', 'yr.tabProduction')}${tab('siparis', 'yr.tabOrders')}${tab('stok', 'yr.tabStock')}${tab('gonder', 'yr.tabSend')}
+        ${tab('tum', 'yr.tabAll')}${tab('uretim', 'yr.tabProduction')}${tab('siparis', 'yr.tabOrders')}${tab('stok', 'yr.tabStock')}${tab('gonder', 'yr.tabSend')}
       </div></div>
       <div class="yr-print-head">${esc(t('yr.title'))} · ${esc(fmtDateTR(gun))}</div>
       <div id="yr-body"></div>`;
     const body = container.querySelector('#yr-body');
-    if (bolum === 'uretim') body.innerHTML = htmlUretim();
+    const bas = (key) => `<h3 class="yr-section">${esc(t(key))}</h3>`;
+    if (bolum === 'tum') body.innerHTML = [
+      gorunen.includes('uretim') ? bas('yr.tabProduction') + htmlUretim() : '',
+      gorunen.includes('siparis') ? bas('yr.tabOrders') + htmlSiparis() : '',
+      gorunen.includes('stok') ? bas('yr.tabStock') + htmlStok() : '',
+    ].join('');
+    else if (bolum === 'uretim') body.innerHTML = htmlUretim();
     else if (bolum === 'siparis') body.innerHTML = htmlSiparis();
     else if (bolum === 'stok') body.innerHTML = htmlStok();
     else renderGonder(body);
@@ -287,23 +300,11 @@ export async function viewYonetimRaporu(container, params = {}) {
     await viewYonetimRaporu(container, { gun, bolum: 'gonder' });
   }
 
-  // WhatsApp mesajı — alıcının seçtiği bölümler. Stok için eksiye düşen malzeme sayısı.
+  // WhatsApp mesajı (17 Aralık): başlık + o günün tam rapor linki; link alıcının seçtiği
+  // bölümleri gösterir. Tıklayan giriş yapar, doğrudan o günün raporu açılır.
   async function whatsappText(r) {
-    const s = [`*${t('yr.waHead', { date: fmtDateTR(gun) })}*`];
-    const tt = ozet.production.totals, o = ozet.orders;
-    if (r.repProduction) s.push(t('yr.waProduction', { n: fmtTr(tt.planned), target: fmtTr(tt.dayTarget), done: fmtTr(tt.entered), p: tt.pct }));
-    if (r.repOrders) s.push(t('yr.waOrders', { n: fmtTr(o.count), p: o.avgPct }) + (o.late ? ' · ' + t('yr.waLate', { n: o.late }) : ''));
-    if (r.repStock) {
-      try {
-        const m = await stokModel();
-        const k = m.kategoriler();
-        const eksi = [...k['Hammadde'], ...k['Satınalınan Malzeme']].filter(c => m.hammaddeSatiri(c).mevcut < 0).length;
-        s.push(eksi ? t('yr.waStockNeg', { n: eksi }) : t('yr.waStockOk'));
-      } catch { /* stok okunamazsa satırı atla */ }
-    }
-    const b = r.repProduction ? 'uretim' : r.repOrders ? 'siparis' : 'stok';
-    s.push(t('yr.waLink') + ' ' + linkOf(b));
-    return s.join('\n');
+    const gs = [r.repProduction && 'u', r.repOrders && 's', r.repStock && 'k'].filter(Boolean);
+    return `*${t('yr.waHead', { date: fmtDateTR(gun) })}*\n${linkOf('tum', gs.length && gs.length < 3 ? gs.join(',') : '')}`;
   }
 
   function openRecipient(r) {

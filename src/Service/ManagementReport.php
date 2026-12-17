@@ -173,6 +173,10 @@ final class ManagementReport
                 . $btn(self::link($d, 'stok'), 'Stok durumu'));
         }
 
+        $gs = implode(',', array_filter([
+            !empty($recipient['rep_production']) ? 'u' : null, !empty($recipient['rep_orders']) ? 's' : null, !empty($recipient['rep_stock']) ? 'k' : null,
+        ]));
+        $html .= $btn(self::link($d, 'tum') . ($gs !== '' && $gs !== 'u,s,k' ? '&goster=' . $gs : ''), 'Günün raporunun tamamı');
         return $html . '<div style="font-size:11px;color:#8c959f;margin-top:8px;">Bu e-posta Özmel programından otomatik gönderildi. Linkler giriş ister.</div></div>';
     }
 

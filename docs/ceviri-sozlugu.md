@@ -1121,9 +1121,10 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | yr.sendHint | E-postada kısa özet ve programa giden linkler bulunur; linkler giriş ister. Her alıcıya seçtiği bölümler gider. | The e-mail contains a short summary and links to the program; links require sign-in. Each recipient gets the sections they chose. |
 | yr.sendEmail | E-posta ile gönder ({n} alıcı) | Send by e-mail ({n} recipients) |
 | yr.autoHint | Otomatik gönderim her gün sunucudaki zamanlanmış görevle yapılır. | Automatic sending runs every day as a scheduled task on the server. |
-| yr.waTitle | WhatsApp ile paylaş — düğme WhatsApp'ı hazır mesajla açar, "Gönder"e siz basarsınız | Share on WhatsApp — the button opens WhatsApp with the message ready; you press "Send" |
-| yr.copyText | Metni kopyala | Copy text |
-| yr.copied | Mesaj metni kopyalandı | Message text copied |
+| yr.waTitle | WhatsApp ile gönder — düğme WhatsApp'ı o günün rapor linkiyle açar, "Gönder"e siz basarsınız. Link giriş ister. | Send on WhatsApp — the button opens WhatsApp with the day's report link; you press "Send". The link requires sign-in. |
+| yr.tabAll | Tüm Rapor | Full Report |
+| yr.copyText | Linki kopyala | Copy link |
+| yr.copied | Rapor linki kopyalandı | Report link copied |
 | yr.recipients | Alıcılar | Recipients |
 | yr.addRecipient | Alıcı ekle | Add recipient |
 | yr.editRecipient | Alıcıyı düzenle | Edit recipient |
@@ -1152,11 +1153,5 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | yr.sentOk | Rapor {n} alıcıya gönderildi | Report sent to {n} recipients |
 | yr.sentPartial | {ok} alıcıya gitti, {bad} alıcıda hata — günlüğe bakın | Sent to {ok}, failed for {bad} — see the log |
 | yr.waHead | Özmel Günlük Rapor — {date} | Özmel Daily Report — {date} |
-| yr.waProduction | Üretim: {n} iş emri, hedef {target} · girilen {done} (%{p}) | Production: {n} work orders, target {target} · entered {done} ({p}%) |
-| yr.waOrders | Siparişler: {n} açık · ortalama %{p} | Orders: {n} open · average {p}% |
-| yr.waLate | {n} gecikmede | {n} late |
-| yr.waStockNeg | Stok: {n} malzeme eksiye düştü | Stock: {n} materials below zero |
-| yr.waStockOk | Stok: eksiye düşen malzeme yok | Stock: no materials below zero |
-| yr.waLink | Detay: | Details: |
 | yr.delTitle | Alıcı silinsin mi? | Delete this recipient? |
 | yr.delBody | {name} alıcı listesinden çıkarılacak. Gönderim günlüğü kalır. | {name} will be removed from the recipients. The send log is kept. |

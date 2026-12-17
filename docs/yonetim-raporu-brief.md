@@ -32,6 +32,12 @@ ya da seçilen günün gün sonunu gösterir; özet sayesinde giriş yapmadan an
 
 Gün seçilebilir: geçmiş günün gün sonu da görülür.
 
+**Tüm Rapor** (`bolum=tum`, varsayılan; 17 Aralık güncellemesi): üç bölüm tek sayfada alt alta.
+`goster=u,s,k` alıcının seçtiği bölümleri süzer (u üretim, s sipariş, k stok).
+
+**WhatsApp (17 Aralık, Oytun):** mesaj yalnız başlık + o günün Tüm Rapor linki; linke tıklayan
+giriş yapar ve doğrudan o günün raporunu görür. Girişsiz (gizli/süreli) link istenmedi.
+
 ## E-posta özeti (sunucu, PHP)
 
 Sunucu stok hesabını yapmaz (hesap FE'de, tek kopya kalsın). E-postada:
@@ -41,8 +47,8 @@ Sunucu stok hesabını yapmaz (hesap FE'de, tek kopya kalsın). E-postada:
 - Stok: "Stok durumu linkte" (rakam yok — yukarıdaki karar).
 - Her bölümün altında doğrudan o bölüme giden link. Alıcının seçtiği bölümler gönderilir.
 
-WhatsApp metni FE'de üretilir (FE tüm veriye sahip): üretim ve sipariş özeti + eksiye düşen
-stok sayısı + link.
+WhatsApp metni FE'de üretilir: başlık + Tüm Rapor linki (alıcının bölümleriyle).
+E-postada bölüm linklerine ek olarak "Günün raporunun tamamı" linki.
 
 ## Şema (yüksek risk — gözden geçirin)
 
