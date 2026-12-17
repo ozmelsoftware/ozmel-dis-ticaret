@@ -37,7 +37,9 @@ final class OrderValidator extends Validator
         $this->maxLength($input, 'customer', 255, 'Musteri')
              ->maxLength($input, 'salesOrderNo', 64, 'Satis siparis no')
              ->date($input, 'startDate', 'Baslangic tarihi')
-             ->date($input, 'requestedDeliveryDate', 'Istenen teslim tarihi');
+             ->date($input, 'requestedDeliveryDate', 'Istenen teslim tarihi')
+             ->date($input, 'shippedAt', 'Sevk tarihi')
+             ->maxLength($input, 'shippingNote', 255, 'Sevk notu');
 
         return $this;
     }

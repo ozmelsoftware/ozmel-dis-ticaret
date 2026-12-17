@@ -23,6 +23,7 @@ final class ProductTreeRepository extends BaseRepository
             'description', 'revision', 'revision_date',
             'unit_quantity', 'outer_diameter', 'inner_diameter', 'material_length',
             'material_weight', 'part_length', 'cut_loss', 'supplier_cut_length',
+            'consumed_operation',
         ];
     }
 

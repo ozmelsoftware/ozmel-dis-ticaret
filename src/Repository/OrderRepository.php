@@ -18,6 +18,7 @@ final class OrderRepository extends BaseRepository
         return [
             'order_no', 'source', 'status', 'customer', 'sales_order_no',
             'product_code_id', 'target_quantity', 'start_date', 'requested_delivery_date', 'note',
+            'shipped_at', 'shipping_note',
         ];
     }
 
@@ -43,14 +44,24 @@ final class OrderRepository extends BaseRepository
     /**
      * Siparisi siler. Is emirleri (work_orders) ve onlarin uretim kayitlari
      * (production) FK ON DELETE CASCADE zinciriyle ayni islemde gider; makine
-     * planlarinin work_order_id'si ise SET NULL olur.
+     * planlarinin work_order_id'si ise SET NULL olur (plan gecmisi korunur);
+     * satinalma isteklerinin order_id'si SET NULL olur (genel stok talebi kalir);
+     * projeksiyon kararlari CASCADE.
      *
-     * Tek DELETE + InnoDB kaskadi zaten atomiktir; yine de transaction'a alarak
-     * "yarim kalmaz" garantisini acikca ifade ederiz (ileride ek temizlik eklenirse
-     * de guvenli kalir).
+     * Kalite olcumleri (quality_measurements.order_id) kaskadsiz FK ile bagli — once
+     * onlar silinir, yoksa olcumu olan siparis IN_USE ile hic silinemezdi. Referans
+     * (9 Aralik, deleteOrderCascade) siparisle birlikte olcumleri de siler.
+     *
+     * Hepsi tek transaction: yarim kalmaz.
      */
     public function delete(int $id): bool
     {
-        return Db::transaction(fn(): bool => parent::delete($id));
+        return Db::transaction(function () use ($id): bool {
+            if ($this->find($id) === null) {
+                return false;
+            }
+            (new QualityMeasurementRepository($this->ctx))->deleteByOrder($id);
+            return parent::delete($id);
+        });
     }
 }

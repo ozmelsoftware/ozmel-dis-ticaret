@@ -3,6 +3,10 @@
 // Birim / Tip. Öz-referanslı; parentId kendi tablosundan seçilir (kendini seçemez).
 // i18n: özel görünüm — bindLang render()'ı veri çekmeden yeniden çağırır (search/açık
 // düğümler/aktif kayıt korunur, closure'da). Drawer kendi relabel'ıyla (drawer.js) çevrilir.
+//
+// 9 Aralık referansı: "Tüketildiği Operasyon" (consumedOperation) — bu düğümün malzemesi
+// hangi operasyonda tüketilir (boş = rotanın ilk adımı). Stok hesabı kullanır (stok.js).
+// Değer operasyon ADI olarak saklanır; listede olmayan eski değer (ör. "Kaynak") korunur.
 
 import { resource } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
@@ -19,10 +23,15 @@ const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 
 export async function viewProductTrees(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
-  let products, nodes;
+  let products, nodes, operations = [], terms = [];
   try {
     products = await loadLookup('product-codes', mapProductFull);
     nodes = (await api.listAll()).data;
+    // Tüketildiği Operasyon seçenekleri — okunamazsa form serbest değeri yine korur.
+    [operations, terms] = await Promise.all([
+      resource('operations').listAll().then(r => r.data).catch(() => []),
+      resource('terms').listAll().then(r => r.data).catch(() => []),
+    ]);
   } catch (err) {
     container.innerHTML = '';
     container.appendChild(errorState({ message: err.message, onRetry: () => viewProductTrees(container) }));
@@ -146,6 +155,7 @@ export async function viewProductTrees(container) {
         { name: 'secMat', type: 'section', label: () => t('tree.secMat') },
         { name: 'materialCodeId', label: () => t('tree.materialField'), type: 'fk', fk: materialFk },
         { name: 'materialDescription', label: () => t('tree.materialDesc'), type: 'text' },
+        { name: 'consumedOperation', label: () => t('tree.consumedOp'), type: 'select', options: consumedOpOptions(row?.consumedOperation), help: () => t('tree.consumedOpHelp') },
         { name: 'secMeasures', type: 'section', label: () => t('tree.secMeasures') },
         { name: 'unitQuantity', label: () => t('field.unitQuantity'), type: 'number', step: 'any' },
         { name: 'outerDiameter', label: () => t('field.outerDiameter'), type: 'number', step: 'any' },
@@ -169,6 +179,15 @@ export async function viewProductTrees(container) {
       },
       onClose: () => { activeId = null; markActive(); }
     });
+  }
+
+  // Operasyon adları (tekil, sıralı); Terimler'de karşılığı varsa yanında gösterilir.
+  function consumedOpOptions(current) {
+    const tr = new Map(terms.filter(x => x.original && x.translation).map(x => [x.original, x.translation]));
+    const names = [...new Set(operations.map(o => o.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    if (current && !names.includes(current)) names.unshift(current);
+    return [{ value: '', label: t('tree.consumedOpFirst') },
+      ...names.map(n => ({ value: n, label: tr.get(n) && tr.get(n) !== n ? `${n} — ${tr.get(n)}` : n }))];
   }
 
   function markActive() {

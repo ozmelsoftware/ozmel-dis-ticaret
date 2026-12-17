@@ -19,6 +19,8 @@ namespace App\Dto;
  *   baslangicTarihi       -> startDate
  *   istenenTeslimTarihi   -> requestedDeliveryDate
  *   not                   -> note
+ *   sevkTarihi            -> shippedAt / shipped_at   (migration 050)
+ *   sevkNotu              -> shippingNote / shipping_note
  */
 final class Order
 {
@@ -54,6 +56,8 @@ final class Order
             'startDate'             => $row['start_date'] !== null ? (string) $row['start_date'] : null,
             'requestedDeliveryDate' => $row['requested_delivery_date'] !== null ? (string) $row['requested_delivery_date'] : null,
             'note'                  => $row['note'] !== null ? (string) $row['note'] : null,
+            'shippedAt'             => ($row['shipped_at'] ?? null) !== null ? (string) $row['shipped_at'] : null,
+            'shippingNote'          => ($row['shipping_note'] ?? null) !== null ? (string) $row['shipping_note'] : null,
             'updatedAt'             => (string) $row['updated_at'],
         ];
     }
@@ -102,6 +106,14 @@ final class Order
         if (array_key_exists('note', $input)) {
             $val = trim((string) $input['note']);
             $out['note'] = $val === '' ? null : $val;
+        }
+        if (array_key_exists('shippedAt', $input)) {
+            $val = trim((string) $input['shippedAt']);
+            $out['shipped_at'] = $val === '' ? null : $val;
+        }
+        if (array_key_exists('shippingNote', $input)) {
+            $val = trim((string) $input['shippingNote']);
+            $out['shipping_note'] = $val === '' ? null : $val;
         }
         return $out;
     }

@@ -490,6 +490,10 @@ textarea.input { min-height: 84px; resize: vertical; }
 .cpanel-body { border-top: 1px solid var(--color-neutral-200); }
 /* Satış Raporları: katlanabilir panel gövdesindeki rapor içeriği (ss-r-* ortak) padding'i. */
 .sr-report { padding: 18px 20px 20px; }
+/* Satış Raporları panosu (TV): müşteri · ürün · adet · teslim başlık satırında, taşarsa … */
+.sr-pano-meta { min-width: 0; font-size: 15px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-pano-meta b { font-family: var(--font-mono); font-weight: 600; }
 
 /* — kapasiteler: makine durumu kart ızgarası + veri uyarıları (ortak .cpanel içinde) — */
 .cap-mstat-strip { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--color-neutral-100);
@@ -881,6 +885,24 @@ textarea.input { min-height: 84px; resize: vertical; }
 .stok-table .mono { font-family: var(--font-mono); font-size: 13px; }
 .stok-sub { font-size: 12px; color: var(--color-neutral-600); margin-top: 2px; }
 .stok-ellip { overflow: hidden; text-overflow: ellipsis; }
+/* Stok — Açık Satınalma (24 Kasım): Kalan başlık ipucu, uyarı, açılan satırda talep listesi */
+.stok-th-hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--color-neutral-600); }
+.stok-adj { display: flex; gap: 14px; align-items: center; max-width: 640px; padding: 3px 0; font-size: 13px; }
+.stok-adj-qty { min-width: 110px; }
+.stok-adj-note { flex: 1; color: var(--color-neutral-600); }
+.stok-excl-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.stok-excl-form .input { width: auto; }
+.stok-excl-form input[type="text"] { min-width: 240px; flex: 0 1 320px; }
+.stok-count-preview { font-size: 13px; color: var(--color-neutral-700, var(--color-neutral-600)); min-height: 1.2em; }
+.stok-warn { color: var(--color-warning); }
+.stok-dt-title { font-size: 12px; color: var(--color-neutral-600); margin: 0 0 4px; }
+.stok-dt-next { margin-top: 8px; }
+.stok-po { display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 760px; padding: 3px 0; font-size: 13px; }
+.stok-po-qty { min-width: 90px; }
+.stok-po-sup { min-width: 150px; }
+.stok-po-date { min-width: 120px; }
+.stok-po-ord { min-width: 110px; }
+.stok-po-note { font-size: 12.5px; color: var(--color-neutral-600); }
 .stok-badge { display: inline-block; padding: 2px 7px; font-size: 12px; border: 1px solid; }
 .stok-badge-danger { border-color: var(--color-danger); background: var(--color-danger-fill); color: var(--color-danger); }
 .stok-badge-warning { border-color: var(--color-warning); background: var(--color-warning-fill); color: var(--color-warning); }
@@ -1196,6 +1218,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .ss-acts { display: flex; gap: 8px; justify-content: flex-end; }
 .ss-empty { padding: 44px 24px; text-align: center; color: var(--color-neutral-600); font-size: 14.5px; }
 .ss-foot { padding: 10px 2px 0; font-size: 12.5px; }
+.ss-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ss-tabs-hint { margin-left: 6px; font-size: 12.5px; color: var(--color-neutral-600); }
+.ss-note { font-size: 12.5px; color: var(--color-neutral-700); min-width: 140px; max-width: 260px; }
+.ss-ship-info { font-size: 13.5px; color: var(--color-neutral-700); margin-bottom: 12px; }
 
 .ss-badge { display: inline-block; padding: 2px 8px; font-size: 12.5px; border: 1px solid; white-space: nowrap; }
 .ss-badge-success { border-color: var(--color-success); background: var(--color-success-fill); color: var(--color-success); }
@@ -1396,6 +1422,9 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 @media (max-width: 600px) {
   .ss-filters { flex: 1 1 100%; width: 100%; overflow-x: auto; }
   .ss-filters > * { flex: none; white-space: nowrap; }
+  /* Güncel / Sevk Edilenler: düğmeler alt alta değil yan yana kalır, ipucu alt satıra; 44 px dokunma */
+  .ss-tabs .btn { min-height: 44px; }
+  .ss-tabs-hint { flex: 1 1 100%; margin-left: 0; }
 }
 
 /* Rotalar: ≤900px'te iç içe kaydırma yok — liste ve detay doğal yükseklikte, sayfa tek

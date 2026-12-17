@@ -11,6 +11,7 @@ namespace App\Dto;
  * camelCase <-> snake_case sinirinin tek yeri. Ekran metinleri FE'de Turkce kalir.
  *   satinalmaGirisIdleri -> legacyPurchaseReceiptId (ETL eslesme icin CHAR(16) metin, korunur)
  *                        -> purchaseReceiptId (purchase_receipts.id FK; 025 ile eklendi)
+ *   satinalmaGirisIdleri   -> purchaseReceiptIds (054 incoming_inspection_receipts; salt-okuma)
  *   tedarikci            -> supplier
  *   malzeme              -> materialCodeId (product_codes.id)
  *   cizimNo              -> drawingNo
@@ -45,6 +46,8 @@ final class IncomingInspection
             'id'                => (int) $row['id'],
             'legacyPurchaseReceiptId' => $row['legacy_purchase_receipt_id'] !== null ? (string) $row['legacy_purchase_receipt_id'] : null,
             'purchaseReceiptId' => $row['purchase_receipt_id'] !== null ? (int) $row['purchase_receipt_id'] : null,
+            // 054: kapsanan tum girisler (birincil dahil). Salt-okuma; form birincili duzenler.
+            'purchaseReceiptIds' => array_map('intval', $row['receipt_ids'] ?? []),
             'supplier'          => $row['supplier'] !== null ? (string) $row['supplier'] : null,
             'materialCodeId'    => $row['material_code_id'] !== null ? (int) $row['material_code_id'] : null,
             'drawingNo'         => $row['drawing_no'] !== null ? (string) $row['drawing_no'] : null,

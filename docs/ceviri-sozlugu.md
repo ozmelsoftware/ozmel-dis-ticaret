@@ -937,3 +937,137 @@ Operatörler ekranı iki sekme (`localStorage: ozmel.opr.tab`): **Operatör List
 | proj.emptyNoWorkT | Kalan işi olan sipariş yok | No orders with remaining work |
 | proj.emptyNoWorkH | Tüm siparişlerin işi tamamlanmış görünüyor. | All orders appear to be completed. |
 | proj.methodHtml | <b>Nasıl çalışıyor?</b> Her açık siparişin her adımında kalan miktar, o adımın makinelerinin günlük kapasitesiyle gün gün işlenir. Bir adım, <b>kendi {esik} günlük ihtiyacı kadar stok</b> (önceki adımın toplam çıktısı) oluşmadan başlamaz; başladıktan sonra eldeki stok kadar çalışır. Önceki adımın çıktısı bir sonraki iş günü kullanılabilir. Makinede iş sırası: başlamış iş önce, sonra teslim tarihi yakın olan. Parti bölünmez; yalnızca bir adımın miktarı alternatif makineler arasında dağıtılabilir (kararlar kaydedilir, iş emirlerini değiştirmez). <b>Bitiş (tanımlı)</b> Kapasite Yönetimi'ndeki rakamlarla, <b>Bitiş (gerçekleşen)</b> Kapasite Analizi'ndeki duruşlu gerçek hızla (en az {min} üretim günü varsa; yoksa tanımlıyla) hesaplanır. | <b>How does it work?</b> For each step of each open order, the remaining quantity is processed day by day at the daily capacity of that step's machines. A step does not start until <b>stock equal to its own {esik} days of need</b> (the previous step's total output) has formed; once started it runs on the stock on hand. The previous step's output becomes available the next working day. Machine job order: already-started work first, then earliest delivery date. Batches are not split; only one step's quantity may be distributed across alternative machines (decisions are saved and do not change work orders). <b>Finish (defined)</b> is computed with Capacity Management figures, <b>Finish (actual)</b> with the downtime-inclusive actual speed from Capacity Analysis (if at least {min} production days exist; otherwise defined). |
+
+### Satış Siparişleri — Sevk takibi (24 Kasım referansı)
+
+`docs/referans-2026-11-24-brief.md`. İki sekme: Güncel Siparişler / Sevk Edilenler. "Sevk Et"
+sevk tarihi + notu yazar ve durumu `Tamamlandı` yapar; "Sevki Geri Al" ikisini temizler, durum
+`Üretimde`. `ss.fDone` (Tamamlandı filtresi) **kaldırıldı** — içeriği artık Sevk Edilenler sekmesi.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ss.tabCurrent | Güncel Siparişler | Current Orders |
+| ss.tabShipped | Sevk Edilenler | Shipped |
+| ss.tabCurrentHint | Henüz sevk edilmemiş siparişler. Sevk edileni “Sevk Et” ile işaretleyin. | Orders not shipped yet. Mark shipped ones with “Ship”. |
+| ss.tabShippedHint | Sevk edilmiş siparişler — en son sevk edilen üstte. | Shipped orders — most recently shipped first. |
+| ss.stReady | Üretim bitti — sevke hazır | Production done — ready to ship |
+| ss.emptyCurrent | Güncel sipariş yok — hepsi sevk edilmiş. | No current orders — all have been shipped. |
+| ss.emptyShipped | Henüz sevk edilmiş sipariş yok. | No shipped orders yet. |
+| ss.colShipQty | MİKTAR | QUANTITY |
+| ss.colShipDate | SEVK TARİHİ | SHIPPED ON |
+| ss.colDelivery | TESLİM DURUMU | DELIVERY |
+| ss.colNote | NOT | NOTE |
+| ss.daysLate | {n} gün geç | {n} days late |
+| ss.ship | Sevk Et | Ship |
+| ss.shipTitle | Sevk Et — {no} | Ship — {no} |
+| ss.shipInfoDue | istenen teslim {date} | requested delivery {date} |
+| ss.shipNotDone | Bu siparişin üretimi sistemde henüz tamamlanmış görünmüyor. Yine de sevk edildi olarak işaretleyebilirsiniz. | Production of this order does not appear complete in the system yet. You can still mark it as shipped. |
+| ss.shipDate | Sevk Tarihi | Shipping Date |
+| ss.shipDateRequired | Sevk tarihini girin | Enter the shipping date |
+| ss.shipNote | Not (irsaliye no vb.) | Note (delivery note no. etc.) |
+| ss.shipNotePh | İsteğe bağlı | Optional |
+| ss.shipped | Sipariş sevk edildi olarak işaretlendi | Order marked as shipped |
+| ss.unship | Sevki Geri Al | Undo Shipment |
+| ss.unshipBody | {no} için sevk işareti kaldırılsın mı? Sipariş tekrar güncel siparişlere döner. | Remove the shipped mark for {no}? The order returns to current orders. |
+| ss.unshipped | Sevk işareti kaldırıldı | Shipped mark removed |
+
+Satış Raporları panosu yeni anahtar kullanmaz: başlık satırındaki bilgi `sr.metaQty` / `sr.metaDue`.
+
+### Satış Siparişleri — Sil (9 Aralık referansı)
+
+`docs/referans-2026-12-14-brief.md`. İki sekmede "Sil" (`action.delete`). Onay penceresi birlikte
+silinecekleri sayar; Üretim Siparişleri'nin `uo.del*` anahtarları değişmedi.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ss.delTitle | Sipariş silinsin mi? | Delete this order? |
+| ss.delSalesNo | Satış siparişi {no} | Sales order {no} |
+| ss.delBody | {who} ({product}, {qty} adet{customer}) silinecek. | {who} ({product}, {qty} pcs{customer}) will be deleted. |
+| ss.delWith | Birlikte silinecekler: {list}. | Also deleted: {list}. |
+| ss.delWo | {n} iş emri | {n} work orders |
+| ss.delProd | {n} üretim kaydı | {n} production records |
+| ss.delQm | {n} kalite ölçümü | {n} quality measurements |
+| ss.delPlans | {n} haftalık plan kaydı silinmez; iş emri bağlantısı kalkar. | {n} weekly plan records are kept; their work order link is removed. |
+| ss.delPurchase | {n} satınalma isteği silinmez; siparişle bağlantısı kaldırılıp genel stok talebi olur. | {n} purchase requests are kept; their order link is removed and they become general stock requests. |
+| ss.delProdWarn | ⚠ Bu siparişe girilmiş üretim kayıtları da silinir. … "Sevk Et" ile kapatmanız önerilir. | ⚠ Production records entered for this order are deleted too. … close it with "Ship" instead of deleting. |
+| ss.delIrreversible | Bu işlem geri alınamaz. | This cannot be undone. |
+| ss.deleted | Sipariş ve bağlı kayıtları silindi | Order and linked records deleted |
+
+### Stok — Açık Satınalma (24 Kasım referansı)
+
+Hammadde / Satınalınan sekmesi: Mevcut Stok ile Gerekli arasına "Açık Satınalma" (yolda + kalite
+bekleyen, stok biriminde); Kalan = stok + satınalma − gerekli.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| stok.colPurchase | Açık Satınalma | Open Purchasing |
+| stok.remainHint | stok + satınalma − gerekli | stock + purchasing − required |
+| stok.requests | {n} talep | {n} requests |
+| stok.waitPurchase | satınalma gelmeden yetmez | not enough until purchasing arrives |
+| stok.dtPurchase | Açık satınalma talepleri | Open purchase requests |
+| stok.dtNeeded | Açık siparişler için gerekli | Required for open orders |
+| stok.expected | beklenen {date} | expected {date} |
+| stok.noDate | tarih yok | no date |
+| stok.general | genel | general |
+| stok.qcPending | {n} {unit} geldi, kalite kontrol bekliyor | {n} {unit} received, awaiting quality inspection |
+
+### Stok — Sayım, hariç tarihler; Ürün Ağaçları — Tüketildiği Operasyon (9 Aralık referansı)
+
+`docs/referans-2026-12-14-brief.md`. Stok ekranında Sayım çekmecesi, sayım düzeltmeleri listesi,
+"Stok hesabına dahil edilmeyen tarihler" paneli; Ürün Ağaçları formunda Tüketildiği Operasyon.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| tree.consumedOp | Tüketildiği Operasyon | Consumed at Operation |
+| tree.consumedOpFirst | — Rotanın ilk adımı | — First route step |
+| tree.consumedOpHelp | Bu malzeme hangi operasyonda tüketiliyor? Stok hesabı bu adımın üretimini esas alır; boşsa rotanın ilk adımı. | At which operation is this material consumed? The stock calculation uses that step's production; if empty, the first route step. |
+| stok.approxTubes | ≈ {n} tüp | ≈ {n} tubes |
+| stok.approxKg | ≈ {n} kg | ≈ {n} kg |
+| stok.adjustHint | sayım düzeltmesi: {n} {unit} | count adjustment: {n} {unit} |
+| stok.dtAdjust | Sayım düzeltmeleri | Count adjustments |
+| stok.count | Sayım | Count |
+| stok.countTitle | Stok Sayımı — {code} | Stock Count — {code} |
+| stok.countInfo | Sistemdeki net stok: {net} {unit} (gelen {in} − tüketilen {out} {unit}). Depodaki fiili miktarı girin; aradaki fark sayım düzeltmesi olarak kaydedilir. Geçmiş üretim ve tüketim kayıtları değişmez. | Net stock in the system: {net} {unit} (received {in} − consumed {out} {unit}). Enter the actual quantity in the warehouse; the difference is saved as a count adjustment. Past production and consumption records do not change. |
+| stok.countCounted | Fiili (sayılan) stok ({unit}) | Actual (counted) stock ({unit}) |
+| stok.countNote | Not | Note |
+| stok.countNotePh | Örn. depo sayımı, açılış stoğu | E.g. warehouse count, opening stock |
+| stok.countPreview | Düzeltme: {diff} {unit} (sistem {net} → sayım {counted} {unit}) | Adjustment: {diff} {unit} (system {net} → count {counted} {unit}) |
+| stok.countRequired | Sayılan miktarı girin | Enter the counted quantity |
+| stok.countSame | Sistem stoğu zaten sayımla aynı | System stock already matches the count |
+| stok.countSaved | Sayım düzeltmesi kaydedildi | Count adjustment saved |
+| stok.adjDelTitle | Sayım düzeltmesi silinsin mi? | Delete this count adjustment? |
+| stok.adjDelBody | Stok, düzeltme öncesi değerine döner. | Stock returns to its value before the adjustment. |
+| stok.adjDeleted | Sayım düzeltmesi silindi | Count adjustment deleted |
+| stok.exclTitle | Stok hesabına dahil edilmeyen tarihler | Dates excluded from the stock calculation |
+| stok.exclHint | Bu tarihlerdeki üretim kayıtları hammadde stoğundan düşülmez (hammaddesi sisteme girilmemiş, önceden üretilmiş parçalar). Siparişin kalan ihtiyacından ise düşülür. | Production records on these dates are not deducted from raw material stock (pre-made parts whose raw material was never entered). They are still deducted from the order's remaining need. |
+| stok.exclEmpty | Hariç tutulan tarih yok. | No excluded dates. |
+| stok.exclRecords | Kayıt | Records |
+| stok.exclQty | Adet | Qty |
+| stok.exclInclude | Dahil et | Include |
+| stok.exclIncludeBody | Bu tarih stok hesabına yeniden dahil edilsin mi? Hammadde tüketimi buna göre artar. | Include this date in the stock calculation again? Raw material consumption increases accordingly. |
+| stok.exclNotePh | Açıklama (örn. stok girişi) | Description (e.g. stock entry) |
+| stok.exclAdd | + Tarihi Hariç Tut | + Exclude Date |
+| stok.exclManual | Elle eklendi | Added manually |
+| stok.exclPickDate | Tarih seçin | Pick a date |
+| stok.exclDup | Bu tarih zaten listede | This date is already listed |
+| stok.exclAdded | Tarih stok hesabından hariç tutuldu | Date excluded from the stock calculation |
+| stok.exclRemoved | Tarih stok hesabına dahil edildi | Date included in the stock calculation |
+
+### Üretim Girişi — kayıt düzenleme ve silme (17 Aralık)
+
+Kart bir kaydı düzenler (Güncelle üzerine yazar, operatör dahil); "+ Başka operatör için yeni giriş";
+kartta ve Bugünkü Girişler tablosunda Sil, tabloda Düzenle.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ug.shiftEntries | Bu vardiyadaki girişler: | Entries this shift: |
+| ug.noOperator | Operatörsüz | No operator |
+| ug.newEntryOn | Yeni giriş | New entry |
+| ug.newEntry | + Başka operatör için yeni giriş | + New entry for another operator |
+| ug.cancelNew | ← Mevcut girişe dön | ← Back to existing entry |
+| ug.deleteRecord | Kaydı Sil | Delete Entry |
+| ug.delTitle | Üretim kaydı silinsin mi? | Delete this production entry? |
+| ug.delBody | İE-{wo} · {date} / {shift} · {op} · {n} adet. Kayıt silinir; … | WO-{wo} · {date} / {shift} · {op} · {n} pcs. The entry is deleted; … |
+| ug.deletedToast | Üretim kaydı silindi | Production entry deleted |
+| ug.colActions | İŞLEM | ACTIONS |
+

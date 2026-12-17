@@ -52,6 +52,7 @@ final class IncomingInspectionRepository extends BaseRepository
             return null;
         }
         $row['characteristics'] = $this->characteristicsFor([$id])[$id] ?? [];
+        $row['receipt_ids'] = $this->receiptIdsFor([$id])[$id] ?? [];
         return $row;
     }
 
@@ -60,12 +61,12 @@ final class IncomingInspectionRepository extends BaseRepository
     {
         $result = parent::paginate($page, $limit);
 
-        $byInspection = $this->characteristicsFor(array_map(
-            static fn(array $r): int => (int) $r['id'],
-            $result['rows']
-        ));
+        $ids = array_map(static fn(array $r): int => (int) $r['id'], $result['rows']);
+        $byInspection = $this->characteristicsFor($ids);
+        $receipts = $this->receiptIdsFor($ids);
         foreach ($result['rows'] as &$row) {
             $row['characteristics'] = $byInspection[(int) $row['id']] ?? [];
+            $row['receipt_ids'] = $receipts[(int) $row['id']] ?? [];
         }
         unset($row);
 
@@ -81,6 +82,7 @@ final class IncomingInspectionRepository extends BaseRepository
         return Db::transaction(function () use ($data, $characteristics): int {
             $id = $this->create($data);
             $this->insertCharacteristics($id, $characteristics);
+            $this->linkReceipt($id, $data['purchase_receipt_id'] ?? null);
             return $id;
         });
     }
@@ -95,7 +97,21 @@ final class IncomingInspectionRepository extends BaseRepository
     public function updateWithChildren(int $id, array $data, ?array $characteristics, ?string $expectedUpdatedAt): void
     {
         Db::transaction(function () use ($id, $data, $characteristics, $expectedUpdatedAt): void {
+            $oncekiGiris = array_key_exists('purchase_receipt_id', $data)
+                ? (parent::find($id)['purchase_receipt_id'] ?? null) : null;
             $this->update($id, $data, $expectedUpdatedAt);
+            if (array_key_exists('purchase_receipt_id', $data)) {
+                // Form tek (birincil) girisi duzenler: eski birincil bag kalkar, yenisi eklenir.
+                // ETL'den gelen diger baglar (coklu kapsam) korunur.
+                $yeni = $data['purchase_receipt_id'];
+                if ($oncekiGiris !== null && (int) $oncekiGiris !== (int) $yeni) {
+                    $this->pdo()->prepare(
+                        'DELETE FROM incoming_inspection_receipts
+                          WHERE incoming_inspection_id = :i AND purchase_receipt_id = :r AND tenant_id = :t'
+                    )->execute(['i' => $id, 'r' => (int) $oncekiGiris, 't' => $this->ctx->tenantId]);
+                }
+                $this->linkReceipt($id, $yeni);
+            }
 
             if ($characteristics !== null) {
                 // Karakteristikleri sil (FK cascade ile degerleri de gider), yeniden yaz.
@@ -109,6 +125,66 @@ final class IncomingInspectionRepository extends BaseRepository
                 $this->touch($id);
             }
         });
+    }
+
+    /**
+     * Kalite kaydinin kapsadigi satinalma girisleri (054; referans satinalmaGirisIdleri).
+     * Birincil giris (purchase_receipt_id) de listededir.
+     *
+     * @param int[] $inspectionIds
+     * @return array<int, list<int>> inspection id -> receipt id listesi
+     */
+    private function receiptIdsFor(array $inspectionIds): array
+    {
+        if ($inspectionIds === []) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($inspectionIds), '?'));
+        $stmt = $this->pdo()->prepare(
+            "SELECT incoming_inspection_id, purchase_receipt_id FROM incoming_inspection_receipts
+              WHERE tenant_id = ? AND incoming_inspection_id IN ($ph)
+              ORDER BY incoming_inspection_id, purchase_receipt_id"
+        );
+        $stmt->execute([$this->ctx->tenantId, ...$inspectionIds]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $out[(int) $r['incoming_inspection_id']][] = (int) $r['purchase_receipt_id'];
+        }
+        return $out;
+    }
+
+    /** Kaydi bir girise bagla (varsa atla). Transaction icinde cagrilir. */
+    private function linkReceipt(int $inspectionId, mixed $receiptId): void
+    {
+        if ($receiptId === null || (int) $receiptId <= 0) {
+            return;
+        }
+        $this->pdo()->prepare(
+            'INSERT IGNORE INTO incoming_inspection_receipts (tenant_id, incoming_inspection_id, purchase_receipt_id)
+             VALUES (:t, :i, :r)'
+        )->execute(['t' => $this->ctx->tenantId, 'i' => $inspectionId, 'r' => (int) $receiptId]);
+    }
+
+    /**
+     * ETL: kalite kaydinin kapsadigi girislerin TAM listesini yazar (eklenir; silmez —
+     * ETL tek yonludur). Birincil giris de listeye dahil edilmelidir.
+     *
+     * @param int[] $receiptIds
+     */
+    public function etlLinkReceipts(int $inspectionId, array $receiptIds): int
+    {
+        $n = 0;
+        foreach (array_unique($receiptIds) as $r) {
+            $before = $this->pdo()->prepare(
+                'SELECT COUNT(*) FROM incoming_inspection_receipts WHERE incoming_inspection_id = :i AND purchase_receipt_id = :r'
+            );
+            $before->execute(['i' => $inspectionId, 'r' => (int) $r]);
+            if ((int) $before->fetchColumn() === 0) {
+                $this->linkReceipt($inspectionId, $r);
+                $n++;
+            }
+        }
+        return $n;
     }
 
     /**
