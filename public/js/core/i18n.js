@@ -206,7 +206,7 @@ const DICT = {
     'wo.etaNone': 'Tahmini bitiş hesaplanamıyor', 'wo.etaDone': 'Tamamlandı',
     'wo.noRecords': 'Bu adım için henüz üretim kaydı yok.',
     'wo.colDate': 'TARİH', 'wo.colShift': 'VARDİYA', 'wo.colOperator': 'OPERATÖR',
-    'wo.colProduced': 'ÜRETİLEN', 'wo.colScrap': 'FİRE', 'wo.colDowntime': 'DURUŞ', 'wo.colNote': 'NOT',
+    'wo.colProduced': 'ÜRETİLEN', 'wo.colScrap': 'FİRE', 'wo.colDowntime': 'DURUŞ', 'wo.colNote': 'NOT', 'wo.colActions': '',
     'wo.stDone': 'Tamamlandı', 'wo.stStopped': 'Durduruldu', 'wo.stWaiting': 'İş Emri Bekliyor',
     'wo.stRisk': 'Termin Riski', 'wo.stActive': 'Üretimde', 'wo.stNotStarted': 'Başlamadı',
     // İş Emirleri v2 — Sekme 2 (Liste)
@@ -290,6 +290,7 @@ const DICT = {
     'ug.delTitle': 'Üretim kaydı silinsin mi?',
     'ug.delBody': 'İE-{wo} · {date} / {shift} · {op} · {n} adet. Kayıt silinir; iş emri ilerlemesi, raporlar ve stok buna göre değişir.',
     'ug.deletedToast': 'Üretim kaydı silindi', 'ug.colActions': 'İŞLEM',
+    'ug.woProgress': 'İŞ EMRİ İLERLEMESİ', 'ug.woProgressText': 'Üretilen {done} / {target} · Kalan {left} adet',
     'ug.entriesTitle': 'BUGÜNKÜ GİRİŞLER',
     'ug.entriesSummary': '{date} · {n} kayıt · duruş süreleri moladan arındırılmış',
     'ug.entriesEmpty': 'Bu gün için henüz kayıt girilmedi.',
@@ -1000,7 +1001,7 @@ const DICT = {
     'wo.etaNone': 'Estimated finish cannot be computed', 'wo.etaDone': 'Completed',
     'wo.noRecords': 'No production records for this step yet.',
     'wo.colDate': 'DATE', 'wo.colShift': 'SHIFT', 'wo.colOperator': 'OPERATOR',
-    'wo.colProduced': 'PRODUCED', 'wo.colScrap': 'SCRAP', 'wo.colDowntime': 'DOWNTIME', 'wo.colNote': 'NOTE',
+    'wo.colProduced': 'PRODUCED', 'wo.colScrap': 'SCRAP', 'wo.colDowntime': 'DOWNTIME', 'wo.colNote': 'NOTE', 'wo.colActions': '',
     'wo.stDone': 'Completed', 'wo.stStopped': 'Stopped', 'wo.stWaiting': 'Awaiting Work Order',
     'wo.stRisk': 'Deadline Risk', 'wo.stActive': 'In Production', 'wo.stNotStarted': 'Not Started',
     // Work Orders v2 — Tab 2 (List)
@@ -1084,6 +1085,7 @@ const DICT = {
     'ug.delTitle': 'Delete this production entry?',
     'ug.delBody': 'WO-{wo} · {date} / {shift} · {op} · {n} pcs. The entry is deleted; work order progress, reports and stock change accordingly.',
     'ug.deletedToast': 'Production entry deleted', 'ug.colActions': 'ACTIONS',
+    'ug.woProgress': 'WORK ORDER PROGRESS', 'ug.woProgressText': 'Produced {done} / {target} · {left} pcs left',
     'ug.entriesTitle': "TODAY'S ENTRIES",
     'ug.entriesSummary': '{date} · {n} records · downtime durations exclude breaks',
     'ug.entriesEmpty': 'No entries recorded for this day yet.',

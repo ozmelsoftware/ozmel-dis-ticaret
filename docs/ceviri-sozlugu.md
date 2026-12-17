@@ -1071,3 +1071,14 @@ kartta ve Bugünkü Girişler tablosunda Sil, tabloda Düzenle.
 | ug.deletedToast | Üretim kaydı silindi | Production entry deleted |
 | ug.colActions | İŞLEM | ACTIONS |
 
+
+### Üretim Girişi — iş emri ilerlemesi; İş Emirleri — kayıt silme (17 Aralık)
+
+Kartta iş emrinin toplam ilerlemesi (% ve kalan adet, yazarken canlı). Sipariş bazlı İş Emirleri
+görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delTitle` / `ug.delBody`).
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ug.woProgress | İŞ EMRİ İLERLEMESİ | WORK ORDER PROGRESS |
+| ug.woProgressText | Üretilen {done} / {target} · Kalan {left} adet | Produced {done} / {target} · {left} pcs left |
+| wo.colActions | (boş — düğme sütunu) | (empty — button column) |

@@ -273,6 +273,14 @@ export async function viewProduction(container) {
         ${stat(t('ug.remaining'), fmtTr(kalan), kalan < (target || 0) ? 'var(--color-warning)' : 'var(--color-text)')}
       </div>
       <div style="font-size:12px; color:var(--color-neutral-600); margin-top:5px;">${esc(shiftHint())}</div>
+      <div class="ug-woprog" style="margin-top:10px; padding:8px 10px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100);">
+        <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
+          <span style="font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; color:var(--color-neutral-600);">${esc(t('ug.woProgress'))}</span>
+          <span class="ug-wp-pct" style="margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:17px; font-weight:600;"></span>
+        </div>
+        <span style="display:block; height:8px; background:var(--color-neutral-200); position:relative; margin:6px 0;"><i class="ug-wp-bar" style="position:absolute; left:0; top:0; bottom:0; width:0;"></i></span>
+        <div class="ug-wp-text" style="font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--color-neutral-700);"></div>
+      </div>
 
       <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
         <div style="flex:1 1 120px; min-width:110px;">
@@ -352,7 +360,23 @@ export async function viewProduction(container) {
         warnBox.style.display = '';
       } else warnBox.style.display = 'none';
     };
-    paintDuration(); paintWarn();
+    // İş emri ilerlemesi (toplam): diğer kayıtlar + bu karttaki (yazılırken canlı) miktar.
+    const woHedef = Number(wo.targetQuantity) || 0;
+    const digerUretim = produced - (rec?.actualQuantity || 0);
+    const paintProgress = () => {
+      const v = elUret.value === '' ? 0 : Number(elUret.value);
+      const toplam = digerUretim + (isFinite(v) ? v : 0);
+      const pct = woHedef > 0 ? Math.min(100, Math.round(toplam / woHedef * 100)) : 0;
+      const kalanAdet = Math.max(0, woHedef - toplam);
+      const renk = pct >= 100 ? 'var(--color-success)' : pct > 0 ? 'var(--color-accent)' : 'var(--color-neutral-500)';
+      q('.ug-wp-pct').textContent = '%' + pct;
+      q('.ug-wp-pct').style.color = renk;
+      q('.ug-wp-bar').style.width = pct + '%';
+      q('.ug-wp-bar').style.background = renk;
+      q('.ug-wp-text').textContent = t('ug.woProgressText', { done: fmtTr(toplam), target: fmtTr(woHedef), left: fmtTr(kalanAdet) });
+    };
+    elUret.addEventListener('input', paintProgress);
+    paintDuration(); paintWarn(); paintProgress();
     // Kaydetme öncesi hata varsa göster (dil değişimi/yeniden çizimde korunur).
     const savedErr = errors.get(key(plan));
     if (savedErr) showErr(savedErr);

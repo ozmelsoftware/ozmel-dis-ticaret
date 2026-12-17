@@ -689,6 +689,7 @@ export async function viewWorkOrders(container, params) {
       ['wo.colProduced', 'right', '90px'], ['wo.colScrap', 'right', '70px'], ['wo.colDowntime', 'left', '90px'],
       ['wo.colNote', 'left', 'auto'],
     ];
+    if (canWrite) cols.push(['wo.colActions', 'right', '70px']);
 
     wrap.innerHTML = `
       <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
@@ -708,6 +709,9 @@ export async function viewWorkOrders(container, params) {
           </div>`);
 
     wrap.querySelector('.wo-add-prod')?.addEventListener('click', () => { location.hash = '#production'; });
+    if (canWrite) wrap.querySelectorAll('[data-del-prod]').forEach(b => b.addEventListener('click', () => {
+      const r = recs.find(x => x.id === Number(b.dataset.delProd)); if (r) deleteProduction(r);
+    }));
     return wrap;
 
     function rowHtml(r) {
@@ -723,8 +727,30 @@ export async function viewWorkOrders(container, params) {
         <td style="${td('text-align:right;' + mono + 'font-size:12.5px;')}">${r.scrapQuantity ? esc(fmtTr(r.scrapQuantity)) : '—'}</td>
         <td style="${td(mono + 'font-size:12.5px; white-space:nowrap; color:' + (dt > 0 ? 'var(--color-warning)' : 'var(--color-neutral-500)') + ';')}">${dt > 0 ? esc(fmtDuration(dt)) : '—'}</td>
         <td title="${esc(note)}" style="${td('font-size:12.5px; color:var(--color-neutral-700); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}">${esc(note || '—')}</td>
+        ${canWrite ? `<td style="${td('text-align:right;')}"><button type="button" data-del-prod="${r.id}" style="height:28px; padding:0 10px; font-size:12.5px; cursor:pointer; background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-danger);">${esc(t('action.delete'))}</button></td>` : ''}
       </tr>`;
     }
+  }
+
+  // Tek üretim kaydını sil (17 Aralık) — Üretim Girişi'ndeki Sil ile aynı uç; adım ilerlemesi,
+  // raporlar ve stok yeniden hesaplanır.
+  async function deleteProduction(r) {
+    const w = workOrders.find(x => x.id === r.workOrderId);
+    const ok = await confirmDialog({
+      title: t('ug.delTitle'),
+      body: t('ug.delBody', {
+        wo: w ? w.woNo + (w.splitLabel ? '/' + w.splitLabel : '') : '#' + r.workOrderId,
+        date: fmtDateTR(r.date), shift: r.shift ? t('shift.' + r.shift) : '—',
+        op: r.operatorId != null ? (operators.byId.get(r.operatorId)?.name || operators.label(r.operatorId)) : t('ug.noOperator'), n: fmtTr(r.actualQuantity),
+      }),
+      confirmLabel: t('action.delete'), danger: true,
+    });
+    if (!ok) return;
+    try {
+      await resource('production').remove(r.id);
+      toast(t('ug.deletedToast'), 'success');
+    } catch (err) { toast((err && err.message) || t('err.GENERIC'), 'danger'); }
+    await reloadAll();
   }
 
   // ---------- SEKME 2: Liste ----------
