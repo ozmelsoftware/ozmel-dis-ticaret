@@ -81,6 +81,10 @@ POST api/index.php/work-centers/12?op=sil
 `PREPARE`/`DO 0` deseni. Sonunda `INSERT IGNORE INTO schema_migrations`.
 
 **Açılışta veri düzeltme kodu yok.** Düzeltme gerekiyorsa migration yazılır.
+Staging'de migration'lar Pull/Deploy ile `tools/migrate.php` tarafından otomatik
+uygulanır — yeni migration push'lamak staging veritabanını değiştirir, yüksek
+risk kuralı geçerli. Bir migration hata verirse sonrakiler çalışmaz; düzeltme
+yeni migration değil, aynı (henüz kaydı düşmemiş) dosyanın düzeltilmesidir.
 
 ---
 

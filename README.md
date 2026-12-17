@@ -24,9 +24,13 @@ Dağıtım Plesk Git ile otomatik. Geliştirme `krc-port`'ta yapılır, staging'
 doğrulanır, `main`'e birleştirilip üretime alınır. Ayrıntı:
 `docs/calisma-duzeni.md`.
 
-Migration'lar dağıtımla **çalışmaz** — her ortamda (lokal, staging, üretim)
-elle uygulanır. Üretime alırken yeni migration'ları `ozmel_db`'ye de uygula
-(önce veritabanı yedeği).
+Migration'lar **staging'de** dağıtımla otomatik çalışır: Plesk → Git → "Ek
+dağıtım eylemleri"nde `php tools/migrate.php` var. Araç yalnız en son kayıtlı
+sürümden sonraki dosyaları uygular, hata olursa durur (Plesk dağıtım günlüğünde
+görünür). **Üretimde (`ozmel_db`) otomatik çalışmaz** — araç orada kendini
+atlar; üretime alırken yeni migration'ları önce veritabanı yedeği alıp elle
+uygula (ya da bilinçli olarak `php tools/migrate.php --uretim`). Lokal:
+`php tools/migrate.php` (`--kuru` yalnız listeler).
 
 `config.php` ve `data/` klasörü `.gitignore`'dadır — her ortamda elle
 oluşturulur.
