@@ -572,12 +572,12 @@ export async function viewGunlukKalite(container) {
       const cells = Array.from({ length: SAMPLES }, (_, i) => {
         const v = vals[i] == null ? '' : String(vals[i]);
         if (pt.type === 'nitel') {
-          return `<td class="gkr-cell"><select class="gkr-scell" data-sa-cell="${hour}|${pt.id}|${i}">
+          return `<td class="gkr-cell"><select class="gkr-scell" data-sa-cell="${hour}|${pt.id}|${i}"${canWrite ? '' : ' disabled'}>
             <option value=""${v === '' ? ' selected' : ''}>—</option>
             <option value="${PASS}"${v === PASS ? ' selected' : ''}>OK</option>
             <option value="${FAIL}"${v === FAIL ? ' selected' : ''}>NOK</option></select></td>`;
         }
-        return `<td class="gkr-cell"><input type="number" step="any" class="gkr-scell mono" data-sa-cell="${hour}|${pt.id}|${i}" value="${esc(v)}"></td>`;
+        return `<td class="gkr-cell"><input type="number" step="any" class="gkr-scell mono" data-sa-cell="${hour}|${pt.id}|${i}" value="${esc(v)}"${canWrite ? '' : ' disabled'}></td>`;
       }).join('');
       return `
         <tr>
@@ -592,7 +592,7 @@ export async function viewGunlukKalite(container) {
       <div class="gkr-hblock" data-sa-block="${hour}">
         <div class="gkr-hblock-head">
           <span class="gkr-hblock-hour">${esc(hour)}</span>
-          <input type="text" class="input gkr-hblock-personel" data-sa-personel="${hour}" value="${esc(draft.personel)}" placeholder="${esc(t('gkr.saPersonnel'))}">
+          <input type="text" class="input gkr-hblock-personel" data-sa-personel="${hour}" value="${esc(draft.personel)}" placeholder="${esc(t('gkr.saPersonnel'))}"${canWrite ? '' : ' disabled'}>
           <span class="gkr-chip" id="sa-badge-${cssId(hour)}"></span>
           ${canWrite ? `<button class="btn btn-primary btn-sm" data-sa-save="${hour}">${esc(t('action.save'))}</button>` : ''}
         </div>
@@ -634,10 +634,11 @@ export async function viewGunlukKalite(container) {
     const pts = hrPointsFor(product, operation);
     for (const hour of FIXED_HOURS) hourRecompute(hour, pts);
 
-    container.querySelectorAll('[data-sa-personel]').forEach(inp => inp.addEventListener('input', () => {
+    // Salt okumada hücreler kilitli (disabled) ve dinleyici yok (17 Aralık denetimi).
+    if (canWrite) container.querySelectorAll('[data-sa-personel]').forEach(inp => inp.addEventListener('input', () => {
       saatlikDraft[inp.dataset.saPersonel].personel = inp.value;
     }));
-    container.querySelectorAll('[data-sa-cell]').forEach(cell => {
+    if (canWrite) container.querySelectorAll('[data-sa-cell]').forEach(cell => {
       const [hour, pid, i] = cell.dataset.saCell.split('|');
       const ev = cell.tagName === 'SELECT' ? 'change' : 'input';
       cell.addEventListener(ev, () => {

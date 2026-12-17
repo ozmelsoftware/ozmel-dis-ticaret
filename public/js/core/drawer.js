@@ -230,6 +230,14 @@ export function openDrawer(opts) {
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) requestClose(); });
   document.addEventListener('keydown', onKey);
 
+  // Güvenlik ağı (17 Aralık): salt okuma kullanıcısına bir çekmece açılırsa alanlar kilitli,
+  // Kaydet / Sil yok. Modüller zaten açmıyor; yeni bir modül unutursa da yazamasın (BE 403).
+  if (window.SESSION_ROLE !== 'editor') {
+    drawer.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
+    saveBtn.style.display = 'none';
+    if (delBtn) delBtn.style.display = 'none';
+  }
+
   return { close: teardown, el: drawer };
 }
 

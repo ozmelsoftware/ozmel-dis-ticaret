@@ -81,6 +81,14 @@ h3 { font-size: 20px; margin: var(--space-6) 0 var(--space-3); }
   border: 1px solid var(--color-divider); border-radius: var(--radius); }
 .input:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
 .input:focus-visible { border-color: var(--color-accent); }
+/* Kilitli alan (salt okuma yetkisi ya da hesaplanan değer, 17 Aralık): düz değer gibi görünsün,
+   tıklanabilir izlenimi vermesin — gri zemin, hover/odak çerçevesi yok, imleç yasak. */
+.input:disabled, .input[readonly], select:disabled, textarea:disabled {
+  background: var(--color-neutral-100); color: var(--color-neutral-800);
+  border-color: transparent; cursor: not-allowed; box-shadow: none; }
+.input:disabled:hover, .input[readonly]:hover { border-color: transparent; }
+input[type="radio"]:disabled, input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.6; }
+input[type="radio"]:disabled + *, label:has(> input:disabled) { cursor: not-allowed; }
 textarea.input { min-height: 84px; resize: vertical; }
 /* Şifre alanı: sağda göster/gizle göz düğmesi */
 .pw-wrap { position: relative; display: block; }
@@ -1182,6 +1190,7 @@ textarea.input { min-height: 84px; resize: vertical; }
 .gkr-fo-grid td.gkr-cell { text-align: center; padding: 6px 6px; }
 .gkr-scell { width: 72px; height: 32px; padding: 0 6px; font-size: 12.5px; border: 1px solid var(--color-neutral-400); background: var(--color-surface); color: var(--color-text); }
 input.gkr-scell { text-align: right; font-family: var(--font-mono); }
+.gkr-scell:disabled { background: var(--color-neutral-100); border-color: transparent; color: var(--color-neutral-800); cursor: not-allowed; opacity: 1; }
 .gkr-fo-bottom { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: end; }
 .gkr-fo-karar { border: 1px solid var(--color-neutral-400); padding: 10px 14px; }
 .gkr-fo-karar-lbl { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.13em; color: var(--color-neutral-600); }
