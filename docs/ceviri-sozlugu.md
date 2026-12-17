@@ -1123,6 +1123,10 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | yr.autoHint | Otomatik gönderim her gün sunucudaki zamanlanmış görevle yapılır. | Automatic sending runs every day as a scheduled task on the server. |
 | yr.waTitle | WhatsApp ile gönder — düğme WhatsApp'ı o günün rapor linkiyle açar, "Gönder"e siz basarsınız. Link giriş ister. | Send on WhatsApp — the button opens WhatsApp with the day's report link; you press "Send". The link requires sign-in. |
 | yr.tabAll | Tüm Rapor | Full Report |
+| yr.fromPeople | Görev Takibi kişilerinden ekle | Add from Task Tracking people |
+| yr.fromPeopleHint | Görev Kişileri'ndeki ad, telefon ve e-posta alıcıya kopyalanır; … | Name, phone and e-mail from Task People are copied to the recipient; … |
+| yr.fromPeopleAll | Tüm Görev Takibi kişileri zaten alıcı listesinde. | All Task Tracking people are already recipients. |
+| yr.personAdded | {name} alıcılara eklendi | {name} added to recipients |
 | yr.copyText | Linki kopyala | Copy link |
 | yr.copied | Rapor linki kopyalandı | Report link copied |
 | yr.recipients | Alıcılar | Recipients |

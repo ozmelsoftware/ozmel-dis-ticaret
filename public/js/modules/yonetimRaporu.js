@@ -35,14 +35,16 @@ export async function viewYonetimRaporu(container, params = {}) {
   const gorunen = goster.length ? goster : Object.values(GOSTER);
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
 
-  let ozet, meta, recipients = [], dispatches = [];
+  let ozet, meta, recipients = [], dispatches = [], people = [];
   try {
     const r = await request('/management-report?date=' + gun);
     ozet = r.data; meta = r.meta || {};
     if (bolum === 'gonder') {
-      [recipients, dispatches] = await Promise.all([
+      [recipients, dispatches, people] = await Promise.all([
         recApi.listAll().then(x => x.data),
         request('/report-dispatches?limit=30').then(x => x.data),
+        // Görev Takibi kişileri (ad, telefon, e-posta) — alıcı olarak tek tıkla eklenir.
+        resource('task-people').listAll().then(x => x.data).catch(() => []),
       ]);
     }
   } catch (err) {
@@ -255,6 +257,8 @@ export async function viewYonetimRaporu(container, params = {}) {
       </tr>`).join('')}</tbody></table></div>` : `<div class="panel-body text-muted" style="padding-top:0;">${esc(t('yr.noRecipients'))}</div>`}
       </div>
 
+      ${canWrite ? htmlKisiler() : ''}
+
       <div class="panel"><div class="panel-body" style="font-weight:600;">${esc(t('yr.log'))}</div>
       ${dispatches.length ? `<div class="table-wrap" style="overflow-x:auto;"><table class="table"><thead><tr>
         <th>${esc(t('yr.lWhen'))}</th><th>${esc(t('yr.lDay'))}</th><th>${esc(t('yr.lTrigger'))}</th><th>${esc(t('yr.rEmail'))}</th><th>${esc(t('yr.lStatus'))}</th>
@@ -270,6 +274,7 @@ export async function viewYonetimRaporu(container, params = {}) {
 
     body.querySelector('#yr-mail')?.addEventListener('click', sendEmail);
     body.querySelector('#yr-add')?.addEventListener('click', () => openRecipient(null));
+    body.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => addFromPerson(people.find(p => p.id === Number(b.dataset.person)), b)));
     body.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openRecipient(recipients.find(r => r.id === Number(b.dataset.edit)))));
     body.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => removeRecipient(recipients.find(r => r.id === Number(b.dataset.del)))));
     body.querySelectorAll('[data-wa]').forEach(b => b.addEventListener('click', async () => {
@@ -282,6 +287,40 @@ export async function viewYonetimRaporu(container, params = {}) {
       try { await navigator.clipboard.writeText(metin); toast(t('yr.copied'), 'success'); }
       catch { window.prompt(t('yr.copyText'), metin); }
     });
+  }
+
+  // Görev Takibi kişileri: henüz alıcı olmayanlar (telefon / e-posta / ad eşleşmesi yoksa).
+  // (function bildirimi: render() bu satırlardan önce çağrılıyor — const olsaydı TDZ.)
+  function rakam(x) { return String(x || '').replace(/\D+/g, ''); }
+  function aliciMi(p) {
+    return recipients.some(r =>
+      (p.phone && rakam(r.phone) === rakam(p.phone)) ||
+      (p.email && r.email && r.email.toLowerCase() === p.email.toLowerCase()) ||
+      r.name.trim().toLocaleLowerCase('tr') === String(p.name || '').trim().toLocaleLowerCase('tr'));
+  }
+  function htmlKisiler() {
+    const aday = people.filter(p => (p.phone || p.email) && !aliciMi(p));
+    if (!people.length) return '';
+    return `<div class="panel"><div class="panel-body">
+      <div style="font-weight:600;">${esc(t('yr.fromPeople'))}</div>
+      <div class="text-muted" style="font-size:12.5px; margin:4px 0 10px;">${esc(t('yr.fromPeopleHint'))}</div>
+      ${aday.length ? `<div style="display:flex; gap:8px; flex-wrap:wrap;">${aday.map(p => `
+        <button class="btn btn-ghost btn-sm" data-person="${p.id}">+ ${esc(p.name)}${p.phone ? ` <span class="mono" style="color:var(--color-neutral-600);">${esc(formatPhone(p.phone))}</span>` : ''}</button>`).join('')}</div>`
+        : `<div class="text-muted" style="font-size:13px;">${esc(t('yr.fromPeopleAll'))}</div>`}
+    </div></div>`;
+  }
+  async function addFromPerson(p, btn) {
+    if (!p) return;
+    if (btn) btn.disabled = true;
+    try {
+      await recApi.create({ name: p.name, email: p.email || '', phone: p.phone || '',
+        viaEmail: !!p.email, viaWhatsapp: !!p.phone, repProduction: true, repOrders: true, repStock: true, isActive: true });
+      toast(t('yr.personAdded', { name: p.name }), 'success');
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      toast(err instanceof ApiError ? err.message : t('err.GENERIC'), 'danger'); return;
+    }
+    await viewYonetimRaporu(container, { gun, bolum: 'gonder' });
   }
 
   async function sendEmail() {
