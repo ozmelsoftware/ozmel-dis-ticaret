@@ -272,7 +272,10 @@
         localStorage.setItem('sessionToken', data.token);
         localStorage.setItem('sessionRole', data.role || 'editor');
         localStorage.setItem('sessionUser', data.displayName || 'Kullanıcı');
-        location.href = 'index.html';
+        // Girişten önce açılmak istenen sayfa (session.js toLogin saklar) — yalnız '#...' kabul.
+        let next = '';
+        try { next = sessionStorage.getItem('loginNext') || ''; sessionStorage.removeItem('loginNext'); } catch {}
+        location.href = 'index.html' + (/^#[\w\-?=&%.]*$/.test(next) ? next : '');
       } catch {
         showError(tr('errNetwork'));
         restore();
