@@ -1180,3 +1180,8 @@ Kullanıcı başına yetki: Yazma (`editor`) / Salt okuma (`viewer`).
 | err.NOT_USER_ADMIN | Kullanıcı yönetimi yalnız yöneticilere açık | User management is only for managers |
 | err.NOT_SYSTEM_ADMIN | Bu işlemi yalnız sistem admini yapabilir | Only the system admin can do this |
 | us.summary | {n} kullanıcı · yetki: Yazma / Salt okuma | {n} users · permission: Write / Read only |
+| us.remove | Kaldır | Remove |
+| us.removeTitle | Kullanıcı kaldırılsın mı? | Remove this user? |
+| us.removeBody | {name} ({user}) kalıcı olarak kaldırılacak … | {name} ({user}) will be removed permanently … |
+| us.removed | {name} kaldırıldı | {name} removed |
+| us.usernameChangeHelp | Girişte kullanılan ad. Değiştirirseniz kişiye yeni adı bildirin; … | The name used to sign in. If you change it, tell the person the new name; … |

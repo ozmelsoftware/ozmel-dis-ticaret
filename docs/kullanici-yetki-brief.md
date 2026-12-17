@@ -40,6 +40,14 @@ yönetici en az `editor` olmalı; kendi yetkini / yöneticiliğini değiştireme
 
 **Sıra:** 056 kod yüklenmeden ÖNCE çalışmalı — yoksa Kullanıcı Yönetimi ve `/me` hata verir.
 
+## Kullanıcı adı güncelleme ve kaldırma (Oytun, 17 Aralık)
+
+- Düzenle'de **Kullanıcı Adı** değiştirilebilir (benzersiz; kurallar yeni hesaptakiyle aynı). Şifre değişmez.
+- **Kaldır**: onaylı, kalıcı. Yalnız yöneticiler, yalnız kendinden düşük seviyedekileri; kendini ve
+  son yazma yetkiliyi kaldıramazsın. Oturumları da silinir. `users`'a FK yok — girdiği kayıtlar
+  kalır (created_by yalnız id). `users` v1 ile ortak: kaldırılan kişi eski sürüme de giremez.
+  Geçici durdurma için Pasif hâlâ var.
+
 ## Kapsam dışı
 
 - Modül bazlı yetki matrisi (ör. operatör yalnız Üretim Girişi) — kullanıcı başına iki seviye.

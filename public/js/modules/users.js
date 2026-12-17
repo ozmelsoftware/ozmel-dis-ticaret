@@ -9,15 +9,16 @@
 // açar / düzenler; herkes yalnız kendinden düşük seviyedekilere (ve kendi ad/şifresine)
 // dokunur; yönetici atamayı yalnız sistem admini yapar. Diğerleri listeyi yalnız görür.
 //
-// Silme yok — kullanıcı pasife alınır. Bu yüzden ortak DataTable yerine özel liste
-// (Düzenle + Şifre sıfırla aksiyonları).
+// 17 Aralık: kullanıcı adı değiştirilebilir, kullanıcı kaldırılabilir (onaylı; kendini ve son
+// yazma yetkiliyi kaldıramazsın). Geçici durdurma için Pasif hâlâ var. Ortak DataTable yerine
+// özel liste (Düzenle + Şifre sıfırla + Kaldır).
 // i18n: özel görünüm — bindLang ile dil değişince VERİ ÇEKMEDEN yeniden çizilir
 // (arama korunur). Kullanıcı adı/ad soyad veri, çevrilmez.
 
 import { resource, request } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
 import { toast } from '../core/toast.js';
-import { errorState, esc } from '../core/states.js';
+import { errorState, esc, confirmDialog } from '../core/states.js';
 import { t, bindLang } from '../core/i18n.js';
 
 const api = resource('users');
@@ -95,6 +96,11 @@ export async function viewUsers(container) {
           btn(t('action.edit'), 'btn-ghost', () => openEdit(u)),
           btn(t('us.resetPw'), 'btn-ghost', () => openReset(u))
         );
+        if (u.id !== ben.id) {
+          const del = btn(t('us.remove'), 'btn-ghost', () => removeUser(u));
+          del.style.color = 'var(--color-danger)';
+          act.append(del);
+        }
       }
       tr.appendChild(act);
       tb.appendChild(tr);
@@ -134,12 +140,14 @@ export async function viewUsers(container) {
       fields: [
         { name: 'secId', type: 'section', label: `${u.username}` },
         { name: 'displayName', label: () => t('field.nameSurname'), type: 'text', required: true },
+        { name: 'username', label: () => t('us.usernameField'), type: 'text', required: true, help: () => t('us.usernameChangeHelp') },
         // Kendi hesabında yalnız ad (yetki / durum / yöneticilik BE'de de kilitli).
         ...(kendi ? [] : [{ name: 'isActive', label: () => t('common.active'), type: 'bool', help: () => t('us.activeHelp') }, roleField()]),
         ...(!kendi && benSeviye >= 2 ? [adminField()] : []),
       ],
       onSubmit: async (v) => (await api.update(u.id, {
         displayName: v.displayName,
+        username: v.username,
         ...(kendi ? {} : { isActive: v.isActive, role: v.role }),
         ...(!kendi && benSeviye >= 2 ? { adminLevel: Number(v.adminLevel || 0) } : {}),
         updatedAt: v.updatedAt,
@@ -151,6 +159,23 @@ export async function viewUsers(container) {
   function roleField() {
     return { name: 'role', label: () => t('us.role'), type: 'select', required: true, help: () => t('us.roleHelp'),
       options: [{ value: 'editor', label: t('us.roleEditor') }, { value: 'viewer', label: t('us.roleViewer') }] };
+  }
+
+  async function removeUser(u) {
+    const ok = await confirmDialog({
+      title: t('us.removeTitle'),
+      body: t('us.removeBody', { name: u.displayName, user: u.username }),
+      confirmLabel: t('us.remove'), danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.remove(u.id);
+      toast(t('us.removed', { name: u.displayName }), 'success');
+    } catch (err) {
+      const msg = err && err.fields && Object.keys(err.fields).length ? Object.values(err.fields)[0] : (err && err.message);
+      toast(msg || t('err.GENERIC'), 'danger');
+    }
+    await reload();
   }
 
   function adminField() {

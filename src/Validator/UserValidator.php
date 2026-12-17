@@ -27,6 +27,14 @@ final class UserValidator extends Validator
                  ->inList($input, 'adminLevel', User::ASSIGNABLE_ADMIN, 'Kullanici yonetimi');
             $this->passwordRules($input);
         } elseif ($mode === 'update') {
+            if (array_key_exists('username', $input)) {
+                $this->required($input, 'username', 'Kullanici adi')
+                     ->maxLength($input, 'username', 64, 'Kullanici adi');
+                $u = trim((string) $input['username']);
+                if ($u !== '' && !preg_match('/^[A-Za-z0-9._-]{3,}$/', $u)) {
+                    $this->add('username', 'Kullanici adi en az 3 karakter; harf, rakam ve . _ - kullanin');
+                }
+            }
             $this->required($input, 'displayName', 'Ad Soyad')
                  ->maxLength($input, 'displayName', 128, 'Ad Soyad')
                  ->boolean($input, 'isActive', 'Durum')

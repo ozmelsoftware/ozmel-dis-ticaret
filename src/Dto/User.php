@@ -42,14 +42,17 @@ final class User
     }
 
     /**
-     * Profil guncelleme sutunlari. username ve parola BURADA YOK: username create'e
-     * ozgu ve login kimligi (degistirilmez); parola ayrica hash'lenir, sutun degil.
+     * Profil guncelleme sutunlari. username 17 Aralik'tan beri degistirilebilir (benzersizlik
+     * controller'da); parola BURADA YOK — ayrica hash'lenir, sutun degil.
      */
     public static function toColumns(array $input): array
     {
         $out = [];
         if (array_key_exists('displayName', $input)) {
             $out['display_name'] = trim((string) $input['displayName']);
+        }
+        if (array_key_exists('username', $input)) {
+            $out['username'] = trim((string) $input['username']);   // 17 Aralik: guncellenebilir
         }
         if (array_key_exists('isActive', $input)) {
             $out['is_active'] = (int) (bool) $input['isActive'];

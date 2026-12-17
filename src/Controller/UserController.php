@@ -27,7 +27,8 @@ use RuntimeException;
  * Rotalar:
  *   GET  api/users                 liste (password_hash donmez)
  *   POST api/users                 yeni kullanici (parola hash'lenir)
- *   POST api/users/{id}?op=guncelle ad + durum
+ *   POST api/users/{id}?op=guncelle ad, kullanici adi, durum, yetki, yoneticilik
+ *   POST api/users/{id}?op=sil      kaldir (17 Aralik)
  *   POST api/users/{id}?op=sifre    sifre sifirlama
  */
 final class UserController
@@ -110,6 +111,10 @@ final class UserController
             Response::fail(404, 'Kullanici bulunamadi');
         }
         $this->requireCanManage($ben, $mevcut);
+        if (isset($cols['username']) && $cols['username'] !== $mevcut['username']
+            && $this->repo->usernameExists($cols['username'], $id)) {
+            Response::invalid(['username' => 'Bu kullanici adi zaten alinmis']);
+        }
         if ($id === $this->ctx->userId && isset($cols['role']) && $cols['role'] !== $mevcut['role']) {
             Response::invalid(['role' => 'Kendi yetkinizi degistiremezsiniz']);
         }
@@ -171,10 +176,27 @@ final class UserController
         Response::ok(['id' => $id]);
     }
 
-    /** Kullanicilar silinmez — gecmis/oturum butunlugu icin durumu Pasif yapilir. */
+    /**
+     * Kullaniciyi kaldir (17 Aralik). Yalniz yoneticiler, yalniz kendinden dusuk seviyedekileri;
+     * kendini kaldiramaz; son etkin yazma yetkili kaldirilamaz. Oturumlari da silinir.
+     * users tablosu v1 ile ortak: kaldirilan kullanici v1'e de giremez.
+     */
     public function destroy(int $id): never
     {
-        Response::fail(405, 'Kullanicilar silinemez; durumu Pasif yapin');
+        $ben = $this->requireUserAdmin();
+        $hedef = $this->repo->find($id);
+        if ($hedef === null) {
+            Response::fail(404, 'Kullanici bulunamadi');
+        }
+        if ($id === $this->ctx->userId) {
+            Response::invalid(['_' => 'Kendi hesabinizi kaldiramazsiniz']);
+        }
+        $this->requireCanManage($ben, $hedef);
+        if ($hedef['role'] === 'editor' && (int) $hedef['is_active'] === 1 && $this->repo->activeEditorCount() <= 1) {
+            Response::invalid(['_' => 'Son yazma yetkili kullanici kaldirilamaz']);
+        }
+        $this->repo->deleteUser($id);
+        Response::ok(['id' => $id]);
     }
 
     /** Islemi yapan kullanici yonetici mi (yazma + admin_level >= 1)? Satirini dondurur. */

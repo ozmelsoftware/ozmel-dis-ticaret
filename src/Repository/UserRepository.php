@@ -109,6 +109,15 @@ final class UserRepository
         }
     }
 
+    /** Kullaniciyi kaldirir (oturumlari da). users'a FK yok; created_by gibi alanlar yalniz id tutar. */
+    public function deleteUser(int $id): bool
+    {
+        $this->killSessions($id);
+        $stmt = $this->pdo()->prepare('DELETE FROM users WHERE id = :id AND tenant_id = :t');
+        $stmt->execute(['id' => $id, 't' => $this->ctx->tenantId]);
+        return $stmt->rowCount() > 0;
+    }
+
     /** Etkin yazma yetkili kullanici sayisi (son yoneticinin kilitlenmesini onlemek icin). */
     public function activeEditorCount(): int
     {
