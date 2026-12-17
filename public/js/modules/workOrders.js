@@ -11,7 +11,7 @@
 // gibi basılır (çevrilmez), etiketler t() ile. focusId (#work-orders?id=<işEmriId>)
 // korunur: gelen id bir iş emriyse siparişi seçilir, o adım açılır.
 
-import { resource, request } from '../core/api.js';
+import { resource, request, ValidationError } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
 import { toast } from '../core/toast.js';
 import { errorState, esc, confirmDialog } from '../core/states.js';
@@ -20,7 +20,7 @@ import { t, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDateTR, fmtDuration } from '../core/format.js';
 import { startOfDay, parseISO } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
-import { downtimeMinutes } from '../core/capacity.js';
+import { downtimeMinutes, shiftTarget } from '../core/capacity.js';
 
 const TAB_LS = 'ozmel.wo.tab';
 const TABS = [['siparis', 'wo.tabOrder'], ['liste', 'wo.tabList'], ['durus', 'wo.tabDowntime']];
@@ -708,7 +708,7 @@ export async function viewWorkOrders(container, params) {
             </table>
           </div>`);
 
-    wrap.querySelector('.wo-add-prod')?.addEventListener('click', () => { location.hash = '#production'; });
+    wrap.querySelector('.wo-add-prod')?.addEventListener('click', () => openProductionEntry(s));
     if (canWrite) wrap.querySelectorAll('[data-del-prod]').forEach(b => b.addEventListener('click', () => {
       const r = recs.find(x => x.id === Number(b.dataset.delProd)); if (r) deleteProduction(r);
     }));
@@ -730,6 +730,99 @@ export async function viewWorkOrders(container, params) {
         ${canWrite ? `<td style="${td('text-align:right;')}"><button type="button" data-del-prod="${r.id}" style="height:28px; padding:0 10px; font-size:12.5px; cursor:pointer; background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-danger);">${esc(t('action.delete'))}</button></td>` : ''}
       </tr>`;
     }
+  }
+
+  // Sipariş görünümünden elle üretim girişi (17 Aralık) — Üretim Girişi sayfasına gitmeden,
+  // yan pencerede. Kurallar Üretim Girişi ile aynı: (iş emri, tarih, vardiya, operatör) tekil —
+  // aynı operatörün o vardiyada kaydı varsa onayla üzerine yazılır; duruş saatleri ikisi birden
+  // + bitiş > başlangıç + neden; adet 0 ve duruş yoksa onay. Vardiya hedefi o günün makine
+  // planından (varsa) hesaplanır.
+  function openProductionEntry(s) {
+    const woOpts = s.group.map(w => ({
+      value: String(w.id),
+      label: 'İE-' + w.woNo + (w.splitLabel ? '/' + w.splitLabel : '') + ' · ' + (centers.label(w.workCenterId) || '—'),
+    }));
+    const tekWo = s.group.length === 1;
+    const rep = s.group[0];
+    const bugun = new Date(); const iso = `${bugun.getFullYear()}-${String(bugun.getMonth() + 1).padStart(2, '0')}-${String(bugun.getDate()).padStart(2, '0')}`;
+    const vardiyaOpts = ['Sabah', 'Öğleden Sonra'].map(v => ({ value: v, label: t('shift.' + v) }));
+    const opOpts = [{ value: '', label: t('ug.selectPlaceholder') }, ...operators.rows.map(o => ({ value: String(o.id), label: [o.code, o.name].filter(Boolean).join(' · ') || ('#' + o.id) }))];
+    const nedenOpts = [{ value: '', label: t('ug.selectPlaceholder') }, ...reasons.rows.filter(x => x.isActive).map(x => ({ value: String(x.id), label: x.name }))];
+
+    openDrawer({
+      title: () => t('wo.prodEntryTitle', { op: ops.label(rep.operationId) || '—' }),
+      submitLabel: () => t('ug.save'),
+      values: {
+        workOrderId: String(rep.id), date: iso, shift: 'Sabah', actualQuantity: '', scrapQuantity: '',
+        operatorId: '', downtimeStart: '', downtimeEnd: '', downtimeReasonId: '', note: '',
+      },
+      fields: [
+        tekWo
+          ? { name: 'workOrderId', label: () => t('wo.prodEntryWo'), type: 'select', options: woOpts,
+              help: () => t('wo.prodEntryWoHelp', { n: fmtTr(Number(rep.targetQuantity) || 0), done: fmtTr(produced(rep)) }) }
+          : { name: 'workOrderId', label: () => t('wo.prodEntryWoSplit'), type: 'select', options: woOpts, required: true },
+        { name: 'date', label: () => t('field.date'), type: 'date', required: true },
+        { name: 'shift', label: () => t('field.shift'), type: 'select', options: vardiyaOpts, required: true },
+        { name: 'actualQuantity', label: () => t('ug.produced'), type: 'number', step: 'any', required: true },
+        { name: 'scrapQuantity', label: () => t('ug.scrap'), type: 'number', step: 'any' },
+        { name: 'operatorId', label: () => t('ug.operator'), type: 'select', options: opOpts },
+        { name: 'dtSection', label: () => t('wo.prodEntryDowntime'), type: 'section' },
+        { name: 'downtimeStart', label: () => t('ug.dtStart'), type: 'time' },
+        { name: 'downtimeEnd', label: () => t('ug.dtEnd'), type: 'time' },
+        { name: 'downtimeReasonId', label: () => t('ug.downtimeReason'), type: 'select', options: nedenOpts },
+        { name: 'note', label: () => t('ug.note'), type: 'text' },
+      ],
+      onSubmit: async (v) => {
+        const woId = Number(v.workOrderId);
+        const adet = String(v.actualQuantity ?? '').trim() === '' ? NaN : Number(v.actualQuantity);
+        const fire = String(v.scrapQuantity ?? '').trim() === '' ? 0 : Number(v.scrapQuantity);
+        const hata = {};
+        if (!isFinite(adet)) hata.actualQuantity = t('ug.errNoQtyTitle');
+        else if (adet < 0) hata.actualQuantity = t('ug.errNegative');
+        if (!isFinite(fire) || fire < 0) hata.scrapQuantity = t('ug.errNegative');
+        const dS = v.downtimeStart || '', dE = v.downtimeEnd || '', dR = v.downtimeReasonId || '';
+        const dk = (x) => { const [h, m] = x.split(':').map(Number); return h * 60 + m; };
+        if ((dS || dE) && !(dS && dE)) hata[dS ? 'downtimeEnd' : 'downtimeStart'] = t('ug.errDtHalfTitle');
+        else if (dS && dE && dk(dE) <= dk(dS)) hata.downtimeEnd = t('ug.errDtOrderTitle');
+        else if (dS && dE && !dR) hata.downtimeReasonId = t('ug.errDtReasonTitle');
+        if (Object.keys(hata).length) throw new ValidationError('', hata);
+
+        if (adet <= 0 && !dS) {
+          const ok = await confirmDialog({ title: t('ug.zeroConfirmTitle'), body: t('ug.zeroConfirmBody'), confirmLabel: t('action.confirm') });
+          if (!ok) throw new ValidationError('', { actualQuantity: t('ug.errNoQtyTitle') });
+        }
+
+        // Vardiya hedefi: bu iş emrinin o günkü makine planı (varsa)
+        const plan = plans.find(p => p.workOrderId === woId && p.date === v.date);
+        const body = {
+          workOrderId: woId, date: v.date, shift: v.shift,
+          targetQuantity: plan ? shiftTarget(wh, v.shift, plan.targetQuantity) : null,
+          actualQuantity: adet, scrapQuantity: fire,
+          operatorId: v.operatorId ? Number(v.operatorId) : null,
+          downtimeStart: dS || null, downtimeEnd: dE || null, downtimeReasonId: dR ? Number(dR) : null,
+          note: (v.note || '').trim(),
+        };
+
+        const api = resource('production');
+        const mevcut = body.operatorId != null
+          ? production.find(p => p.workOrderId === woId && p.date === v.date && p.shift === v.shift && p.operatorId === body.operatorId)
+          : null;
+        if (mevcut) {
+          const ok = await confirmDialog({
+            title: t('ug.dupTitle'),
+            body: t('ug.dupBody', { date: fmtDateTR(v.date), shift: t('shift.' + v.shift), n: fmtTr(mevcut.actualQuantity) }),
+            confirmLabel: t('action.overwrite'),
+          });
+          if (!ok) throw new ValidationError('', { operatorId: t('wo.prodEntryDupKept') });
+          return (await api.update(mevcut.id, { ...body, updatedAt: mevcut.updatedAt })).data;
+        }
+        return (await api.create(body)).data;
+      },
+      onSaved: async (saved) => {
+        toast(t('ug.savedToast', { n: fmtTr(saved.actualQuantity) }), 'success');
+        await reloadAll();
+      },
+    });
   }
 
   // Tek üretim kaydını sil (17 Aralık) — Üretim Girişi'ndeki Sil ile aynı uç; adım ilerlemesi,
