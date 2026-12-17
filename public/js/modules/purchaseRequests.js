@@ -21,13 +21,10 @@ const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 
 export async function viewPurchaseRequests(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
-  let products, orders, receiptsByReq;
+  let products, orders, receiptsByReq = new Map();
   try {
     // products + girişler paralel; orders lookup'ı products.label kullandığından SONRA.
-    [products, receiptsByReq] = await Promise.all([
-      loadLookup('product-codes', (p) => ({ id: p.id, code: p.code, name: p.name, type: p.type, unit: p.unit })),
-      loadReceipts(),
-    ]);
+    products = await loadLookup('product-codes', (p) => ({ id: p.id, code: p.code, name: p.name, type: p.type, unit: p.unit }));
     orders = await loadLookup('orders', (o) => ({ id: o.id, code: o.orderNo, name: products.label(o.productCodeId) }));
   } catch (err) { container.innerHTML = ''; container.appendChild(errorState({ message: err.message, onRetry: () => viewPurchaseRequests(container) })); return; }
 
@@ -41,6 +38,28 @@ export async function viewPurchaseRequests(container) {
 
   const matCode = (r) => products.byId.get(r.materialCodeId)?.code || ('#' + r.materialCodeId);
 
+  // Durum (v1 satinalmaDurum ile aynı kural): hiç giriş yok → Bekliyor; gelen < istenen →
+  // Kısmi Geldi; gelen ≥ istenen → Kapandı. Gelen = bu isteğe bağlı girişlerin toplamı.
+  const girisler = (r) => receiptsByReq.get(r.id) || [];
+  const gelen = (r) => girisler(r).reduce((s, g) => s + (Number(g.quantity) || 0), 0);
+  const sonGelis = (r) => girisler(r).map(g => g.date).filter(Boolean).sort().pop() || null;
+  const durum = (r) => {
+    const n = gelen(r);
+    if (n <= 0) return 'waiting';
+    return n < (Number(r.quantity) || 0) ? 'partial' : 'closed';
+  };
+  const DURUM_CLS = { waiting: 'neutral', partial: 'warn', closed: 'success' };
+  const bugun = new Date().toISOString().slice(0, 10);
+  const gecikti = (r) => durum(r) !== 'closed' && r.expectedDate && r.expectedDate < bugun;
+  const miktar = (n, r) => `${esc(fmtNum(n))}${r.unit ? ' ' + esc(r.unit) : ''}`;
+  // Sıra: açık istekler önce (beklenen tarihe göre, en yakın üstte), kapananlar sonda (son geliş yeni → eski)
+  const sirala = (rows) => rows.sort((a, b) => {
+    const ka = durum(a) === 'closed', kb = durum(b) === 'closed';
+    if (ka !== kb) return ka ? 1 : -1;
+    if (ka) return String(sonGelis(b) || '').localeCompare(String(sonGelis(a) || ''));
+    return String(a.expectedDate || '9999').localeCompare(String(b.expectedDate || '9999'));
+  });
+
   const table = new DataTable(container, {
     title: () => t('menu.purchase-requests'),
     subtitle: () => t('pr.subtitle'),
@@ -49,7 +68,11 @@ export async function viewPurchaseRequests(container) {
     onAdd: () => openForm(null),
     onEdit: (row) => openForm(row),
     onDelete: (row) => remove(row),
-    load: () => api.listAll().then(r => r.data),
+    load: async () => {
+      const [r, rec] = await Promise.all([api.listAll(), loadReceipts()]);
+      receiptsByReq = rec;
+      return sirala(r.data);
+    },
     // Arama hem kodda hem açıklamada (ürün adı + serbest malzeme adı) hem tedarikçide.
     searchText: (r) => [
       r.materialCodeId ? matCode(r) : '', products.byId.get(r.materialCodeId)?.name,
@@ -57,7 +80,9 @@ export async function viewPurchaseRequests(container) {
     ].filter(Boolean).join(' '),
     emptyMessage: () => t('pr.empty'),
     // Malzemesi seçilmemiş (ETL'de koda çözülemeyen) istekler işaretlenir.
-    rowClass: (r) => r.materialCodeId ? '' : 'row-warn',
+    rowClass: (r) => [r.materialCodeId ? '' : 'row-warn', durum(r) === 'closed' ? 'row-closed' : ''].filter(Boolean).join(' '),
+    // Duruma göre süzme çipleri (hiçbiri seçili değilse hepsi)
+    facetFilter: { values: ['waiting', 'partial', 'closed'], get: (r) => durum(r), label: (v) => t('pr.st.' + v) },
     flagFilter: { test: (r) => !r.materialCodeId, label: (n) => t('pr.noMaterialCount', { n }) },
     // Genişleyen satır: bu isteğe bağlı satınalma girişleri (expand her çizimde t() yeniden çözer).
     expand: (r) => childTable(
@@ -73,11 +98,22 @@ export async function viewPurchaseRequests(container) {
           return `<div class="mono">${esc(matCode(r))}</div>`
             + (desc ? `<div class="text-muted" style="font-size:12px;">${esc(desc)}</div>` : '');
         } },
-      { label: () => t('field.quantity'), render: (r) => r.quantity ?? '—', className: 'mono' },
-      { label: () => t('field.unit'), render: (r) => esc(r.unit || '—') },
+      { label: () => t('pr.requested'), render: (r) => r.quantity == null ? '—' : miktar(r.quantity, r), className: 'mono nowrap' },
+      { label: () => t('pr.received'), render: (r) => {
+          const n = gelen(r), q = Number(r.quantity) || 0;
+          if (n <= 0) return '<span class="text-muted">—</span>';
+          const pct = q > 0 ? Math.round(n / q * 100) : null;
+          return miktar(n, r) + (pct != null && pct < 100 ? ` <span class="text-muted" style="font-size:12px;">%${pct}</span>` : '');
+        }, className: 'mono nowrap' },
       { label: () => t('field.supplier'), render: (r) => esc(r.supplier || '—') },
-      { label: () => t('field.requestDate'), render: (r) => esc(r.requestDate || '—') },
-      { label: () => t('field.expectedDate'), render: (r) => esc(r.expectedDate || '—') }
+      { label: () => t('field.requestDate'), render: (r) => esc(r.requestDate || '—'), className: 'nowrap' },
+      { label: () => t('field.expectedDate'), render: (r) => gecikti(r)
+          ? `<span class="text-danger" title="${esc(t('pr.overdue'))}">${esc(r.expectedDate)}</span>` : esc(r.expectedDate || '—'), className: 'nowrap' },
+      { label: () => t('pr.lastArrival'), render: (r) => esc(sonGelis(r) || '—'), className: 'mono nowrap' },
+      { label: () => t('pr.status'), render: (r) => {
+          const d = durum(r);
+          return `<span class="status-badge ${DURUM_CLS[d]}">${esc(t('pr.st.' + d))}</span>`;
+        } }
     ]
   });
 
@@ -140,6 +176,12 @@ export async function viewPurchaseRequests(container) {
     try { await api.remove(row.id); toast(t('toast.deleted'), 'success'); await table.reload(); }
     catch (err) { toast(err.message, 'danger'); }
   }
+}
+
+// 1500 → "1.500", 12.5 → "12,5" (tr) — miktar gösterimi
+function fmtNum(n) {
+  const v = Number(n);
+  return Number.isFinite(v) ? v.toLocaleString('tr-TR', { maximumFractionDigits: 3 }) : String(n);
 }
 
 // --- drawer için basit özel editörler ({ el, getValue, setValue, onChange }) ---

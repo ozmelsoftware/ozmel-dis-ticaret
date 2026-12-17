@@ -147,6 +147,9 @@ const DICT = {
     'pr.selectMaterial': 'Malzeme seçin…', 'pr.selectProduct': 'Ürün seçin…',
     'pr.selectOrderOpt': 'Sipariş (opsiyonel)…',
     'pr.deleteTitle': 'İstek silinsin mi?', 'pr.deleteBody': '{name} isteği silinecek.',
+    'pr.requested': 'İstenen', 'pr.received': 'Gelen', 'pr.lastArrival': 'Son Geliş', 'pr.status': 'Durum',
+    'pr.st.waiting': 'Bekliyor', 'pr.st.partial': 'Kısmi Geldi', 'pr.st.closed': 'Kapandı',
+    'pr.overdue': 'Beklenen tarih geçti',
     // — ortak alan ekleri + Parti A (İş Merkezleri / Operasyonlar / Terimler) —
     'field.name': 'Ad', 'field.status': 'Durum', 'field.original': 'Orijinal',
     'field.translation': 'Çeviri', 'field.hidden': 'Gizli',
@@ -1026,6 +1029,9 @@ const DICT = {
     'pr.selectMaterial': 'Select material…', 'pr.selectProduct': 'Select product…',
     'pr.selectOrderOpt': 'Order (optional)…',
     'pr.deleteTitle': 'Delete this request?', 'pr.deleteBody': 'The request for {name} will be deleted.',
+    'pr.requested': 'Requested', 'pr.received': 'Received', 'pr.lastArrival': 'Last Arrival', 'pr.status': 'Status',
+    'pr.st.waiting': 'Waiting', 'pr.st.partial': 'Partially Received', 'pr.st.closed': 'Closed',
+    'pr.overdue': 'Expected date has passed',
     // — shared field additions + Group A (Work Centers / Operations / Terms) —
     'field.name': 'Name', 'field.status': 'Status', 'field.original': 'Original',
     'field.translation': 'Translation', 'field.hidden': 'Hidden',

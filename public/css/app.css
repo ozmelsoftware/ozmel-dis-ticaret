@@ -231,6 +231,10 @@ textarea.input { min-height: 84px; resize: vertical; }
 .flag-chip:hover { background: color-mix(in srgb, var(--color-warning) 22%, var(--color-warning-fill)); }
 .flag-chip.on { background: var(--color-warning); color: #fff; }
 .table tr.row-warn td:first-child { box-shadow: inset 3px 0 0 var(--color-warning); }
+.table tr.row-closed td { color: var(--color-neutral-600); }
+.text-danger { color: var(--color-danger); }
+.table td.nowrap { white-space: nowrap; }
+.table tr.row-closed td .mono, .table tr.row-closed td.mono { color: inherit; }
 .cell-empty { color: var(--color-warning); font-style: italic; }
 
 /* Facet (çoklu seçim) filtre çubuğu — tablo üstünde */
