@@ -132,7 +132,7 @@ final class ManagementReport
                 . '<b>' . $n($t['planned']) . '</b> iş emri planlandı · günlük hedef <b>' . $n($t['dayTarget']) . '</b> adet<br>'
                 . 'Sabah <b>' . $n($t['sabah']) . '</b> · Öğleden sonra <b>' . $n($t['ogle']) . '</b>'
                 . ($t['diger'] > 0 ? ' · Diğer <b>' . $n($t['diger']) . '</b>' : '')
-                . ' · Toplam <b>' . $n($t['entered']) . '</b> adet (hedefin <b>%' . $e($t['pct']) . '</b>\'i)</div>';
+                . ' · Toplam <b>' . $n($t['entered']) . '</b> adet (hedefe göre <b>%' . $e($t['pct']) . '</b>)</div>';
             $geride = array_filter($p['rows'], static fn($r) => $r['left'] > 0);
             usort($geride, static fn($a, $b) => $a['pct'] <=> $b['pct']);
             $geride = array_slice($geride, 0, 5);
