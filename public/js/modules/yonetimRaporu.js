@@ -220,18 +220,20 @@ export async function viewYonetimRaporu(container, params = {}) {
   function renderGonder(body) {
     const emailAlici = recipients.filter(r => r.isActive && r.viaEmail && r.email);
     const waAlici = recipients.filter(r => r.isActive && r.viaWhatsapp && r.phone);
-    const mailUyari = meta.mailConfigured ? '' : `<div class="yr-warn">${esc(t('yr.mailNotConfigured'))}</div>`;
+    // E-posta ayarı yoksa (17 Aralık, Oytun: yalnız WhatsApp) e-posta düğmesi, uyarısı ve
+    // günlüğü gösterilmez; ayar yapılınca kendiliğinden görünür.
+    const mailVar = !!meta.mailConfigured;
     const evet = (b) => b ? '✓' : '<span class="text-muted">—</span>';
     body.innerHTML = `
       <div class="panel"><div class="panel-body">
         <div style="font-weight:600;">${esc(t('yr.sendTitle', { date: fmtDateTR(gun) }))}</div>
-        <div class="text-muted" style="font-size:12.5px; margin:4px 0 12px;">${esc(t('yr.sendHint'))}</div>
-        ${mailUyari}
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          ${canWrite ? `<button class="btn btn-primary" id="yr-mail"${!meta.mailConfigured || !emailAlici.length ? ' disabled' : ''}>✉ ${esc(t('yr.sendEmail', { n: emailAlici.length }))}</button>` : ''}
+        ${mailVar ? `<div class="text-muted" style="font-size:12.5px; margin:4px 0 12px;">${esc(t('yr.sendHint'))}</div>` : '<div style="height:10px;"></div>'}
+        ${mailVar ? `<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          ${canWrite ? `<button class="btn btn-primary" id="yr-mail"${!emailAlici.length ? ' disabled' : ''}>✉ ${esc(t('yr.sendEmail', { n: emailAlici.length }))}</button>` : ''}
           <span class="text-muted" style="font-size:12.5px;">${esc(t('yr.autoHint'))}</span>
-        </div>
-        ${waAlici.length ? `<div style="margin-top:14px; font-size:13px; font-weight:600;">${esc(t('yr.waTitle'))}</div>
+        </div>` : ''}
+        ${!waAlici.length ? `<div class="text-muted" style="font-size:13px;">${esc(t('yr.noWaRecipients'))}</div>` : ''}
+        ${waAlici.length ? `<div style="margin-top:${mailVar ? 14 : 0}px; font-size:13px; font-weight:600;">${esc(t('yr.waTitle'))}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">${waAlici.map(r =>
             `<button class="btn btn-ghost btn-sm" data-wa="${r.id}" style="border-color:#25d366; color:#128c7e;">🟢 ${esc(r.name)}</button>`).join('')}
             <button class="btn btn-ghost btn-sm" id="yr-copy">⧉ ${esc(t('yr.copyText'))}</button></div>` : ''}
@@ -259,7 +261,7 @@ export async function viewYonetimRaporu(container, params = {}) {
 
       ${canWrite ? htmlKisiler() : ''}
 
-      <div class="panel"><div class="panel-body" style="font-weight:600;">${esc(t('yr.log'))}</div>
+      ${mailVar || dispatches.length ? `<div class="panel"><div class="panel-body" style="font-weight:600;">${esc(t('yr.log'))}</div>
       ${dispatches.length ? `<div class="table-wrap" style="overflow-x:auto;"><table class="table"><thead><tr>
         <th>${esc(t('yr.lWhen'))}</th><th>${esc(t('yr.lDay'))}</th><th>${esc(t('yr.lTrigger'))}</th><th>${esc(t('yr.rEmail'))}</th><th>${esc(t('yr.lStatus'))}</th>
       </tr></thead><tbody>${dispatches.map(d => `<tr>
@@ -270,7 +272,7 @@ export async function viewYonetimRaporu(container, params = {}) {
         <td>${d.status === 'gönderildi' ? `<span style="color:var(--color-success);">✓ ${esc(t('yr.stSent'))}</span>`
           : `<span style="color:var(--color-danger);" title="${esc(d.error || '')}">✗ ${esc(t('yr.stError'))}</span><div class="yr-sub">${esc(d.error || '')}</div>`}</td>
       </tr>`).join('')}</tbody></table></div>` : `<div class="panel-body text-muted" style="padding-top:0;">${esc(t('yr.noLog'))}</div>`}
-      </div>`;
+      </div>` : ''}`;
 
     body.querySelector('#yr-mail')?.addEventListener('click', sendEmail);
     body.querySelector('#yr-add')?.addEventListener('click', () => openRecipient(null));

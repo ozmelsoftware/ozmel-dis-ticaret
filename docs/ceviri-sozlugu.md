@@ -1116,7 +1116,6 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | yr.kAvg | Ortalama ilerleme | Average progress |
 | yr.kLate | Geciken | Late |
 | yr.stockHint | {date} gün sonu itibarıyla (o güne kadarki üretim, satınalma girişleri ve sayım düzeltmeleri). Hesap Stok Durumu ekranıyla aynı. | As of end of {date} (production, purchase receipts and count adjustments up to that day). Same calculation as the Stock Status screen. |
-| yr.mailNotConfigured | E-posta gönderimi için sunucuda e-posta ayarı yapılmamış (config.php → mail). WhatsApp paylaşımı çalışır. | E-mail is not configured on the server (config.php → mail). WhatsApp sharing works. |
 | yr.sendTitle | {date} raporunu gönder | Send the {date} report |
 | yr.sendHint | E-postada kısa özet ve programa giden linkler bulunur; linkler giriş ister. Her alıcıya seçtiği bölümler gider. | The e-mail contains a short summary and links to the program; links require sign-in. Each recipient gets the sections they chose. |
 | yr.sendEmail | E-posta ile gönder ({n} alıcı) | Send by e-mail ({n} recipients) |
@@ -1127,6 +1126,7 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | yr.fromPeopleHint | Görev Kişileri'ndeki ad, telefon ve e-posta alıcıya kopyalanır; … | Name, phone and e-mail from Task People are copied to the recipient; … |
 | yr.fromPeopleAll | Tüm Görev Takibi kişileri zaten alıcı listesinde. | All Task Tracking people are already recipients. |
 | yr.personAdded | {name} alıcılara eklendi | {name} added to recipients |
+| yr.noWaRecipients | WhatsApp ile alan alıcı yok. Aşağıdan Görev Takibi kişilerini ekleyin ya da … | No recipients receive by WhatsApp. Add Task Tracking people below or … |
 | yr.copyText | Linki kopyala | Copy link |
 | yr.copied | Rapor linki kopyalandı | Report link copied |
 | yr.recipients | Alıcılar | Recipients |
