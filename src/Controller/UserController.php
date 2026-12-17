@@ -15,6 +15,13 @@ use RuntimeException;
  * Kurallar (17 Aralik): kendi yetkinizi degistiremez / kendinizi pasife alamazsiniz;
  * son etkin yazma yetkili kullanici salt okumaya cekilemez ya da pasife alinamaz.
  * Yetki degisince kullanicinin oturumlari kapanir (yeni yetkiyle yeniden girer).
+ *
+ * Kullanici yonetimi (056 admin_level; Oytun, 17 Aralik):
+ *   - Kullanici acma / duzenleme / sifre sifirlama yalniz yoneticiler (admin_level >= 1).
+ *   - Bir yonetici yalniz kendinden DUSUK seviyedeki kullanicilara dokunur; kendi hesabinda
+ *     yalniz ad ve sifre. Yonetici (1) digerlerine ve sistem adminine (2) dokunamaz.
+ *   - Yonetici atamayi / kaldirmayi yalniz sistem admini yapar; seviye 2 arayuzden verilmez.
+ *   - Yonetici en az 'editor' olmalidir.
  * Kimlik kaynagi v1 ile paylasilan `users`/`sessions` tablolaridir.
  *
  * Rotalar:
@@ -49,7 +56,7 @@ final class UserController
 
     public function store(array $input): never
     {
-        $this->requireEditor();
+        $ben = $this->requireUserAdmin();
 
         $v = (new UserValidator())->validate($input, mode: 'create');
         if ($v->fails()) {
@@ -61,12 +68,21 @@ final class UserController
             Response::invalid(['username' => 'Bu kullanici adi zaten alinmis']);
         }
 
+        $role = in_array($input['role'] ?? null, User::ROLES, true) ? (string) $input['role'] : 'viewer';
+        $adminLevel = (int) ($input['adminLevel'] ?? 0);
+        if ($adminLevel > 0 && (int) $ben['admin_level'] < 2) {
+            Response::fail(403, 'Yonetici atamayi yalniz sistem admini yapabilir', 'NOT_SYSTEM_ADMIN');
+        }
+        if ($adminLevel > 0 && $role !== 'editor') {
+            Response::invalid(['adminLevel' => 'Yonetici olacak kullanicinin yazma yetkisi olmali']);
+        }
         $hash = password_hash((string) $input['password'], PASSWORD_DEFAULT);
         $id = $this->repo->create(
             $username,
             $hash,
             trim((string) ($input['displayName'] ?? '')),
-            in_array($input['role'] ?? null, User::ROLES, true) ? (string) $input['role'] : 'editor'
+            $role,
+            $adminLevel
         );
 
         Response::created(User::fromRow($this->repo->find($id)));
@@ -74,7 +90,7 @@ final class UserController
 
     public function update(int $id, array $input): never
     {
-        $this->requireEditor();
+        $ben = $this->requireUserAdmin();
 
         $v = (new UserValidator())->validate($input, mode: 'update');
         if ($v->fails()) {
@@ -92,6 +108,21 @@ final class UserController
         $mevcut = $this->repo->find($id);
         if ($mevcut === null) {
             Response::fail(404, 'Kullanici bulunamadi');
+        }
+        $this->requireCanManage($ben, $mevcut);
+        if ($id === $this->ctx->userId && isset($cols['role']) && $cols['role'] !== $mevcut['role']) {
+            Response::invalid(['role' => 'Kendi yetkinizi degistiremezsiniz']);
+        }
+        if ($id === $this->ctx->userId && isset($cols['admin_level']) && $cols['admin_level'] !== (int) $mevcut['admin_level']) {
+            Response::invalid(['adminLevel' => 'Kendi yonetim yetkinizi degistiremezsiniz']);
+        }
+        if (isset($cols['admin_level']) && $cols['admin_level'] !== (int) $mevcut['admin_level'] && (int) $ben['admin_level'] < 2) {
+            Response::fail(403, 'Yonetici atamayi yalniz sistem admini yapabilir', 'NOT_SYSTEM_ADMIN');
+        }
+        $sonRol = $cols['role'] ?? $mevcut['role'];
+        $sonAdmin = $cols['admin_level'] ?? (int) $mevcut['admin_level'];
+        if ($sonAdmin > 0 && $sonRol !== 'editor') {
+            Response::invalid(['role' => 'Yoneticinin yazma yetkisi olmali; once yoneticiligini kaldirin']);
         }
         $rolDusuyor = isset($cols['role']) && $cols['role'] !== 'editor' && $mevcut['role'] === 'editor';
         $pasifOluyor = isset($cols['is_active']) && $cols['is_active'] === 0 && (int) $mevcut['is_active'] === 1;
@@ -120,7 +151,12 @@ final class UserController
     /** POST api/users/{id}?op=sifre — router bu op'u resetPassword'a yonlendirir. */
     public function resetPassword(int $id, array $input): never
     {
-        $this->requireEditor();
+        $ben = $this->requireUserAdmin();
+        $hedef = $this->repo->find($id);
+        if ($hedef === null) {
+            Response::fail(404, 'Kullanici bulunamadi');
+        }
+        $this->requireCanManage($ben, $hedef);
 
         $v = (new UserValidator())->validate($input, mode: 'password');
         if ($v->fails()) {
@@ -141,10 +177,27 @@ final class UserController
         Response::fail(405, 'Kullanicilar silinemez; durumu Pasif yapin');
     }
 
-    private function requireEditor(): void
+    /** Islemi yapan kullanici yonetici mi (yazma + admin_level >= 1)? Satirini dondurur. */
+    private function requireUserAdmin(): array
     {
         if (!$this->ctx->isEditor()) {
             Response::fail(403, 'Bu islem icin yetkiniz yok', 'READ_ONLY');
+        }
+        $ben = $this->repo->find($this->ctx->userId);
+        if ($ben === null || (int) ($ben['admin_level'] ?? 0) < 1) {
+            Response::fail(403, 'Kullanici yonetimi yalniz yoneticilere acik', 'NOT_USER_ADMIN');
+        }
+        return $ben;
+    }
+
+    /** Kendi hesabi ya da kendinden dusuk seviyedeki kullanici. */
+    private function requireCanManage(array $ben, array $hedef): void
+    {
+        if ((int) $hedef['id'] === (int) $ben['id']) {
+            return;
+        }
+        if ((int) ($hedef['admin_level'] ?? 0) >= (int) ($ben['admin_level'] ?? 0)) {
+            Response::fail(403, 'Bu kullanicinin hesabini yalniz sistem admini degistirebilir', 'NOT_SYSTEM_ADMIN');
         }
     }
 }

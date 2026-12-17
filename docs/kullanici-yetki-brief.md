@@ -23,6 +23,23 @@ yazma izinleri ayarlanması gerekiyor" (Yönetim Raporu linkini açacak yönetic
 Doğrulama: salt okuma kullanıcısıyla tüm API kaynaklarına ekle / güncelle / sil denendi —
 hepsi `READ_ONLY` ya da `NOT_SUPPORTED`; 12 ana ekranda açık yazma düğmesi kalmadı.
 
+## Kullanıcı yönetimi yetkisi (Oytun, 17 Aralık)
+
+Kullanıcı açıp yetki değiştirebilecek 3 kişi; biri sistem admini. `users.role` ENUM'una
+dokunulmaz (v1 ortak); ayrı sütun `users.admin_level` (**migration 056**, yüksek risk):
+
+| Seviye | Kim | Ne yapar |
+|---|---|---|
+| 2 Sistem admini | emreozmel | Her şey + yönetici atar / kaldırır. Seviye 2 arayüzden verilmez (yalnız DB). |
+| 1 Yönetici | meliherten, oytunozmel | Kullanıcı açar, yazma / salt okuma verir, şifre sıfırlar — yalnız yönetici olmayanlara. |
+| 0 | diğerleri | Kullanıcı listesini görür, değiştiremez. |
+
+Kurallar: herkes yalnız kendinden düşük seviyedekilere dokunur (kendi hesabında yalnız ad);
+yönetici en az `editor` olmalı; kendi yetkini / yöneticiliğini değiştiremezsin.
+056 başlangıç atamasını kullanıcı adıyla yapar (hiç atama yoksa).
+
+**Sıra:** 056 kod yüklenmeden ÖNCE çalışmalı — yoksa Kullanıcı Yönetimi ve `/me` hata verir.
+
 ## Kapsam dışı
 
 - Modül bazlı yetki matrisi (ör. operatör yalnız Üretim Girişi) — kullanıcı başına iki seviye.

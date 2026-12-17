@@ -18,6 +18,8 @@ namespace App\Dto;
 final class User
 {
     public const ROLES = ['editor', 'viewer'];
+    /** Arayuzden atanabilen yonetim seviyeleri; 2 (sistem admini) yalniz veritabanindan. */
+    public const ASSIGNABLE_ADMIN = [0, 1];
 
     public static function fromRow(array $row): array
     {
@@ -26,6 +28,7 @@ final class User
             'username'    => (string) $row['username'],
             'displayName' => (string) $row['display_name'],
             'role'        => (string) $row['role'],
+            'adminLevel'  => (int) ($row['admin_level'] ?? 0),   // 0 yok · 1 yonetici · 2 sistem admini (056)
             'isActive'    => (int) $row['is_active'],
             'createdAt'   => isset($row['created_at']) ? (string) $row['created_at'] : null,
             'updatedAt'   => isset($row['updated_at']) && $row['updated_at'] !== null ? (string) $row['updated_at'] : null,
@@ -53,6 +56,9 @@ final class User
         }
         if (array_key_exists('role', $input)) {
             $out['role'] = (string) $input['role'];
+        }
+        if (array_key_exists('adminLevel', $input)) {
+            $out['admin_level'] = (int) $input['adminLevel'];
         }
         return $out;
     }

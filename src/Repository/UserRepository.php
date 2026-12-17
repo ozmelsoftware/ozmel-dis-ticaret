@@ -18,7 +18,7 @@ use RuntimeException;
 final class UserRepository
 {
     // Okunan sutunlar — password_hash BILEREK yok.
-    private const COLS = 'id, tenant_id, username, display_name, role, is_active, created_at, updated_at';
+    private const COLS = 'id, tenant_id, username, display_name, role, admin_level, is_active, created_at, updated_at';
 
     public function __construct(private Context $ctx) {}
 
@@ -63,11 +63,11 @@ final class UserRepository
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public function create(string $username, string $passwordHash, string $displayName, string $role): int
+    public function create(string $username, string $passwordHash, string $displayName, string $role, int $adminLevel = 0): int
     {
         $stmt = $this->pdo()->prepare(
-            'INSERT INTO users (tenant_id, username, password_hash, display_name, role, is_active)
-             VALUES (:t, :u, :ph, :dn, :r, 1)'
+            'INSERT INTO users (tenant_id, username, password_hash, display_name, role, admin_level, is_active)
+             VALUES (:t, :u, :ph, :dn, :r, :a, 1)'
         );
         $stmt->execute([
             't'  => $this->ctx->tenantId,
@@ -75,6 +75,7 @@ final class UserRepository
             'ph' => $passwordHash,
             'dn' => $displayName,
             'r'  => $role,
+            'a'  => $adminLevel,
         ]);
         return (int) $this->pdo()->lastInsertId();
     }

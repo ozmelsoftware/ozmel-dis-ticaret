@@ -26,6 +26,8 @@ final class MeController
         Response::ok([
             'displayName' => (string) $row['display_name'],
             'role'        => (string) $row['role'],
+            'adminLevel'  => (int) ($row['admin_level'] ?? 0),
+            'id'          => (int) $row['id'],
             'username'    => (string) $row['username'],
         ]);
     }

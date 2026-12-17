@@ -5,6 +5,10 @@
 // v1 şemasında da role ENUM('editor','viewer')). Yetki değişince kullanıcının oturumu kapanır.
 // Kendi yetkini değiştiremez, son yazma yetkiliyi salt okumaya çekemezsin (BE kuralı).
 //
+// Kullanıcı yönetimi (056 admin_level): yalnız yöneticiler (1) ve sistem admini (2) kullanıcı
+// açar / düzenler; herkes yalnız kendinden düşük seviyedekilere (ve kendi ad/şifresine)
+// dokunur; yönetici atamayı yalnız sistem admini yapar. Diğerleri listeyi yalnız görür.
+//
 // Silme yok — kullanıcı pasife alınır. Bu yüzden ortak DataTable yerine özel liste
 // (Düzenle + Şifre sıfırla aksiyonları).
 // i18n: özel görünüm — bindLang ile dil değişince VERİ ÇEKMEDEN yeniden çizilir
@@ -18,12 +22,22 @@ import { t, bindLang } from '../core/i18n.js';
 
 const api = resource('users');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
+const seviyeKey = ['', 'us.adminLevel1', 'us.adminLevel2'];
 
 export async function viewUsers(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
-  let rows;
-  try { rows = (await api.listAll()).data; }
+  let rows, ben = { id: null, adminLevel: 0 };
+  try {
+    [rows, ben] = await Promise.all([
+      api.listAll().then(r => r.data),
+      request('/me').then(r => r.data).catch(() => ({ id: null, adminLevel: 0 })),
+    ]);
+  }
   catch (err) { container.innerHTML = ''; container.appendChild(errorState({ message: err.message, onRetry: () => viewUsers(container) })); return; }
+
+  const benSeviye = Number(ben.adminLevel || 0);
+  const yonetebilir = canWrite && benSeviye >= 1;   // kullanıcı açma / düzenleme
+  const dokunabilir = (u) => yonetebilir && (u.id === ben.id || Number(u.adminLevel || 0) < benSeviye);
 
   let search = '';
   render();
@@ -38,8 +52,9 @@ export async function viewUsers(container) {
         <div>
           <h2>${esc(t('menu.users'))}</h2>
           <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('us.summary', { n: rows.length }))}</div>
+          ${yonetebilir ? '' : `<div class="text-muted" style="font-size:12.5px; margin-top:4px;">${esc(t('us.onlyAdmins'))}</div>`}
         </div>
-        <button class="btn btn-primary" id="us-add"${canWrite ? '' : ' disabled title="' + esc(t('common.readonlyHint')) + '"'}>${esc(t('us.new'))}</button>
+        ${yonetebilir ? `<button class="btn btn-primary" id="us-add">${esc(t('us.new'))}</button>` : ''}
       </div>
       <div class="toolbar"><div class="search">
         <input class="input" type="search" id="us-search" placeholder="${esc(t('us.search'))}" value="${esc(search)}">
@@ -56,8 +71,7 @@ export async function viewUsers(container) {
 
     const s = container.querySelector('#us-search');
     s.addEventListener('input', () => { search = s.value; render(); const el = container.querySelector('#us-search'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
-    const add = container.querySelector('#us-add');
-    if (canWrite) add.addEventListener('click', () => openCreate());
+    container.querySelector('#us-add')?.addEventListener('click', () => openCreate());
   }
 
   function tableEl(list) {
@@ -71,11 +85,12 @@ export async function viewUsers(container) {
       tr.innerHTML = `
         <td>${esc(u.displayName)}</td>
         <td class="mono" style="color:var(--color-accent-800)">${esc(u.username)}</td>
-        <td>${u.role === 'editor' ? `<span class="tag tag-accent">${esc(t('us.roleEditor'))}</span>` : `<span class="tag tag-neutral">${esc(t('us.roleViewer'))}</span>`}</td>
+        <td>${u.role === 'editor' ? `<span class="tag tag-accent">${esc(t('us.roleEditor'))}</span>` : `<span class="tag tag-neutral">${esc(t('us.roleViewer'))}</span>`}
+          ${u.adminLevel ? ` <span class="tag ${u.adminLevel === 2 ? 'tag-warn' : 'tag-success'}">${esc(t(seviyeKey[u.adminLevel]))}</span>` : ''}</td>
         <td>${u.isActive ? `<span class="tag tag-success">${esc(t('common.active'))}</span>` : `<span class="tag tag-neutral">${esc(t('common.inactive'))}</span>`}</td>`;
       const act = document.createElement('td');
       act.className = 'actions';
-      if (canWrite) {
+      if (dokunabilir(u)) {
         act.append(
           btn(t('action.edit'), 'btn-ghost', () => openEdit(u)),
           btn(t('us.resetPw'), 'btn-ghost', () => openReset(u))
@@ -95,32 +110,40 @@ export async function viewUsers(container) {
     openDrawer({
       title: () => t('us.newTitle'),
       submitLabel: () => t('action.add'),
-      values: { role: 'viewer' },
+      values: { role: 'viewer', adminLevel: '0' },
       fields: [
         { name: 'displayName', label: () => t('field.nameSurname'), type: 'text', required: true },
         { name: 'username', label: () => t('us.usernameField'), type: 'text', required: true,
           help: () => t('us.usernameHelp') },
         { name: 'password', label: () => t('field.password'), type: 'password', required: true, help: () => t('us.pwHelp') },
         roleField(),
+        ...(benSeviye >= 2 ? [adminField()] : []),
       ],
-      onSubmit: async (v) => (await api.create({ displayName: v.displayName, username: v.username, password: v.password, role: v.role || 'viewer' })).data,
+      onSubmit: async (v) => (await api.create({ displayName: v.displayName, username: v.username, password: v.password,
+        role: v.role || 'viewer', ...(benSeviye >= 2 ? { adminLevel: Number(v.adminLevel || 0) } : {}) })).data,
       onSaved: async () => { toast(t('us.added'), 'success'); await reload(); }
     });
   }
 
   function openEdit(u) {
+    const kendi = u.id === ben.id;
     openDrawer({
       title: () => t('us.editTitle'),
       submitLabel: () => t('action.update'),
-      values: { ...u },
+      values: { ...u, adminLevel: String(u.adminLevel || 0) },
       fields: [
         { name: 'secId', type: 'section', label: `${u.username}` },
         { name: 'displayName', label: () => t('field.nameSurname'), type: 'text', required: true },
-        { name: 'isActive', label: () => t('common.active'), type: 'bool',
-          help: () => t('us.activeHelp') },
-        roleField(),
+        // Kendi hesabında yalnız ad (yetki / durum / yöneticilik BE'de de kilitli).
+        ...(kendi ? [] : [{ name: 'isActive', label: () => t('common.active'), type: 'bool', help: () => t('us.activeHelp') }, roleField()]),
+        ...(!kendi && benSeviye >= 2 ? [adminField()] : []),
       ],
-      onSubmit: async (v) => (await api.update(u.id, { displayName: v.displayName, isActive: v.isActive, role: v.role, updatedAt: v.updatedAt })).data,
+      onSubmit: async (v) => (await api.update(u.id, {
+        displayName: v.displayName,
+        ...(kendi ? {} : { isActive: v.isActive, role: v.role }),
+        ...(!kendi && benSeviye >= 2 ? { adminLevel: Number(v.adminLevel || 0) } : {}),
+        updatedAt: v.updatedAt,
+      })).data,
       onSaved: async () => { toast(t('us.updated'), 'success'); await reload(); }
     });
   }
@@ -128,6 +151,11 @@ export async function viewUsers(container) {
   function roleField() {
     return { name: 'role', label: () => t('us.role'), type: 'select', required: true, help: () => t('us.roleHelp'),
       options: [{ value: 'editor', label: t('us.roleEditor') }, { value: 'viewer', label: t('us.roleViewer') }] };
+  }
+
+  function adminField() {
+    return { name: 'adminLevel', label: () => t('us.adminField'), type: 'select', help: () => t('us.adminHelp'),
+      options: [{ value: '0', label: t('us.adminNone') }, { value: '1', label: t('us.adminLevel1') }] };
   }
 
   function openReset(u) {

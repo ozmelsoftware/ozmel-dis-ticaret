@@ -1171,3 +1171,12 @@ Kullanıcı başına yetki: Yazma (`editor`) / Salt okuma (`viewer`).
 | us.roleViewer | Salt okuma | Read only |
 | us.roleHelp | Yazma: kayıt girer, düzenler, siler ve kullanıcıları yönetir. Salt okuma: … | Write: enters, edits and deletes records and manages users. Read only: … || err.READ_ONLY | Salt okuma yetkiniz var; bu işlem için yazma yetkisi gerekiyor | You have read-only access; this action needs write permission |
 | err.NOT_SUPPORTED | Bu işlem bu kayıt türünde yapılamaz | This action is not available for this record type |
+| us.adminLevel1 | Yönetici | Manager |
+| us.adminLevel2 | Sistem admini | System admin |
+| us.adminNone | Yok | None |
+| us.adminField | Kullanıcı yönetimi | User management |
+| us.adminHelp | Yönetici: kullanıcı açar, yazma / salt okuma yetkisi verir, … | Manager: creates users, grants write / read-only permission, … |
+| us.onlyAdmins | Kullanıcı açma ve yetki değiştirme yalnız yöneticilere açık. | Only managers can create users and change permissions. |
+| err.NOT_USER_ADMIN | Kullanıcı yönetimi yalnız yöneticilere açık | User management is only for managers |
+| err.NOT_SYSTEM_ADMIN | Bu işlemi yalnız sistem admini yapabilir | Only the system admin can do this |
+| us.summary | {n} kullanıcı · yetki: Yazma / Salt okuma | {n} users · permission: Write / Read only |

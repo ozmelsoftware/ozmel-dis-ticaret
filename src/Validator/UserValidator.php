@@ -23,13 +23,15 @@ final class UserValidator extends Validator
             }
             $this->required($input, 'displayName', 'Ad Soyad')
                  ->maxLength($input, 'displayName', 128, 'Ad Soyad')
-                 ->inList($input, 'role', User::ROLES, 'Yetki');
+                 ->inList($input, 'role', User::ROLES, 'Yetki')
+                 ->inList($input, 'adminLevel', User::ASSIGNABLE_ADMIN, 'Kullanici yonetimi');
             $this->passwordRules($input);
         } elseif ($mode === 'update') {
             $this->required($input, 'displayName', 'Ad Soyad')
                  ->maxLength($input, 'displayName', 128, 'Ad Soyad')
                  ->boolean($input, 'isActive', 'Durum')
-                 ->inList($input, 'role', User::ROLES, 'Yetki');
+                 ->inList($input, 'role', User::ROLES, 'Yetki')
+                 ->inList($input, 'adminLevel', User::ASSIGNABLE_ADMIN, 'Kullanici yonetimi');
         } elseif ($mode === 'password') {
             $this->passwordRules($input);
         }
