@@ -1,7 +1,9 @@
-// Kullanıcı Yönetimi — v2 modülü. Şimdilik yetki matrisi YOK: tüm kullanıcılar
-// yönetici (role='editor'), yalnızca hesap yönetimi. Kimlik kaynağı v1 ile paylaşılan
-// `users`/`sessions` tablolarıdır (login.php ortak). Tasarım: Kullanici-Yonetimi.dc.html
-// (yetki matrisi bölümü çıkarıldı).
+// Kullanıcı Yönetimi — v2 modülü. Yetki kullanıcı başına (17 Aralık): 'editor' = yazma
+// (her şeyi girer/düzenler, kullanıcıları yönetir), 'viewer' = salt okuma (tüm ekranları
+// görür, hiçbir şey değiştiremez; BE tüm yazma uçlarında 403 READ_ONLY). Modül bazlı matris
+// yok. Kimlik kaynağı v1 ile paylaşılan `users`/`sessions` tablolarıdır (login.php ortak;
+// v1 şemasında da role ENUM('editor','viewer')). Yetki değişince kullanıcının oturumu kapanır.
+// Kendi yetkini değiştiremez, son yazma yetkiliyi salt okumaya çekemezsin (BE kuralı).
 //
 // Silme yok — kullanıcı pasife alınır. Bu yüzden ortak DataTable yerine özel liste
 // (Düzenle + Şifre sıfırla aksiyonları).
@@ -62,13 +64,14 @@ export async function viewUsers(container) {
     const wrap = el('div', 'table-wrap');
     const table = document.createElement('table');
     table.className = 'table';
-    table.innerHTML = `<thead><tr><th>${esc(t('field.nameSurname'))}</th><th>${esc(t('us.username'))}</th><th>${esc(t('field.status'))}</th><th></th></tr></thead>`;
+    table.innerHTML = `<thead><tr><th>${esc(t('field.nameSurname'))}</th><th>${esc(t('us.username'))}</th><th>${esc(t('us.role'))}</th><th>${esc(t('field.status'))}</th><th></th></tr></thead>`;
     const tb = document.createElement('tbody');
     for (const u of list) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${esc(u.displayName)}</td>
         <td class="mono" style="color:var(--color-accent-800)">${esc(u.username)}</td>
+        <td>${u.role === 'editor' ? `<span class="tag tag-accent">${esc(t('us.roleEditor'))}</span>` : `<span class="tag tag-neutral">${esc(t('us.roleViewer'))}</span>`}</td>
         <td>${u.isActive ? `<span class="tag tag-success">${esc(t('common.active'))}</span>` : `<span class="tag tag-neutral">${esc(t('common.inactive'))}</span>`}</td>`;
       const act = document.createElement('td');
       act.className = 'actions';
@@ -92,14 +95,15 @@ export async function viewUsers(container) {
     openDrawer({
       title: () => t('us.newTitle'),
       submitLabel: () => t('action.add'),
-      values: {},
+      values: { role: 'viewer' },
       fields: [
         { name: 'displayName', label: () => t('field.nameSurname'), type: 'text', required: true },
         { name: 'username', label: () => t('us.usernameField'), type: 'text', required: true,
           help: () => t('us.usernameHelp') },
-        { name: 'password', label: () => t('field.password'), type: 'password', required: true, help: () => t('us.pwHelp') }
+        { name: 'password', label: () => t('field.password'), type: 'password', required: true, help: () => t('us.pwHelp') },
+        roleField(),
       ],
-      onSubmit: async (v) => (await api.create({ displayName: v.displayName, username: v.username, password: v.password })).data,
+      onSubmit: async (v) => (await api.create({ displayName: v.displayName, username: v.username, password: v.password, role: v.role || 'viewer' })).data,
       onSaved: async () => { toast(t('us.added'), 'success'); await reload(); }
     });
   }
@@ -113,11 +117,17 @@ export async function viewUsers(container) {
         { name: 'secId', type: 'section', label: `${u.username}` },
         { name: 'displayName', label: () => t('field.nameSurname'), type: 'text', required: true },
         { name: 'isActive', label: () => t('common.active'), type: 'bool',
-          help: () => t('us.activeHelp') }
+          help: () => t('us.activeHelp') },
+        roleField(),
       ],
-      onSubmit: async (v) => (await api.update(u.id, { displayName: v.displayName, isActive: v.isActive, updatedAt: v.updatedAt })).data,
+      onSubmit: async (v) => (await api.update(u.id, { displayName: v.displayName, isActive: v.isActive, role: v.role, updatedAt: v.updatedAt })).data,
       onSaved: async () => { toast(t('us.updated'), 'success'); await reload(); }
     });
+  }
+
+  function roleField() {
+    return { name: 'role', label: () => t('us.role'), type: 'select', required: true, help: () => t('us.roleHelp'),
+      options: [{ value: 'editor', label: t('us.roleEditor') }, { value: 'viewer', label: t('us.roleViewer') }] };
   }
 
   function openReset(u) {

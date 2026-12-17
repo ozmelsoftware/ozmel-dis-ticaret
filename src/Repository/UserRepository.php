@@ -100,10 +100,22 @@ final class UserRepository
         $this->pdo()->prepare("UPDATE users SET $sets WHERE id = :_id AND tenant_id = :_t")
             ->execute($cols + ['_id' => $id, '_t' => $this->ctx->tenantId]);
 
-        // Pasife alindiysa acik oturumlari kapat — kullanici aninda dusar.
-        if (array_key_exists('is_active', $cols) && (int) $cols['is_active'] === 0) {
+        // Pasife alindiysa ya da yetkisi degistiyse acik oturumlari kapat — kullanici aninda
+        // duser; yeniden girince yeni yetkiyle baslar (oturum rolu girişte kopyalanir).
+        $rolDegisti = array_key_exists('role', $cols) && $cols['role'] !== ($current['role'] ?? null);
+        if ((array_key_exists('is_active', $cols) && (int) $cols['is_active'] === 0) || $rolDegisti) {
             $this->killSessions($id);
         }
+    }
+
+    /** Etkin yazma yetkili kullanici sayisi (son yoneticinin kilitlenmesini onlemek icin). */
+    public function activeEditorCount(): int
+    {
+        $stmt = $this->pdo()->prepare(
+            "SELECT COUNT(*) FROM users WHERE tenant_id = :t AND role = 'editor' AND is_active = 1"
+        );
+        $stmt->execute(['t' => $this->ctx->tenantId]);
+        return (int) $stmt->fetchColumn();
     }
 
     /** @return bool kullanici bulundu mu */

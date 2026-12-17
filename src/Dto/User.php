@@ -6,8 +6,10 @@ namespace App\Dto;
 /**
  * API sozlesmesi. password_hash BILEREK hicbir yanitta donmez.
  *
- * Kimlik kaynagi v1 ile paylasilan `users` tablosudur (cutover'a kadar). role
- * simdilik hep 'editor' (yetki matrisi yok — tum kullanicilar yonetici).
+ * Kimlik kaynagi v1 ile paylasilan `users` tablosudur (cutover'a kadar).
+ * role: 'editor' (yazma) | 'viewer' (salt okuma) — v1 semasiyla ayni ENUM (17 Aralik).
+ * Yetki kullanici basinadir; modul bazli matris yok. Tum yazma uclari Context::isEditor()
+ * ile korunur, FE duzenleme dugmelerini SESSION_ROLE'e gore gizler.
  *
  *   username     -> username
  *   display_name -> displayName
@@ -15,6 +17,8 @@ namespace App\Dto;
  */
 final class User
 {
+    public const ROLES = ['editor', 'viewer'];
+
     public static function fromRow(array $row): array
     {
         return [
@@ -46,6 +50,9 @@ final class User
         }
         if (array_key_exists('isActive', $input)) {
             $out['is_active'] = (int) (bool) $input['isActive'];
+        }
+        if (array_key_exists('role', $input)) {
+            $out['role'] = (string) $input['role'];
         }
         return $out;
     }

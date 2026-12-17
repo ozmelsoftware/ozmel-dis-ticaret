@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Validator;
 
 use App\Core\Validator;
+use App\Dto\User;
 
 /**
  * Uc mod: create (yeni hesap), update (ad + durum), password (sifre sifirlama).
@@ -21,12 +22,14 @@ final class UserValidator extends Validator
                 $this->add('username', 'Kullanici adi en az 3 karakter; harf, rakam ve . _ - kullanin');
             }
             $this->required($input, 'displayName', 'Ad Soyad')
-                 ->maxLength($input, 'displayName', 128, 'Ad Soyad');
+                 ->maxLength($input, 'displayName', 128, 'Ad Soyad')
+                 ->inList($input, 'role', User::ROLES, 'Yetki');
             $this->passwordRules($input);
         } elseif ($mode === 'update') {
             $this->required($input, 'displayName', 'Ad Soyad')
                  ->maxLength($input, 'displayName', 128, 'Ad Soyad')
-                 ->boolean($input, 'isActive', 'Durum');
+                 ->boolean($input, 'isActive', 'Durum')
+                 ->inList($input, 'role', User::ROLES, 'Yetki');
         } elseif ($mode === 'password') {
             $this->passwordRules($input);
         }

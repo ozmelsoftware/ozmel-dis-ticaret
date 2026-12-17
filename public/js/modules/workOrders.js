@@ -695,7 +695,7 @@ export async function viewWorkOrders(container, params) {
       <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
         <span style="font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.12em; color:var(--color-neutral-600);">${esc(t('wo.recordsTitle'))}</span>
         <span style="flex:none; padding:2px 8px; font-size:12.5px; border:1px solid ${etaC}; background:${etaF}; color:${etaC};">${esc(etaText)}</span>
-        <button type="button" class="wo-add-prod" style="margin-left:auto; flex:none; height:32px; padding:0 12px; font-size:13px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:pointer;">${esc(t('wo.addProduction'))}</button>
+        ${canWrite ? `<button type="button" class="wo-add-prod" style="margin-left:auto; flex:none; height:32px; padding:0 12px; font-size:13px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:pointer;">${esc(t('wo.addProduction'))}</button>` : ''}
       </div>` +
       (recs.length === 0
         ? `<div style="padding:18px; text-align:center; font-size:13px; color:var(--color-neutral-600); background:#fff; border:1px solid var(--color-neutral-300);">${esc(t('wo.noRecords'))}</div>`

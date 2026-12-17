@@ -121,6 +121,12 @@ if ($method === 'POST') {
 }
 
 try {
+    // Kaynakta olmayan islem (or. salt-okuma kaynagina POST): 500 yerine net 405.
+    $need = static function (object $c, string $m): void {
+        if (!method_exists($c, $m)) {
+            Response::fail(405, 'Bu kaynak bu islemi desteklemiyor', 'NOT_SUPPORTED');
+        }
+    };
     if (in_array($resource, $singletons, true)) {
         // Tekil konfig: id kullanilmaz. show() tek nesne, update() id'siz gunceller.
         if ($method === 'GET') {
@@ -145,9 +151,11 @@ try {
             $controller->batch($input);
         }
         if ($op === 'sil' && $id !== null) {
+            $need($controller, 'destroy');
             $controller->destroy($id);
         }
         if ($op === 'guncelle' && $id !== null) {
+            $need($controller, 'update');
             $controller->update($id, $input);
         }
         // Kaynaga ozgu ek islemler (or. users ?op=sifre). Yalnizca ilgili controller
@@ -159,6 +167,7 @@ try {
             $controller->resetPassword($id, $input);
         }
         if ($op === '' && $id === null) {
+            $need($controller, 'store');
             $controller->store($input);
         }
         Response::fail(400, 'Gecersiz islem — ?op=guncelle veya ?op=sil bekleniyordu');

@@ -11,7 +11,10 @@ use App\Validator\UserValidator;
 use RuntimeException;
 
 /**
- * Kullanici Yonetimi — hesap yonetimi (yetki matrisi yok; tum kullanicilar 'editor').
+ * Kullanici Yonetimi — hesap yonetimi + yetki: 'editor' (yazma) | 'viewer' (salt okuma).
+ * Kurallar (17 Aralik): kendi yetkinizi degistiremez / kendinizi pasife alamazsiniz;
+ * son etkin yazma yetkili kullanici salt okumaya cekilemez ya da pasife alinamaz.
+ * Yetki degisince kullanicinin oturumlari kapanir (yeni yetkiyle yeniden girer).
  * Kimlik kaynagi v1 ile paylasilan `users`/`sessions` tablolaridir.
  *
  * Rotalar:
@@ -63,7 +66,7 @@ final class UserController
             $username,
             $hash,
             trim((string) ($input['displayName'] ?? '')),
-            'editor'   // simdilik tum kullanicilar yonetici/editor
+            in_array($input['role'] ?? null, User::ROLES, true) ? (string) $input['role'] : 'editor'
         );
 
         Response::created(User::fromRow($this->repo->find($id)));
@@ -86,6 +89,19 @@ final class UserController
         }
 
         $cols = User::toColumns($input);
+        $mevcut = $this->repo->find($id);
+        if ($mevcut === null) {
+            Response::fail(404, 'Kullanici bulunamadi');
+        }
+        $rolDusuyor = isset($cols['role']) && $cols['role'] !== 'editor' && $mevcut['role'] === 'editor';
+        $pasifOluyor = isset($cols['is_active']) && $cols['is_active'] === 0 && (int) $mevcut['is_active'] === 1;
+        if ($id === $this->ctx->userId && isset($cols['role']) && $cols['role'] !== $mevcut['role']) {
+            Response::invalid(['role' => 'Kendi yetkinizi degistiremezsiniz']);
+        }
+        if (($rolDusuyor || $pasifOluyor) && $mevcut['role'] === 'editor' && (int) $mevcut['is_active'] === 1
+            && $this->repo->activeEditorCount() <= 1) {
+            Response::invalid([$rolDusuyor ? 'role' : 'isActive' => 'Son yazma yetkili kullanici; once baska birine yazma yetkisi verin']);
+        }
         try {
             $this->repo->updateProfile($id, $cols, $input['updatedAt'] ?? null);
         } catch (RuntimeException $e) {

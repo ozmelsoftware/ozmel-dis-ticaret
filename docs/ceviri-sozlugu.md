@@ -1159,3 +1159,15 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 | yr.waHead | Özmel Günlük Rapor — {date} | Özmel Daily Report — {date} |
 | yr.delTitle | Alıcı silinsin mi? | Delete this recipient? |
 | yr.delBody | {name} alıcı listesinden çıkarılacak. Gönderim günlüğü kalır. | {name} will be removed from the recipients. The send log is kept. |
+
+### Kullanıcı Yönetimi — yetki (17 Aralık)
+
+Kullanıcı başına yetki: Yazma (`editor`) / Salt okuma (`viewer`).
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| us.role | Yetki | Permission |
+| us.roleEditor | Yazma | Write |
+| us.roleViewer | Salt okuma | Read only |
+| us.roleHelp | Yazma: kayıt girer, düzenler, siler ve kullanıcıları yönetir. Salt okuma: … | Write: enters, edits and deletes records and manages users. Read only: … || err.READ_ONLY | Salt okuma yetkiniz var; bu işlem için yazma yetkisi gerekiyor | You have read-only access; this action needs write permission |
+| err.NOT_SUPPORTED | Bu işlem bu kayıt türünde yapılamaz | This action is not available for this record type |
