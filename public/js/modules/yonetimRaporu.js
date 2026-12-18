@@ -1,6 +1,9 @@
 // Yönetim Raporu — üst yönetime gün sonu raporu (docs/yonetim-raporu-brief.md, 17 Aralık).
 //
-// Adres: #yonetim-raporu?gun=YYYY-MM-DD&bolum=tum|uretim|siparis|stok|gonder[&goster=u,s,k]
+// Adres: #yonetim-raporu?gun=YYYY-MM-DD&bolum=tum|uretim|siparis|hazir|stok|gonder[&goster=u,s,k]
+// (18 Aralık: 'hazir' = Sevke Hazır — üretimi bitmiş, sevk edilmemiş siparişler; 'tum'da
+// Sipariş İlerleme ile birlikte görünür. Günlük Üretim: planlı + o gün giriş yapılan plan
+// dışı iş emirleri, bugün kapananlar işaretli, satır açılınca vardiya/operatör/duruş/not.)
 // — e-posta / WhatsApp linkleri doğrudan o günün raporuna gelir (girişten sonra da;
 // session.js/login.html hedefi saklar). 'tum' (varsayılan): üç bölüm tek sayfada alt alta;
 // 'goster' alıcının seçtiği bölümleri süzer (u=üretim, s=sipariş, k=stok).
@@ -23,7 +26,7 @@ import { formatPhone } from '../core/phone.js';
 import { loadStokData, createStokModel } from '../core/stokModel.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
-const BOLUMLER = ['tum', 'uretim', 'siparis', 'stok', 'gonder'];
+const BOLUMLER = ['tum', 'uretim', 'siparis', 'hazir', 'stok', 'gonder'];
 const GOSTER = { u: 'uretim', s: 'siparis', k: 'stok' };
 const recApi = resource('report-recipients');
 
@@ -97,7 +100,7 @@ export async function viewYonetimRaporu(container, params = {}) {
         <button class="btn btn-ghost" id="yr-print">⎙ ${esc(t('yr.print'))}</button>
       </div></div>
       <div class="panel yr-noprint"><div class="panel-body" style="display:flex; gap:8px; flex-wrap:wrap;">
-        ${tab('tum', 'yr.tabAll')}${tab('uretim', 'yr.tabProduction')}${tab('siparis', 'yr.tabOrders')}${tab('stok', 'yr.tabStock')}${tab('gonder', 'yr.tabSend')}
+        ${tab('tum', 'yr.tabAll')}${tab('uretim', 'yr.tabProduction')}${tab('siparis', 'yr.tabOrders')}${tab('hazir', 'yr.tabReady')}${tab('stok', 'yr.tabStock')}${tab('gonder', 'yr.tabSend')}
       </div></div>
       <div class="yr-print-head">${esc(t('yr.title'))} · ${esc(fmtDateTR(gun))}</div>
       <div id="yr-body"></div>`;
@@ -106,10 +109,12 @@ export async function viewYonetimRaporu(container, params = {}) {
     if (bolum === 'tum') body.innerHTML = [
       gorunen.includes('uretim') ? bas('yr.tabProduction') + htmlUretim() : '',
       gorunen.includes('siparis') ? bas('yr.tabOrders') + htmlSiparis() : '',
+      gorunen.includes('siparis') ? bas('yr.tabReady') + htmlHazir() : '',
       gorunen.includes('stok') ? bas('yr.tabStock') + htmlStok() : '',
     ].join('');
     else if (bolum === 'uretim') body.innerHTML = htmlUretim();
     else if (bolum === 'siparis') body.innerHTML = htmlSiparis();
+    else if (bolum === 'hazir') body.innerHTML = htmlHazir();
     else if (bolum === 'stok') body.innerHTML = htmlStok();
     else renderGonder(body);
 
@@ -118,6 +123,15 @@ export async function viewYonetimRaporu(container, params = {}) {
     container.querySelector('#yr-prev').addEventListener('click', () => git(fmtISO(addDays(parseISO(gun), -1)), bolum));
     container.querySelector('#yr-next').addEventListener('click', () => git(fmtISO(addDays(parseISO(gun), 1)), bolum));
     container.querySelector('#yr-print').addEventListener('click', () => window.print());
+    // Günlük Üretim: satır aç/kapa (o günün kayıtları)
+    body.querySelectorAll('[data-yr-tog]').forEach(tr => tr.addEventListener('click', () => {
+      const det = body.querySelector(`[data-yr-det="${tr.dataset.yrTog}"]`);
+      if (!det) return;
+      const acik = det.hidden;
+      det.hidden = !acik;
+      tr.classList.toggle('yr-open', acik);
+      const ok = tr.querySelector('.yr-caret'); if (ok) ok.textContent = acik ? '▾' : '▸';
+    }));
   }
 
   // ---------- 1) Günlük Üretim ----------
@@ -130,25 +144,79 @@ export async function viewYonetimRaporu(container, params = {}) {
       ${kutu(t('shift.Sabah'), fmtTr(tt.sabah))}
       ${kutu(t('shift.Öğleden Sonra'), fmtTr(tt.ogle))}
       ${kutu(t('yr.kEntered'), fmtTr(tt.entered), t('yr.kEnteredSub', { p: tt.pct }), pctRenk(tt.pct))}
+      ${kutu(t('yr.kClosed'), fmtTr(tt.closed || 0), tt.unplanned ? t('yr.kClosedSub', { n: fmtTr(tt.unplanned) }) : '', tt.closed ? 'var(--color-success)' : 'var(--color-text)')}
     </div>`;
-    if (!rows.length) return kpis + `<div class="panel"><div class="panel-body text-muted" style="padding:18px;">${esc(t('yr.noPlan'))}</div></div>`;
-    const satir = (r) => `<tr>
+    if (!rows.length) return kpis + `<div class="panel"><div class="panel-body text-muted" style="padding:18px;">${esc(t('yr.noProduction'))}</div></div>`;
+    const tire = '<span class="text-muted">—</span>';
+    const rozet = (txt, cls) => `<span class="status-badge ${cls}" style="font-size:11px; padding:1px 6px; margin-left:6px;">${esc(txt)}</span>`;
+    const KOLON = 9;
+    const detay = (r, i) => {
+      if (!r.entries.length) return '';
+      const kay = r.entries.map(e => `<tr>
+        <td>${esc(t('shift.' + e.shift))}</td>
+        <td>${e.operator ? esc(e.operator) : tire}</td>
+        <td class="mono yr-r">${esc(fmtTr(e.qty))}</td>
+        <td class="mono yr-r">${e.scrap ? esc(fmtTr(e.scrap)) : tire}</td>
+        <td>${e.dtStart ? `<span class="mono">${esc(e.dtStart)}–${esc(e.dtEnd || '')}</span>${e.reason ? `<div class="yr-sub" style="color:var(--color-danger);">${esc(e.reason)}</div>` : ''}` : tire}</td>
+        <td style="white-space:pre-wrap;">${e.note ? esc(e.note) : tire}</td>
+      </tr>`).join('');
+      return `<tr class="yr-det" data-yr-det="${i}" hidden><td colspan="${KOLON}" style="background:var(--color-neutral-100, #f6f8fa); padding:8px 12px 12px 34px;">
+        <table class="table yr-det-t"><thead><tr>
+          <th>${esc(t('field.shift'))}</th><th>${esc(t('ug.operator'))}</th><th class="yr-r">${esc(t('ug.produced'))}</th>
+          <th class="yr-r">${esc(t('ug.scrap'))}</th><th>${esc(t('yr.cDowntime'))}</th><th>${esc(t('yr.cNote'))}</th>
+        </tr></thead><tbody>${kay}</tbody></table></td></tr>`;
+    };
+    const satir = (r, i) => {
+      const durus = r.entries.some(e => e.dtStart), not = r.entries.some(e => e.note);
+      const isaret = (durus ? `<span title="${esc(t('yr.hasDowntime'))}" style="margin-left:6px; color:var(--color-danger);">⏸</span>` : '')
+        + (not ? `<span title="${esc(t('yr.hasNote'))}" style="margin-left:4px;">💬</span>` : '');
+      const acilir = r.entries.length > 0;
+      return `<tr${acilir ? ` data-yr-tog="${i}" style="cursor:pointer;"` : ''}${r.closedToday ? ' class="yr-closed"' : ''}>
+      <td style="width:22px; color:var(--color-neutral-600);">${acilir ? '<span class="yr-caret">▸</span>' : ''}</td>
       <td>${esc(r.center || '—')}</td>
-      <td><span class="mono">İE-${esc(r.woNo)}</span><div class="yr-sub">${esc([r.product, r.operation].filter(Boolean).join(' · '))}</div></td>
-      <td class="mono yr-r">${esc(fmtTr(r.dayTarget))}</td>
-      <td class="mono yr-r">${r.sabah ? esc(fmtTr(r.sabah)) : '<span class="text-muted">—</span>'}</td>
-      <td class="mono yr-r">${r.ogle ? esc(fmtTr(r.ogle)) : '<span class="text-muted">—</span>'}</td>
+      <td><div style="white-space:nowrap;"><span class="mono">İE-${esc(r.woNo)}</span>${r.closedToday ? rozet(t('yr.closedToday'), 'success') : ''}${!r.planned ? rozet(t('yr.unplanned'), 'neutral') : ''}${isaret}</div>
+        <div class="yr-sub">${esc([r.product, r.operation].filter(Boolean).join(' · '))}</div></td>
+      <td class="mono yr-r">${r.dayTarget != null ? esc(fmtTr(r.dayTarget)) : tire}</td>
+      <td class="mono yr-r">${r.sabah ? esc(fmtTr(r.sabah)) : tire}</td>
+      <td class="mono yr-r">${r.ogle ? esc(fmtTr(r.ogle)) : tire}</td>
       <td class="mono yr-r"><b>${esc(fmtTr(r.gun))}</b>${r.dayPct != null ? `<div class="yr-sub" style="color:${pctRenk(r.dayPct)};">%${r.dayPct}</div>` : ''}</td>
       <td>${bar(r.pct)}<div class="yr-sub mono">${esc(fmtTr(r.woDone))} / ${esc(fmtTr(r.woTarget))}</div></td>
       <td class="mono yr-r">${r.left > 0 ? esc(fmtTr(r.left)) : `<span style="color:var(--color-success);">✓</span>`}</td>
-    </tr>`;
-    return kpis + `<div class="panel"><div class="table-wrap" style="overflow-x:auto;"><table class="table">
+    </tr>` + detay(r, i);
+    };
+    return kpis + `<div class="text-muted yr-noprint" style="font-size:12.5px; margin:0 0 8px;">${esc(t('yr.prodHint'))}</div>
+      <div class="panel"><div class="table-wrap" style="overflow-x:auto;"><table class="table">
       <thead><tr>
-        <th>${esc(t('yr.cMachine'))}</th><th>${esc(t('yr.cWo'))}</th>
+        <th></th><th>${esc(t('yr.cMachine'))}</th><th>${esc(t('yr.cWo'))}</th>
         <th class="yr-r">${esc(t('yr.cDayTarget'))}</th><th class="yr-r">${esc(t('shift.Sabah'))}</th>
         <th class="yr-r">${esc(t('shift.Öğleden Sonra'))}</th><th class="yr-r">${esc(t('yr.cDayTotal'))}</th>
         <th style="min-width:150px;">${esc(t('yr.cWoProgress'))}</th><th class="yr-r">${esc(t('yr.cLeft'))}</th>
       </tr></thead><tbody>${rows.map(satir).join('')}</tbody></table></div></div>`;
+  }
+
+  // ---------- Sevke Hazır (üretimi bitmiş, sevk edilmemiş siparişler) ----------
+  function htmlHazir() {
+    const h = ozet.ready || { count: 0, qty: 0, list: [] };
+    const gec = h.list.filter(x => x.late).length;
+    const kpis = `<div class="yr-kpis">
+      <div class="yr-kpi"><div class="yr-kpi-l">${esc(t('yr.kReady'))}</div><div class="yr-kpi-v" style="color:${h.count ? 'var(--color-success)' : 'var(--color-text)'};">${esc(fmtTr(h.count))}</div></div>
+      <div class="yr-kpi"><div class="yr-kpi-l">${esc(t('yr.kReadyQty'))}</div><div class="yr-kpi-v">${esc(fmtTr(h.qty))}</div></div>
+      <div class="yr-kpi"><div class="yr-kpi-l">${esc(t('yr.kReadyLate'))}</div><div class="yr-kpi-v" style="color:${gec ? 'var(--color-danger)' : 'var(--color-text)'};">${esc(fmtTr(gec))}</div></div>
+    </div>`;
+    if (!h.list.length) return kpis + `<div class="panel"><div class="panel-body text-muted" style="padding:18px;">${esc(t('yr.noReady'))}</div></div>`;
+    const rows = h.list.map(x => `<tr>
+      <td class="mono"><b>${esc(x.orderNo)}</b>${x.salesOrderNo && x.salesOrderNo !== x.orderNo ? `<div class="yr-sub">${esc(x.salesOrderNo)}</div>` : ''}</td>
+      <td>${esc(x.customer || '—')}</td>
+      <td class="mono">${esc(x.product || '—')}</td>
+      <td class="mono yr-r">${esc(fmtTr(x.qty))}</td>
+      <td class="mono">${x.finishedDate ? esc(fmtDateTR(x.finishedDate)) : '—'}</td>
+      <td class="mono"${x.late ? ' style="color:var(--color-danger);"' : ''}>${x.due ? esc(fmtDateTR(x.due)) : '—'}${x.late ? `<div class="yr-sub" style="color:var(--color-danger);">${esc(t('yr.lateTag'))}</div>` : ''}</td>
+    </tr>`).join('');
+    return kpis + `<div class="text-muted" style="font-size:12.5px; margin:0 0 10px;">${esc(t('yr.readyHint'))}</div>
+      <div class="panel"><div class="table-wrap" style="overflow-x:auto;"><table class="table"><thead><tr>
+        <th>${esc(t('yr.cOrder'))}</th><th>${esc(t('yr.cCustomer'))}</th><th>${esc(t('yr.cProduct'))}</th>
+        <th class="yr-r">${esc(t('yr.cQty'))}</th><th>${esc(t('yr.cFinished'))}</th><th>${esc(t('yr.cDue'))}</th>
+      </tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 
   // ---------- 2) Sipariş İlerleme (pano küçük) ----------

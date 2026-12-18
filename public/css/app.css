@@ -1528,6 +1528,11 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .yr-kpi-s { font-size: 12px; color: var(--color-neutral-600); }
 .yr-r { text-align: right; }
 .yr-sub { font-size: 12px; color: var(--color-neutral-600); }
+.table tr.yr-closed > td { background: rgba(26, 127, 55, 0.05); }
+.table tr[data-yr-tog]:hover > td { background: var(--color-neutral-100, #f6f8fa); }
+.table tr.yr-open > td { border-bottom-color: transparent; }
+.yr-det-t { margin: 0; background: #fff; font-size: 13px; }
+.yr-det-t th, .yr-det-t td { padding: 5px 8px; }
 .yr-bar { display: block; position: relative; background: var(--color-neutral-200); min-width: 90px; }
 .yr-bar > i { position: absolute; left: 0; top: 0; bottom: 0; }
 .yr-order { border: 1px solid var(--color-neutral-300); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }

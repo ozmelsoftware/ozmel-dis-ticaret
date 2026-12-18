@@ -27,32 +27,56 @@ final class ManagementReport
     {
         $repo = new ManagementReportRepository($this->ctx);
 
-        // --- Uretim ---
+        // --- Uretim --- (18 Aralik: planli is emirleri + o gun giris yapilan plansiz is emirleri;
+        // her satirda o gunun kayitlari (vardiya, operator, durus, not) ve "bugun kapandi" isareti)
+        $entries = [];
+        foreach ($repo->dayEntries($date) as $e) {
+            $entries[(int) $e['wo_id']][] = [
+                'shift' => (string) $e['shift'], 'qty' => (float) $e['actual_quantity'], 'scrap' => (float) $e['scrap_quantity'],
+                'operator' => $e['operator'] !== null ? (string) $e['operator'] : null,
+                'dtStart' => $e['downtime_start'] !== null ? substr((string) $e['downtime_start'], 0, 5) : null,
+                'dtEnd' => $e['downtime_end'] !== null ? substr((string) $e['downtime_end'], 0, 5) : null,
+                'reason' => $e['reason'] !== null ? (string) $e['reason'] : null,
+                'note' => trim((string) ($e['note'] ?? '')),
+            ];
+        }
         $rows = [];
-        $tot = ['planned' => 0, 'dayTarget' => 0.0, 'sabah' => 0.0, 'ogle' => 0.0, 'diger' => 0.0];
-        foreach ($repo->dayPlan($date) as $r) {
+        $tot = ['planned' => 0, 'dayTarget' => 0.0, 'sabah' => 0.0, 'ogle' => 0.0, 'diger' => 0.0,
+                'plannedEntered' => 0.0, 'unplanned' => 0, 'closed' => 0, 'downtimes' => 0];
+        $satir = function (array $r, bool $planli) use (&$tot, $entries): array {
             $woTarget = (float) $r['wo_target'];
             $done = (float) $r['wo_done'];
+            $before = (float) $r['wo_done_before'];
             $gun = (float) $r['sabah'] + (float) $r['ogle'] + (float) $r['diger'];
-            $rows[] = [
+            $dayTarget = $planli ? (float) $r['day_target'] : null;
+            $kapandi = $woTarget > 0 && $done >= $woTarget && $before < $woTarget;
+            $kay = $entries[(int) $r['wo_id']] ?? [];
+            $tot['sabah'] += (float) $r['sabah'];
+            $tot['ogle'] += (float) $r['ogle'];
+            $tot['diger'] += (float) $r['diger'];
+            if ($planli) { $tot['planned']++; $tot['dayTarget'] += $dayTarget; $tot['plannedEntered'] += $gun; } else { $tot['unplanned']++; }
+            if ($kapandi) $tot['closed']++;
+            $tot['downtimes'] += count(array_filter($kay, static fn($k) => $k['dtStart'] !== null));
+            return [
                 // Is emri no bos olabiliyor (eski kayitlar) → siparis no ile goster.
                 'woNo' => ((string) $r['wo_no'] !== '' ? $r['wo_no'] : (string) $r['order_no']) . ($r['split_label'] ? '/' . $r['split_label'] : ''),
                 'center' => (string) $r['center'], 'operation' => (string) $r['operation'], 'product' => (string) $r['product'],
-                'dayTarget' => (float) $r['day_target'], 'sabah' => (float) $r['sabah'], 'ogle' => (float) $r['ogle'],
+                'planned' => $planli, 'closedToday' => $kapandi,
+                'dayTarget' => $dayTarget, 'sabah' => (float) $r['sabah'], 'ogle' => (float) $r['ogle'],
                 'diger' => (float) $r['diger'], 'gun' => $gun,
                 'woTarget' => $woTarget, 'woDone' => $done,
                 'pct' => $woTarget > 0 ? (int) min(100, round($done / $woTarget * 100)) : 0,
                 'left' => max(0.0, $woTarget - $done),
-                'dayPct' => (float) $r['day_target'] > 0 ? (int) round($gun / (float) $r['day_target'] * 100) : null,
+                'dayPct' => $dayTarget > 0 ? (int) round($gun / $dayTarget * 100) : null,
+                'entries' => $kay,
             ];
-            $tot['planned']++;
-            $tot['dayTarget'] += (float) $r['day_target'];
-            $tot['sabah'] += (float) $r['sabah'];
-            $tot['ogle'] += (float) $r['ogle'];
-            $tot['diger'] += (float) $r['diger'];
-        }
+        };
+        foreach ($repo->dayPlan($date) as $r) $rows[] = $satir($r, true);
+        foreach ($repo->dayUnplannedProduced($date) as $r) $rows[] = $satir($r, false);
+        usort($rows, static fn($a, $b) => [$a['center'], $a['woNo']] <=> [$b['center'], $b['woNo']]);
         $tot['entered'] = $tot['sabah'] + $tot['ogle'] + $tot['diger'];
-        $tot['pct'] = $tot['dayTarget'] > 0 ? (int) round($tot['entered'] / $tot['dayTarget'] * 100) : 0;
+        // % = planli is emirlerinin girisleri / gunluk hedef (plansiz girisler hedefe eklenmez)
+        $tot['pct'] = $tot['dayTarget'] > 0 ? (int) round($tot['plannedEntered'] / $tot['dayTarget'] * 100) : 0;
 
         // --- Siparisler (pano: uretimi bitmemis + sevk edilmemis) ---
         $orders = $repo->openSalesOrders();
@@ -62,6 +86,7 @@ final class ManagementReport
             $byOrder[(int) $w['order_id']][] = $w;
         }
         $list = [];
+        $hazir = [];   // uretimi bitmis, sevk edilmemis → "Sevke Hazir" sekmesi (18 Aralik)
         foreach ($orders as $o) {
             $steps = $byOrder[(int) $o['id']] ?? [];
             $doneSteps = 0;
@@ -72,7 +97,17 @@ final class ManagementReport
                 if ($tgt > 0 && $d >= $tgt) $doneSteps++;
                 $stepOut[] = ['operation' => (string) $s['operation'], 'pct' => $tgt > 0 ? (int) min(100, round($d / $tgt * 100)) : 0];
             }
-            if ($steps !== [] && $doneSteps === count($steps)) continue;   // uretimi bitti → panoda yok
+            if ($steps !== [] && $doneSteps === count($steps)) {   // uretimi bitti → panoda yok, Sevke Hazir'da
+                $son = array_filter(array_map(static fn($s) => $s['last_date'], $steps));
+                $hazir[] = [
+                    'orderNo' => (string) ($o['order_no'] ?: $o['sales_order_no']), 'salesOrderNo' => (string) $o['sales_order_no'],
+                    'customer' => (string) $o['customer'], 'product' => (string) $o['product'],
+                    'qty' => (float) $o['target_quantity'], 'due' => $o['requested_delivery_date'],
+                    'finishedDate' => $son ? max($son) : null,
+                    'late' => $o['requested_delivery_date'] !== null && $o['requested_delivery_date'] < $date,
+                ];
+                continue;
+            }
             $list[] = [
                 'orderNo' => (string) ($o['order_no'] ?: $o['sales_order_no']),
                 'customer' => (string) $o['customer'], 'product' => (string) $o['product'],
@@ -91,7 +126,10 @@ final class ManagementReport
             'list' => $list,
         ];
 
-        return ['date' => $date, 'production' => ['totals' => $tot, 'rows' => $rows], 'orders' => $ord];
+        usort($hazir, static fn($a, $b) => strcmp($a['due'] ?? '9999-99-99', $b['due'] ?? '9999-99-99'));
+        $ready = ['count' => count($hazir), 'qty' => array_sum(array_column($hazir, 'qty')), 'list' => $hazir];
+
+        return ['date' => $date, 'production' => ['totals' => $tot, 'rows' => $rows], 'orders' => $ord, 'ready' => $ready];
     }
 
     public static function appUrl(): string
@@ -132,7 +170,9 @@ final class ManagementReport
                 . '<b>' . $n($t['planned']) . '</b> iş emri planlandı · günlük hedef <b>' . $n($t['dayTarget']) . '</b> adet<br>'
                 . 'Sabah <b>' . $n($t['sabah']) . '</b> · Öğleden sonra <b>' . $n($t['ogle']) . '</b>'
                 . ($t['diger'] > 0 ? ' · Diğer <b>' . $n($t['diger']) . '</b>' : '')
-                . ' · Toplam <b>' . $n($t['entered']) . '</b> adet (hedefe göre <b>%' . $e($t['pct']) . '</b>)</div>';
+                . ' · Toplam <b>' . $n($t['entered']) . '</b> adet (plana göre <b>%' . $e($t['pct']) . '</b>)'
+                . ($t['unplanned'] ? '<br>Plan dışı <b>' . $n($t['unplanned']) . '</b> iş emrine giriş yapıldı' : '')
+                . ($t['closed'] ? '<br><b>' . $n($t['closed']) . '</b> iş emri bugün kapandı' : '') . '</div>';
             $geride = array_filter($p['rows'], static fn($r) => $r['left'] > 0);
             usort($geride, static fn($a, $b) => $a['pct'] <=> $b['pct']);
             $geride = array_slice($geride, 0, 5);
@@ -151,7 +191,8 @@ final class ManagementReport
         if (!empty($recipient['rep_orders'])) {
             $o = $sum['orders'];
             $inner = '<div style="font-size:14px;line-height:1.6;"><b>' . $n($o['count']) . '</b> açık sipariş · ortalama ilerleme <b>%' . $e($o['avgPct']) . '</b>'
-                . ($o['late'] ? ' · <span style="color:#cf222e;"><b>' . $n($o['late']) . '</b> sipariş gecikmede</span>' : '') . '</div>';
+                . ($o['late'] ? ' · <span style="color:#cf222e;"><b>' . $n($o['late']) . '</b> sipariş gecikmede</span>' : '')
+                . (!empty($sum['ready']['count']) ? '<br><b>' . $n($sum['ready']['count']) . '</b> sipariş sevke hazır (' . $n($sum['ready']['qty']) . ' adet)' : '') . '</div>';
             if ($o['list']) {
                 $inner .= '<table style="border-collapse:collapse;width:100%;margin-top:8px;">'
                     . "<tr><th $th>Sipariş</th><th $th>Ürün</th><th $th>Teslim</th><th $th>İlerleme</th></tr>";
