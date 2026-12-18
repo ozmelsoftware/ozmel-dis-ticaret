@@ -221,10 +221,13 @@ export async function viewProduction(container) {
     const f = form(plan);
     const rec = recordOf(plan);   // düzenlenen kayıt (yoksa yeni giriş)
     const vardiyaKayitlari = recordsFor(plan.workOrderId);
-    const target = shiftTarget(wh, shift, plan.targetQuantity);
     const produced = producedByWo().get(plan.workOrderId) || 0;
     // Bu kaydın kendi katkısını düşerek "kalan" (bu giriş olmasaydı ne kalırdı).
     const kalan = Math.max(0, (Number(wo.targetQuantity) || 0) - produced + (rec?.actualQuantity || 0));
+    // Vardiya hedefi iş emrinde kalan miktarı aşmaz (18 Aralık; BE kayıtta aynı tavanı uygular,
+    // migration 058). Kapasite 765, kalan 500 → hedef 500.
+    const kapHedef = shiftTarget(wh, shift, plan.targetQuantity);
+    const target = kapHedef == null ? null : (kalan > 0 ? Math.min(kapHedef, kalan) : kapHedef);
 
     const dtOpenKey = key(plan);
     const dtOpen = openDt.has(dtOpenKey) ? openDt.get(dtOpenKey)

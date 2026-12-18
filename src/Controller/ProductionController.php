@@ -53,7 +53,8 @@ final class ProductionController
             Response::invalid($v->errors());
         }
 
-        $id = $this->repo->create(Production::toColumns($input));
+        $id = $this->repo->create($this->columns($input));
+        $this->recalc((int) $this->repo->find($id)['work_order_id']);
         Response::created(Production::fromRow($this->repo->find($id)));
     }
 
@@ -66,8 +67,9 @@ final class ProductionController
             Response::invalid($v->errors());
         }
 
+        $eski = $this->repo->find($id);
         try {
-            $this->repo->update($id, Production::toColumns($input), $input['updatedAt'] ?? null);
+            $this->repo->update($id, $this->columns($input), $input['updatedAt'] ?? null);
         } catch (\PDOException $e) {
             // 1062: operator degisince (is emri, tarih, vardiya, operator) baska kayitla cakisti.
             if (($e->errorInfo[1] ?? null) === 1062) {
@@ -84,6 +86,11 @@ final class ProductionController
             throw $e;
         }
 
+        $yeni = $this->repo->find($id);
+        $this->recalc((int) $yeni['work_order_id']);
+        if ($eski !== null && (int) $eski['work_order_id'] !== (int) $yeni['work_order_id']) {
+            $this->recalc((int) $eski['work_order_id']);
+        }
         Response::ok(Production::fromRow($this->repo->find($id)));
     }
 
@@ -91,10 +98,30 @@ final class ProductionController
     {
         $this->requireEditor();
 
+        $eski = $this->repo->find($id);
         if (!$this->repo->delete($id)) {
             Response::fail(404, 'Uretim kaydi bulunamadi');
         }
+        if ($eski !== null) $this->recalc((int) $eski['work_order_id']);
         Response::ok(['id' => $id]);
+    }
+
+    /**
+     * Gelen targetQuantity = kapasiteden gelen vardiya hedefi → capacity_target'a da yazilir;
+     * target_quantity ardindan recalcTargets ile is emrinde kalan miktara gore tavanlanir (18 Aralik).
+     */
+    private function columns(array $input): array
+    {
+        $cols = Production::toColumns($input);
+        if (array_key_exists('target_quantity', $cols) && $this->repo->hasCapacityTarget()) {
+            $cols['capacity_target'] = $cols['target_quantity'];
+        }
+        return $cols;
+    }
+
+    private function recalc(int $workOrderId): void
+    {
+        if ($workOrderId > 0) $this->repo->recalcTargets($workOrderId);
     }
 
     private function requireEditor(): void
