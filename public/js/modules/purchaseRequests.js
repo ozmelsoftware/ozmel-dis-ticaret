@@ -6,7 +6,7 @@
 // material_description sütununda tutulur (migration 044). Birim açılır liste (adet/kg).
 // i18n: kullanıcıya görünen metinler t() ile; etiketler () => t(...) (canlı dil değişimi).
 
-import { resource } from '../core/api.js';
+import { resource, ValidationError } from '../core/api.js';
 import { DataTable } from '../core/table.js';
 import { openDrawer } from '../core/drawer.js';
 import { FkSelect } from '../core/fkselect.js';
@@ -68,6 +68,8 @@ export async function viewPurchaseRequests(container) {
     onAdd: () => openForm(null),
     onEdit: (row) => openForm(row),
     onDelete: (row) => remove(row),
+    // Satırdan doğrudan Satınalma Girişi (20 Aralık) — yalnız yazma yetkisinde
+    rowActions: canWrite ? [{ label: () => t('pr.receive'), kind: 'btn-primary', onClick: (row) => openReceipt(row) }] : [],
     load: async () => {
       const [r, rec] = await Promise.all([api.listAll(), loadReceipts()]);
       receiptsByReq = rec;
@@ -163,6 +165,38 @@ export async function viewPurchaseRequests(container) {
       onSubmit: async (v) => (editing ? await api.update(row.id, v) : await api.create(v)).data,
       onSaved: async (saved) => { toast(t('toast.saved'), 'success'); await table.reload(); table.flash(saved.id); },
       onClose: () => table.markActive(null)
+    });
+  }
+
+  // Bu istek için giriş: tarih bugün, miktar = kalan (istenen − gelen). Kayıt Satınalma
+  // Girişleri'ne düşer (purchase-receipts); liste yenilenince Gelen/Son Geliş/Durum güncellenir.
+  function openReceipt(row) {
+    table.markActive(row.id);
+    const istenen = Number(row.quantity) || 0, n = gelen(row), kalan = Math.max(0, istenen - n);
+    const d = new Date();
+    const bugun = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const ad = [matCode(row), row.materialDescription].filter(Boolean).join(' — ');
+    const duz = (x) => fmtNum(x) + (row.unit ? ' ' + row.unit : '');   // section başlığı kendisi kaçışlar
+    openDrawer({
+      title: () => t('pr.receiveTitle', { name: ad }),
+      submitLabel: () => t('prc.new'),
+      values: { date: bugun, quantity: kalan > 0 ? kalan : '', note: '' },
+      fields: [
+        { name: 'info', label: () => t('pr.receiveInfo', {
+            req: duz(istenen), got: duz(n), left: duz(kalan),
+            st: t('pr.st.' + durum(row)), sup: row.supplier || '—' }), type: 'section' },
+        { name: 'date', label: () => t('field.date'), type: 'date', required: true },
+        { name: 'quantity', label: () => t('pr.receiveQty', { unit: row.unit || '' }), type: 'number', step: 'any', required: true,
+          help: () => durum(row) === 'closed' ? t('pr.receiveClosedHelp') : '' },
+        { name: 'note', label: () => t('field.note'), type: 'textarea' },
+      ],
+      onSubmit: async (v) => {
+        const q = Number(v.quantity);
+        if (!(String(v.quantity ?? '').trim() !== '' && q > 0)) throw new ValidationError('', { quantity: t('pr.receiveQtyErr') });
+        return (await resource('purchase-receipts').create({ purchaseRequestId: row.id, date: v.date, quantity: q, note: v.note || '' })).data;
+      },
+      onSaved: async () => { toast(t('prc.saved'), 'success'); await table.reload(); table.flash(row.id); },
+      onClose: () => table.markActive(null),
     });
   }
 

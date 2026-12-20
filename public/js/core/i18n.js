@@ -150,6 +150,10 @@ const DICT = {
     'pr.requested': 'İstenen', 'pr.received': 'Gelen', 'pr.lastArrival': 'Son Geliş', 'pr.status': 'Durum',
     'pr.st.waiting': 'Bekliyor', 'pr.st.partial': 'Kısmi Geldi', 'pr.st.closed': 'Kapandı',
     'pr.overdue': 'Beklenen tarih geçti',
+    'pr.receive': 'Giriş Yap', 'pr.receiveTitle': 'Giriş Yap · {name}',
+    'pr.receiveInfo': 'İstenen {req} · Gelen {got} · Kalan {left} · {st} · Tedarikçi: {sup}',
+    'pr.receiveQty': 'Gelen miktar ({unit})', 'pr.receiveQtyErr': 'Sıfırdan büyük bir miktar girin',
+    'pr.receiveClosedHelp': 'Bu istek kapanmış — yine de fazla gelen miktarı girebilirsiniz.',
     // — ortak alan ekleri + Parti A (İş Merkezleri / Operasyonlar / Terimler) —
     'field.name': 'Ad', 'field.status': 'Durum', 'field.original': 'Orijinal',
     'field.translation': 'Çeviri', 'field.hidden': 'Gizli',
@@ -1044,6 +1048,10 @@ const DICT = {
     'pr.requested': 'Requested', 'pr.received': 'Received', 'pr.lastArrival': 'Last Arrival', 'pr.status': 'Status',
     'pr.st.waiting': 'Waiting', 'pr.st.partial': 'Partially Received', 'pr.st.closed': 'Closed',
     'pr.overdue': 'Expected date has passed',
+    'pr.receive': 'Receive', 'pr.receiveTitle': 'Receive · {name}',
+    'pr.receiveInfo': 'Requested {req} · Received {got} · Left {left} · {st} · Supplier: {sup}',
+    'pr.receiveQty': 'Received quantity ({unit})', 'pr.receiveQtyErr': 'Enter a quantity greater than zero',
+    'pr.receiveClosedHelp': 'This request is closed — you can still record an over-delivery.',
     // — shared field additions + Group A (Work Centers / Operations / Terms) —
     'field.name': 'Name', 'field.status': 'Status', 'field.original': 'Original',
     'field.translation': 'Translation', 'field.hidden': 'Hidden',
