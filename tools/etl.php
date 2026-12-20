@@ -698,8 +698,20 @@ $runCollection('work_orders', $D['workorders'] ?? [], function (array $r)
         use ($repo, &$idMap, $str, $int, $num, $resolveProduct, $resolveOperation, $resolveWorkCenter): string {
     $orderId = $idMap['orders'][$r['orderId'] ?? ''] ?? null;
     if ($orderId === null) throw new EtlSkip("is emri: siparis bulunamadi ({$r['orderId']})");
+    // v1 woNo'yu her zaman kaydetmez, ekranda "<siparis no>-<sira>" uretir (woNoGoster) → bos ise ayni kural (059).
+    $woNo = $str($r['woNo'] ?? null);
+    if ($woNo === null || $woNo === '') {
+        static $siparisNo = null;
+        if ($siparisNo === null) {
+            $siparisNo = [];
+            foreach ($GLOBALS['D']['orders'] ?? [] as $o) $siparisNo[$o['id'] ?? ''] = (string) ($o['orderNo'] ?? '');
+        }
+        $sira = $num($r['sira'] ?? null);
+        $no = $siparisNo[$r['orderId'] ?? ''] ?? '';
+        $woNo = ($no !== '' && $sira !== null) ? $no . '-' . rtrim(rtrim(number_format((float) $sira, 1, '.', ''), '0'), '.') : '';
+    }
     $res = $repo['work_orders']->etlUpsert($str($r['id'] ?? null), [
-        'wo_no'           => $str($r['woNo'] ?? null) ?? '',
+        'wo_no'           => $woNo,
         'order_id'        => $orderId,
         'product_code_id' => $resolveProduct($str($r['urun'] ?? null)),
         'operation_id'    => $resolveOperation($str($r['operasyon'] ?? null)),
