@@ -91,7 +91,7 @@ export async function viewRoutes(container, params) {
     add.id = 'rt-add';
     if (!canWrite) { add.disabled = true; add.title = t('common.readonlyHint'); }
     root.appendChild(pageHead({ title: t('menu.routes'), desc: t('rt.desc'), actions: [add] }));
-    root.appendChild(flowStrip('definitions', { current: 4, hint: esc(t('rt.flowHint')) }));
+    root.appendChild(flowStrip('definitions', { current: 4, hint: esc(t('flow.defHint')) }));
 
     if (allIds.length === 0) {
       root.appendChild(emptyState({ title: t('rt.emptyTitle'), message: t('rt.empty') }));

@@ -905,7 +905,6 @@ Yeni:
 | Anahtar | Türkçe | English |
 |---|---|---|
 | rt.desc | Rota, bir ürünün hangi sırayla hangi operasyonlardan geçtiğini ve her operasyonun hangi makinede yapıldığını söyler. İş emirleri bu sıraya göre açılır. | A route tells which operations a product goes through, in which order, and on which machine each operation is done. Work orders are opened in this order. |
-| rt.flowHint | Bir kez kurulur; üretim bunlara dayanır | Set up once; production relies on these |
 | rt.count | {p} ürün · {n} rota adımı | {p} products · {n} route steps |
 | rt.pickAria | Ürün seç | Select product |
 | rt.done | Bitti | Done |
@@ -915,6 +914,33 @@ Yeni:
 | rt.stepAria | Adım {n}: | Step {n}: |
 | rt.how1 | Numara üretim sırasıdır: ürün bu adımlardan sırayla geçer. Bir adımda birden fazla makine varsa <b>aktif</b> olan kullanılır; hangisinin aktif olduğu {link}'nden seçilir. | The number is the production order: the product goes through these steps in sequence. If a step has more than one machine, the <b>active</b> one is used; which one is active is chosen in {link}. |
 | rt.how2 | <b>Düzenle</b>'ye basınca adım ekleme, alt operasyon, varyant seçenekleri ve makine düzenle / sil düğmeleri açılır. Görüntülemede bu düğmeler gizlidir. | Pressing <b>Edit</b> shows the buttons for adding steps, sub-operations, variant options and editing / deleting machines. They are hidden while viewing. |
+
+### İş Merkezi ve Operasyonlar — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 12)
+
+İki sekme (`workCenters.js`, `operations.js`) tek sayfa oldu (`isMerkeziOperasyon.js`): ortak
+başlık, Tanımlar şeridi (3. adım), iki liste yan yana (telefonda alt alta), satırda ⋯ menüsü
+(Düzenle / Sil), ilk 14 satır + "tümünü göster". `wc.*` / `op.*` anahtarları aynen kullanılır.
+Tanımlar şeridinin sağ notu ortak anahtar oldu: `rt.flowHint` kaldırıldı, yerine `flow.defHint`
+(Rotalar da onu kullanır).
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| flow.defHint | Bir kez kurulur; üretim bunlara dayanır | Set up once; production relies on these |
+| imo.desc | İş merkezi işin yapıldığı makine ya da istasyondur (ör. Upcut Saw 2). Operasyon yapılan işin adıdır (ör. Cutting). Rotalar bu ikisini birleştirir: "Cutting, Upcut Saw 2'de yapılır". | A work center is the machine or station where the work is done (e.g. Upcut Saw 2). An operation is the name of the work done (e.g. Cutting). Routes combine the two: "Cutting is done on Upcut Saw 2". |
+| imo.wcTitle | İş merkezleri | Work centers |
+| imo.wcSub | {n} · makine ve istasyonlar | {n} · machines and stations |
+| imo.opTitle | Operasyonlar | Operations |
+| imo.opSub | {n} · yapılan işler | {n} · work performed |
+| imo.add | + Ekle | + Add |
+| imo.rowMenu | {name}: işlemler | {name}: actions |
+| imo.shown | {a} / {b} gösteriliyor | showing {a} / {b} |
+| imo.showAll | tümünü göster | show all |
+| imo.showLess | daha az göster | show less |
+| imo.howTitle | Neden iki liste yan yana? | Why two lists side by side? |
+| imo.how1 | Eskiden iki ayrı sekmeydi; ikisi de kısa birer liste olduğu için yan yana koymak bir tıklamayı kaldırır ve "makine" ile "yapılan iş" farkını tek bakışta gösterir. | They used to be two separate tabs; since both are short lists, placing them side by side saves a click and shows the difference between "machine" and "work done" at a glance. |
+| imo.how2 | <b>Pasif</b> iş merkezi yeni planlarda seçilemez ama geçmiş kayıtlarda görünmeye devam eder. | An <b>inactive</b> work center cannot be selected in new plans but still appears in past records. |
 
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 

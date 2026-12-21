@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=121">
+  <link rel="stylesheet" href="css/app.css?v=122">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
@@ -139,10 +139,11 @@
       ]},
       { group: 'productManagement', items: [
         ['routes', 'routes.js', 'viewRoutes'],
-        // Sekmeli öğe: menüde tek satır (#work-centers'a gider); sekme şeridi Adım 2.
-        { key: 'work-centers-operations', tabs: [
-          ['work-centers', 'workCenters.js', 'viewWorkCenters'],
-          ['operations', 'operations.js', 'viewOperations'],
+        // Birleşik öğe: menüde tek satır (#work-centers'a gider). Yeni tasarımda iki liste tek
+        // sayfada (merged: sekme şeridi çizilmez); #operations?id=… eski adresi aynı sayfayı açar.
+        { key: 'work-centers-operations', merged: true, tabs: [
+          ['work-centers', 'isMerkeziOperasyon.js', 'viewIsMerkeziOperasyon'],
+          ['operations', 'isMerkeziOperasyon.js', 'viewIsMerkeziOperasyon'],
         ]},
         ['capacities', 'capacities.js', 'viewCapacities'],
         ['product-trees', 'productTrees.js', 'viewProductTrees'],
@@ -199,7 +200,7 @@
         if (Array.isArray(node)) {                 // yaprak öğe
           reg(node[0], node[1], node[2], path, node[0], node[0], false);
         } else if (node.tabs) {                     // sekmeli öğe
-          for (const [k, file, fn] of node.tabs) { reg(k, file, fn, path, node.key, node.key, false); TABGROUPS[k] = node.tabs; }
+          for (const [k, file, fn] of node.tabs) { reg(k, file, fn, path, node.key, node.key, false); if (!node.merged) TABGROUPS[k] = node.tabs; }
         } else if (node.items) {                    // grup
           for (const it of node.items) walk(it, [...path, node.group]);
         } else if (node.sub) {                      // alt gruplu grup
@@ -454,8 +455,7 @@
       content.innerHTML = '';
       content.appendChild(crumb);   // konum satırı her sayfanın en üstünde (yeni tasarım)
       // Modül her zaman ayrı bir alana çizilir (konum satırını silmesin). Sekmeli sayfada
-      // (İş Merkezi ve Operasyonlar) alanın üstünde sekme şeridi; eski adresler
-      // (#work-centers / #operations?id=…) aynen çalışır.
+      // alanın üstünde sekme şeridi (merged öğede çizilmez — İş Merkezi ve Operasyonlar tek sayfa).
       let target = document.createElement('div');
       target.className = 'page-area';
       const tabs = TABGROUPS[key];
@@ -479,7 +479,7 @@
           <div class="state-msg">${err && err.message ? err.message : err}</div></div>`;
       };
       try {
-        const mod = await import(`./js/modules/${m.file}?v=130`);
+        const mod = await import(`./js/modules/${m.file}?v=131`);
         // view fonksiyonu async — hatası sessiz kalmasın, ekranda göster.
         // params (ör. {id}) çapraz bağlantı odağı için modüle geçilir.
         const p = mod[m.fn](target, params);

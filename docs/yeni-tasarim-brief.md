@@ -153,7 +153,7 @@ telefon hali kendi commit'inde yapılır.
 | 9 | Verimlilik (`verimlilik.js`) | özet cümlesi; iş emri tablosu (6 sütun), en geride üstte; satıra tıklayınca iş emri açılır |
 | 10 | Üretim Projeksiyonu (`uretimProjeksiyonu.js`) | sonuç cümlesi; 5 sayaç-filtre: Tümü, Yetişir, Riskli, Geç kalır, Hesaplanamaz; tablo + "Neden? (en uzun süren adım)"; "Adımlar ▾" satır açma |
 | 11 | Rotalar (`routes.js`) | sol ürün listesi, sağda rota paneli (adım · makine sayısı, Düzenle, ⋯) |
-| 12 | İş Merkezi ve Operasyonlar (`workCenters.js`, `operations.js`) | bugün iki sekme; tasarımda iki liste yan yana tek sayfada (telefonda alt alta) |
+| 12 | İş Merkezi ve Operasyonlar (`workCenters.js`, `operations.js` → `isMerkeziOperasyon.js`) | bugün iki sekme; tasarımda iki liste yan yana tek sayfada (telefonda alt alta) |
 | 13 | Kapasite Yönetimi (`capacities.js`) | "Makine durumu" katlanır özet; ürün seçimi + adım tablosu: Adım, Operasyon, Makine (aktif hat), Adet/gün, Karşılaştırma; Kaydet/Vazgeç |
 | 14 | Ürün Ağaçları (`productTrees.js`) | ağaç tablosu: Parça, Miktar, Birim, Tip; "Tümünü daralt"; telefonda girintili liste |
 | 15 | Kod Tanımları (`productCodes.js`) | 4 sayaç-filtre: Tümü, Ürün, Yarı mamül, Hammadde; tablo 5 sütun; sağda düzenleme paneli, katlanır bölümler: Çizim, Stok ve tedarik, Bağlantılar |
@@ -347,6 +347,13 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   ("hangi hat aktif Kapasiteler'den seçilir") "Bu ekran nasıl okunur?" içine taşındı. Telefonda
   (≤900 px) ürün listesi yerine seçim kutusu (tasarımdaki "Seçili · … kayıttan" düğmesi yerine
   yerel seçim kutusu); arama kutusu kaldı ve seçim kutusunu süzer.
+- **İş Merkezi ve Operasyonlar:** iki sekme tek sayfa oldu (`isMerkeziOperasyon.js`; eski
+  `workCenters.js` / `operations.js` silindi). Menü kaydında öğe `merged: true` — sekme şeridi
+  çizilmez, `#work-centers` ve `#operations?id=…` aynı sayfayı açar (id hangi listedeyse o satır
+  vurgulanır, gerekirse "tümünü göster" açılır). Tasarımdaki **"Türkçe karşılığı (öneri)" sütunu
+  YOK**: yeni veri alanı (migration) ister — kullanıcıya soruldu, karar bekliyor. "fason" etiketi
+  yok (veride karşılığı yok). Eski tablodaki arama kutusu ve sütun sıralaması kalktı (kısa
+  listeler, ada göre sıralı). Satır işlemleri ⋯ menüsünde (Düzenle / Sil). Hesap yok.
 
 ## Sıra ve teslim
 
