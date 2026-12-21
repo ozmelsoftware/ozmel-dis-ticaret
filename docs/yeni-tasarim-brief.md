@@ -1,0 +1,181 @@
+# Yeni tasarım — "Sadeleştirilmiş ekranlar" (21 Aralık 2026)
+
+## Kaynak
+
+- Claude Design tuvali: https://claude.ai/artifact/9jCvcWqwnvw7svZ6bC3Ws1 (17.12.2026). İçinde 35
+  masaüstü çizimi (26 ekran, 7 ayrıntı/durum ekranı, giriş, menü) ve 30 telefon çizimi (320 px)
+  var. Bir de "Sadeleştirme rehberi" sayfası.
+- Ortak stil tuvaldeki iki CSS dosyasında: masaüstü ve onun üstüne eklenen mobil. Sınıf adları
+  tasarıma özgü (`.tb`, `.ph`, `.st`, `.oz` …). Kodda bugünkü sınıf adları korunur; tasarımın
+  görünümü bunlara taşınır. Yeni parçalar için yeni sınıflar açılır.
+
+## Kararlar (Oytun, 21.12.2026)
+
+1. **Kapsam: hepsi, sırayla.** Ortak görünüm, kabuk, ortak parçalar, sonra ekranlar tek tek.
+   Ayrıntı sayfaları, boş/hata durumları, tablet ve telefon çizimleri dahil.
+2. **Menü katlanır kalır.** Tasarımda gruplar hep açık; bugünkü grup katlama ve « gizleme
+   düğmesi korunur. Yalnız menünün görünümü tasarıma göre değişir.
+3. **Hesaplara dokunulmaz.** Formüller bugünkü haliyle kalır (21.12 hesap denetimi ayrı iş,
+   `docs/hesap-denetimi.md`). Tasarımdaki bir sayı ya da cümle farklı bir formüle dayanıyorsa
+   ekranda bugünkü formülün sonucu gösterilir. Fark aşağıdaki **Hesap farkları** listesine yazılır.
+   Özet cümleleri yalnız ekranın zaten hesapladığı sayılardan kurulur. Yeni hesap isteyen cümle
+   parçası (ör. Üretim Raporu'ndaki "bu saatte beklenen …") yapılmaz, listeye yazılır.
+
+Benim varsayılanlarım (aksi söylenmedikçe):
+
+- **Hiçbir alan ya da işlev silinmez.** Tabloya sığmayan sütun aynı hücrede gri alt satıra,
+  ayrıntıya ya da "⋯" menüsüne taşınır.
+- Tasarımdaki rakamlar örnektir; ekranlar gerçek veriyi gösterir.
+- Hesap kutusu ("Nasıl hesaplandı") ve lacivert imleç kalır; yeni görünüme uyarlanır.
+- Menüde olmayan sayfalar (Genel Bakış, Kalite Kontrol, First Off noktaları, Saatlik noktalar,
+  Çalışma saatleri, Terimler, Duruş nedenleri) tasarımda yok. Bunlar yalnız ortak görünümü alır.
+- Bütün yeni metinler `t()` ile TR + EN, `docs/ceviri-sozlugu.md`'ye yazılır.
+
+## Tasarım sistemi (Adım 1)
+
+Renkler ve yazı tipleri aynı. Değişenler:
+
+| Konu | Bugün | Yeni |
+|---|---|---|
+| Köşe | `--radius: 0` (kare) | kart 20, karo 16, kontrol 11, küçük 8, çok küçük 4 px. `corner-shape: squircle` destekleyen tarayıcıda 30 / 24 / 16 / 12 / 6 |
+| Sayfa zemini | `#f2f2f3` | `#f5f5f7` |
+| Kart | beyaz, ince kenar | yarı saydam beyaz + bulanıklık, çok ince kenar, yumuşak gölge |
+| Ana düğme | aksan mavi `#5980a6` | menü laciverdi `#1d2d3d`, üzerine gelince `#2c4157` |
+| Seçim şeridi (seg) | kenarlı kutular | gri zemin içinde beyaz "hap" |
+| Tablo | gri başlık zemini | şeffaf başlık, daha geniş satır, üzerine gelince hafif lacivert |
+| Rozet | kare | yuvarlatılmış, solda renk noktası |
+| İlerleme çubuğu | düz | 6 px, yuvarlak uç |
+| Metin tonları | — | soluk metin `#646467`; iyi/dikkat metni bir ton koyu (`#36693a`, `#85600f`), kontrast için |
+
+Yazı tipi ağırlıkları eklenir: Barlow 600, Barlow Condensed 500/700.
+Tasarımın getirdiği yeni renk değerleri `:root`'a token olarak yazılır. "Mevcut renk token'larını
+kullan" kuralından tek sapma budur ve kaynağı tasarımdır.
+
+**Renk sözlüğü (her ekranda aynı):** yeşil = tamam/hedefte (%90 ve üstü), mavi = devam ediyor,
+sarı = dikkat, kırmızı = gecikti/sorun, gri = başlamadı / giriş yok. Gri "kötü" demek değildir.
+
+## Kabuk (Adım 2)
+
+- **Üst bar** (64 px, yapışkan, buzlu cam): solda geniş arama kutusu (⌘K, bugünkü genel arama),
+  sağda TR/EN · avatar + ad · Çıkış (simgeli). Dar ekranda ☰ görünür.
+- **Konum satırı** üst bardan sayfanın içine, başlığın üstüne iner: ev simgesi › grup › alt grup ›
+  sayfa.
+- **Menü:** grup etiketleri mono ve küçük harf aralıklı, seçili öğede solda açık mavi çizgi.
+  Katlama ve « kalır (Karar 2).
+- **Giriş ekranı:** solda lacivert logo alanı ve "Tedarikçi Kalite ve Üretim Takip Sistemi",
+  sağda form; dil seçici sağ üstte.
+- **Telefon:** 56 px üst bar: ☰ · logo · arama · avatar.
+
+## Ortak parçalar (Adım 3)
+
+`public/js/core/` altında yeni bir modülde toplanır. Her ekran bunları kullanır:
+
+1. **Sayfa başlığı:** konum satırı, başlık, tek cümlelik açıklama ve sağda işlem düğmeleri.
+2. **Süreç şeridi:** üç akış.
+   - Üretim: Satış Siparişi → Üretim Siparişi → İş Emri → Üretim Planı → Üretim Girişi → Sevk.
+   - Satın alma: İstek → Giriş → Stok.
+   - Tanımlar: Kod → Ürün Ağacı → İş Merkezi ve Operasyon → Rota → Kapasite.
+
+   Bulunulan ekran koyu renkle işaretlenir, sağında "Buradasınız: …" yazar. Telefonda tek satır
+   özet: aşama noktaları, önceki ve sonraki ekran bağlantıları. Akışta olmayan ekranlarda şerit
+   yoktur (raporlar, yönetim).
+3. **"Bu ekran nasıl okunur?"** kapalı açıklama kutusu. Bugün sayfada açık duran uzun açıklamalar
+   buraya taşınır.
+4. **Sayaç-filtre:** sayaç kartları ile filtre sekmeleri tek kontrol olur. Her kartta sayı,
+   etiket ve tek satır anlam bulunur; tıklayınca liste süzülür. Liste yüklenemediyse sayılar
+   "0" değil "—" görünür.
+5. **Aşama göstergesi (5 parça):**
+   1. Sipariş alındı
+   2. İş emri açıldı
+   3. Üretimde
+   4. Üretim bitti
+   5. Sevk edildi
+
+   Aşama, bugünkü sipariş durumu ve iş emri verisinden okunur; yeni bir hesap getirmez.
+6. **Satır "⋯" menüsü:** Düzenle, Sil, Alt Ekle gibi işlemler satırda tekrar etmez. Klavyeyle
+   açılır, Esc ile kapanır. Satıra tıklamak ayrıntıyı açar.
+7. **Özet kutusu:** rapor ekranlarının başında bir-iki cümlelik yorum (Karar 3'e bağlı).
+8. **Uyarı satırı:** sarı, kırmızı ve mavi tonlu; isteğe bağlı bir düğme alabilir.
+9. **Boş sonuç ve "yüklenemedi" durumu:** neden boş olduğunu söyler, tek tıkla genişletme sunar
+   ("Tüm isteklerde göster", "Aramayı temizle"). Hata durumunda "Tekrar dene" ve yöneticiye
+   iletilecek kod gösterilir. Bugünkü `core/states.js` genişletilir.
+10. **Liste + ayrıntı düzeni:** solda liste, sağda ayrıntı. Telefonda liste bir seçici düğmeye
+    dönüşür.
+11. **Telefonda tablo → kart:** her ekran tablosunun yanında aynı satırlar için kart düzeni
+    çizilir; ≤600 px'te kart, üstünde tablo görünür. Kartta başlık, gri alt satır, sağda
+    durum/sayı ve iki sütunlu alan listesi bulunur.
+12. **Hesap kutusu:** yeni köşe ve gölgeyle yeniden stillenir.
+
+## Ekranlar (Adım 4 …) — menü sırasıyla, her biri ayrı commit
+
+Her ekranda kurallar ortaktır. Başlık altında tek cümle. Tabloda en çok 6–7 sütun; ikinci bilgi
+gri alt satırda. Satırda tek işlem, gerisi ⋯ menüsünde. Tarih 17.12.2026, sayı 1.000 ve 0,037
+biçiminde. Eski iç kodlar (ör. sicil no) listede gösterilmez, ayrıntıda kalır. Her ekranın
+telefon hali kendi commit'inde yapılır.
+
+| # | Ekran (modül) | Tasarımda değişen |
+|---|---|---|
+| 1 | Günlük Kalite Raporları (`gunlukKalite.js`) | gün + vardiya seçici; 4 sayaç-filtre: Günlük özet, Giriş kalite, First Off, Saatlik; vardiya özet cümlesi; tablo: ürün·operasyon, First Off, saatlik kontroller (8 saat), kararlar, sonuç |
+| 2 | Üretim Planı (`machinePlans.js`) | hafta ızgarası yeni görünümde; boş hücre → "Plana ekle" paneli; gün toplamı satırı; telefonda gün seçici + makine listesi |
+| 3 | İş Emirleri (`workOrders.js`) | görünüm seçimi (Siparişe göre / Tüm iş emirleri / Duruş kayıtları). Solda sipariş listesi: arama, Devam eden/Biten/Hepsi, "8 / 10 adım bitti", gecikme. Sağda seçili sipariş: aşama + özet cümlesi + adım tablosu (Adım, Operasyon·makine, İlerleme, Adet, Durum); ⋯ menüsü |
+| 4 | Üretim Girişi (`production.js`) | plandaki işler tek tabloda: Makine·iş, Vardiya hedefi, İş emri ilerlemesi, Üretilen, Fire, Operatör; satırda "+ Duruş", altta "Temizle / N satırı kaydet". "Sadece görür" yetkisinde üstte uyarı, alanlar kilitli. Tablette (dar ekran) makine kartları |
+| 5 | Üretim Siparişleri (`orders.js`) | 5 sayaç-filtre: Tümü, Üretimde, İş emri bekliyor, Termin riski, Tamamlandı; tablo: Sipariş, Ürün, Üretilen/hedef, Teslim, Aşama |
+| 6 | Kapasite Analizi (`kapasiteAnalizi.js`) | 6 sayaç-filtre: Tümü, Uygun, Düşürülmeli, Artırılmalı, Tanımsız, Az veri; tablo 7 sütun + "Uygula"; "Hesaba katılmayan kayıtlar" katlanır + "Tarih hariç tut" |
+| 7 | Üretim Raporu (`uretimRaporu.js`) | özet cümlesi; uyarı satırları (Giriş yok, Geride); makine tablosu, en geride olan üstte; Dışa aktar |
+| 8 | Üretim Panosu (`uretimPanosu.js`) | TV ekranı; yeni görünüm, tam ekran düğmesi; düzen büyük ölçüde aynı |
+| 9 | Verimlilik (`verimlilik.js`) | özet cümlesi; iş emri tablosu (6 sütun), en geride üstte; satıra tıklayınca iş emri açılır |
+| 10 | Üretim Projeksiyonu (`uretimProjeksiyonu.js`) | sonuç cümlesi; 5 sayaç-filtre: Tümü, Yetişir, Riskli, Geç kalır, Hesaplanamaz; tablo + "Neden? (en uzun süren adım)"; "Adımlar ▾" satır açma |
+| 11 | Rotalar (`routes.js`) | sol ürün listesi, sağda rota paneli (adım · makine sayısı, Düzenle, ⋯) |
+| 12 | İş Merkezi ve Operasyonlar (`workCenters.js`, `operations.js`) | bugün iki sekme; tasarımda iki liste yan yana tek sayfada (telefonda alt alta) |
+| 13 | Kapasite Yönetimi (`capacities.js`) | "Makine durumu" katlanır özet; ürün seçimi + adım tablosu: Adım, Operasyon, Makine (aktif hat), Adet/gün, Karşılaştırma; Kaydet/Vazgeç |
+| 14 | Ürün Ağaçları (`productTrees.js`) | ağaç tablosu: Parça, Miktar, Birim, Tip; "Tümünü daralt"; telefonda girintili liste |
+| 15 | Kod Tanımları (`productCodes.js`) | 4 sayaç-filtre: Tümü, Ürün, Yarı mamül, Hammadde; tablo 5 sütun; sağda düzenleme paneli, katlanır bölümler: Çizim, Stok ve tedarik, Bağlantılar |
+| 16 | Satış Siparişleri (`satisSiparisleri.js`) | 5 sayaç-filtre: Açık, İş emri bekliyor, Gecikme riski, Sevke hazır, Sevk edildi; "Sıradaki iş" uyarısı; tablo 6 sütun + Aşama + Sevk Et. **Yeni ayrıntı sayfası:** özet cümlesi, "Sipariş nerede?" aşaması, kalem tablosu, sipariş bilgileri, Sevk paneli |
+| 17 | Satış Raporları (`salesReports.js`) | 3 sayaç-filtre: Açık, Zamanında, Geç kalacak; katlanır sipariş satırları (ilerleme · şu anki adım · tahmini ve gecikme) |
+| 18 | Satın Alma İstekleri (`purchaseRequests.js`) | 4 sayaç-filtre: Tümü, Bekleniyor, Gecikti, Geldi; gecikme uyarısı; tablo 6 sütun; boş ve hata durumları. **Yeni ayrıntı sayfası:** girişler tablosu, kalan uyarısı, "+ Bu istek için giriş kaydet" |
+| 19 | Satın Alma Girişleri (`purchaseReceipts.js`) | tablo 5 sütun: Tarih, Malzeme, Gelen, Bağlı istek, Giriş kalite |
+| 20 | Tedarikçi & Site (`tedarikciSite.js`) | tablo 4 sütun: Tedarikçi·site, Trigo sorumlusu, SQE, SQM; kısaltmalar açıklanır |
+| 21 | Stok Durumu (`stok.js`) | 3 sayaç-filtre: Hammadde, Satın alınan malzeme, Yarı mamul; özet cümlesi; tablo: Malzeme, Elde, Yolda, Gereken, Kalan, Sonuç + Sayım |
+| 22 | Yönetim Raporu (`yonetimRaporu.js`) | özet cümlesi; numaralı 3 bölüm: Günlük üretim (hedefin altında kalan üstte), Sipariş ilerlemesi (yalnız dikkat isteyenler), Stok (yalnız sorunlu malzemeler); Yazdır/PDF, Gönder |
+| 23 | Görev Takibi (`tasks.js`) | 4 sayaç-filtre: Açık, Geciken, Tamamlandı, Tümü; tablo 5 sütun; "Günlük hatırlatmayı hazırla". **Yeni ayrıntı sayfası:** gecikme uyarısı + "Yeni termin gir", İlerleme, Notlar, Bilgiler |
+| 24 | Kullanıcı Yönetimi (`users.js`) | tablo 4 sütun: Kişi, Yetki, Yönetici, Durum; "Yetkiler ne demek?" |
+| 25 | Operatörler (`operators.js`) | 4 sayaç-filtre: Aktif, Yetkinliği girilmemiş, Pasif, Tümü; tablo 3 sütun; sicil no listeden kalkar, ayrıntıda kalır |
+
+Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yönlendirici kuralı).
+
+## O adımda durup sorulacaklar (sunucu ya da veritabanı gerektirebilir)
+
+- **Satın alma isteğini elle kapatma** (tasarımda "İsteği kapat"). Bugün istek durumu yalnız
+  gelen miktardan çıkıyor. Elle kapatmak yeni bir alan, yani migration ister. Yüksek risk.
+- **Görev değişiklik geçmişi** (tasarımda "Notlar ve geçmiş"). Bugün değişiklik kaydı tutulmuyor.
+  Yeni tablo ister. Yüksek risk. Yapılmazsa ayrıntı sayfasında yalnız notlar görünür.
+- **Üretim Girişi toplu kaydet** ("N satırı kaydet"). Bugün her kart ayrı kaydediliyor ve kayıt
+  zaten varsa önce onay soruluyor. Toplu kayıtta bu onayın nasıl sorulacağı o adımda
+  netleştirilir. Sunucu değişikliği beklenmiyor; her satır bugünkü uçla kaydedilir.
+- Bir ekranda tasarımın istediği veri API yanıtında yoksa o ekranda durulur ve sorulur.
+  Varsayılan: yeni uç ya da yoklama yok.
+
+## Hesap farkları (Karar 3 — ekranlar yapıldıkça doldurulur)
+
+Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesap isteyen yerler:
+
+- (henüz yok)
+
+## Sıra ve teslim
+
+1. Bu brief
+2. Ortak görünüm: `app.css` token'ları ve temel parçalar. Bütün ekranlar, gizli olanlar dahil,
+   bir anda yeni görünüme geçer.
+3. Kabuk: üst bar, konum satırı, menü görünümü, giriş ekranı
+4. Ortak parçalar (`core/`) + i18n
+5. Ekranlar: tablodaki sırayla, her biri ayrı commit (ayrıntı sayfası ve telefon hali dahil)
+
+Her adım ayrı commit. Her aşama sonunda push yapılır, böylece staging'den bakılabilir.
+`?v=` damgaları her aşamada artırılır.
+
+## Doğrulama
+
+- Değişen her JS'de `node --check`, TR/EN anahtar dengesi.
+- Her ekran raporunda bir **Mobil** satırı: uygulanan kurallar ve 375 px'te bakılacaklar.
+  Sayfa yana kaymaz; dokunma hedefi ≥44 px; tablo kendi kutusunda kayar ya da karta döner.
+- Tarayıcıda görsel doğrulama Oytun'da (staging, DevTools 375 px ve gerçek telefon).
