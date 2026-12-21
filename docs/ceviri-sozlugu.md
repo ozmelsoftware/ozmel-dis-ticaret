@@ -1419,3 +1419,41 @@ Telefon menüsündeki rol satırı mevcut `us.roleEditor` / `us.roleViewer` anah
 **login.html** gömülü sözlüğü: `lead` satırı kaldırıldı (tasarımda yok); `foot` → "Hesabınız yok ya da şifrenizi
 unuttunuz mu? Kullanıcıları yönetici tanımlar ve şifreyi o sıfırlar." / "No account, or forgot your password? An
 administrator creates users and resets passwords."; `submit` TR → "Giriş yap".
+
+### Yeni tasarım — ortak parçalar (21 Aralık, `core/ui.js`)
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| `ui.how` | Bu ekran nasıl okunur? | How to read this screen |
+| `ui.more` | Diğer işlemler | More actions |
+| `ui.pick` | Başka kayıt seç | Choose another record |
+| `ui.selectedOf` | Seçili · {n} kayıttan | Selected · of {n} records |
+| `ui.stepOf` | {title} · adım {i} / {n} | {title} · step {i} / {n} |
+| `ui.showAll` | Tümünde göster | Show all |
+| `ui.clearSearch` | Aramayı temizle | Clear search |
+| `ui.noResultsFiltered` | Seçili filtrede kayıt yok. Filtreyi kaldırınca tüm kayıtlar görünür. | No records match the selected filter. Remove the filter to see all records. |
+| `flow.process` | Süreç | Process |
+| `flow.definitions` | Tanımlar | Setup |
+| `flow.ariaProduction` | Üretim süreci | Production process |
+| `flow.ariaPurchasing` | Satın alma süreci | Purchasing process |
+| `flow.salesOrder` | Satış Siparişi | Sales order |
+| `flow.prodOrder` | Üretim Siparişi | Production order |
+| `flow.workOrder` | İş Emri | Work order |
+| `flow.plan` | Üretim Planı | Production plan |
+| `flow.entry` | Üretim Girişi | Production entry |
+| `flow.ship` | Sevk | Shipment |
+| `flow.request` | Satın Alma İsteği | Purchase request |
+| `flow.receipt` | Satın Alma Girişi | Purchase receipt |
+| `flow.stock` | Stok Durumu | Stock status |
+| `flow.codes` | Kod Tanımları | Code definitions |
+| `flow.trees` | Ürün Ağaçları | Product trees |
+| `flow.wc` | İş Merkezi ve Operasyon | Work center & operation |
+| `flow.routes` | Rotalar | Routes |
+| `flow.capacity` | Kapasite | Capacity |
+| `stage.1` | Sipariş alındı | Order received |
+| `stage.2` | İş emri açıldı | Work orders opened |
+| `stage.3` | Üretimde | In production |
+| `stage.4` | Üretim bitti | Production finished |
+| `stage.5` | Sevk edildi | Shipped |
+| `stage.aria` | Aşama {i} / 5: {label} | Stage {i} / 5: {label} |
+| `state.codeHint` | Sorun sürerse yöneticiye bu kodu iletin: | If the problem continues, give this code to an administrator: |

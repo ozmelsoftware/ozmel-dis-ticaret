@@ -20,30 +20,63 @@ export function skeleton(rows = 8) {
   return n;
 }
 
-/** Bos liste — cikis yolu sunar (or. "Yeni ekle"). */
-export function emptyState({ title = t('common.noRecords'), message = '', actionLabel = '', onAction = null } = {}) {
-  const n = el('div', 'state');
-  n.appendChild(el('div', 'state-title', esc(title)));
-  if (message) n.appendChild(el('div', 'state-msg', esc(message)));
-  if (actionLabel && onAction) {
-    const b = el('button', 'btn btn-primary', esc(actionLabel));
-    b.addEventListener('click', onAction);
-    n.appendChild(b);
+// Yeni tasarım (docs/yeni-tasarim-brief.md, Ortak parçalar 9): ortada yuvarlak simge, başlık,
+// neden boş olduğunu söyleyen cümle ve tek tıkla genişletme düğmeleri.
+const ICON_EMPTY = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+const ICON_ERROR = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>';
+
+function actionRow(actions) {
+  const row = el('div', 'state-acts');
+  for (const a of actions) {
+    if (!a || !a.label || !a.onClick) continue;
+    const b = el('button', 'btn ' + (a.primary ? 'btn-primary' : 'btn-secondary'), esc(a.label));
+    b.type = 'button';
+    b.addEventListener('click', a.onClick);
+    row.appendChild(b);
   }
+  return row;
+}
+
+/**
+ * Bos liste — neden bos oldugunu soyler, cikis yolu sunar.
+ * Eski kullanim (actionLabel + onAction) aynen calisir. Yeni: actions = [{label, onClick, primary}]
+ * (or. "Tüm isteklerde göster", "Aramayı temizle"); messageHtml = kalın vurgulu cümle (çağıran kaçırır).
+ */
+export function emptyState({ title = t('common.noRecords'), message = '', messageHtml = '', actionLabel = '', onAction = null, actions = [] } = {}) {
+  const n = el('div', 'state');
+  n.appendChild(el('span', 'state-ico', ICON_EMPTY));
+  n.appendChild(el('div', 'state-title', esc(title)));
+  if (messageHtml) n.appendChild(el('div', 'state-msg', messageHtml));
+  else if (message) n.appendChild(el('div', 'state-msg', esc(message)));
+  const all = [...actions];
+  if (actionLabel && onAction) all.unshift({ label: actionLabel, onClick: onAction, primary: true });
+  if (all.length) n.appendChild(actionRow(all));
   return n;
 }
 
-/** Hata karti — "Tekrar dene". */
-export function errorState({ message = t('err.GENERIC'), onRetry = null } = {}) {
+/**
+ * Hata karti — "Tekrar dene". err verilirse altta yöneticiye iletilecek kod yazar:
+ * "ERR-504 · 17.12.2026 14:32" (durum kodu + an; ağ hatasında ERR-0).
+ */
+export function errorState({ message = t('err.GENERIC'), onRetry = null, err = null, title = '' } = {}) {
   const n = el('div', 'state error');
-  n.appendChild(el('div', 'state-title', esc(t('state.error'))));
+  n.setAttribute('role', 'alert');
+  n.appendChild(el('span', 'state-ico', ICON_ERROR));
+  n.appendChild(el('div', 'state-title', esc(title || t('state.error'))));
   n.appendChild(el('div', 'state-msg', esc(message)));
-  if (onRetry) {
-    const b = el('button', 'btn btn-secondary', esc(t('action.retry')));
-    b.addEventListener('click', onRetry);
-    n.appendChild(b);
-  }
+  if (onRetry) n.appendChild(actionRow([{ label: t('action.retry'), onClick: onRetry, primary: true }]));
+  if (err) n.appendChild(el('div', 'state-code', esc(t('state.codeHint')) + ' <span class="mono">' + esc(errorCode(err)) + '</span>'));
   return n;
+}
+
+/** Yöneticiye iletilecek kısa hata kodu: ERR-<durum>[-<kod>] · gg.aa.yyyy ss:dd */
+export function errorCode(err) {
+  const d = new Date();
+  const p = (x) => String(x).padStart(2, '0');
+  const when = `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const status = (err && err.status) || 0;
+  const code = err && err.code ? '-' + err.code : '';
+  return `ERR-${status}${code} · ${when}`;
 }
 
 /**

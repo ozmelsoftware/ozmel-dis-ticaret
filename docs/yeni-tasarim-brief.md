@@ -106,6 +106,22 @@ sarı = dikkat, kırmızı = gecikti/sorun, gri = başlamadı / giriş yok. Gri 
     durum/sayı ve iki sütunlu alan listesi bulunur.
 12. **Hesap kutusu:** yeni köşe ve gölgeyle yeniden stillenir.
 
+### Adım 3'te yapılanlar (uygulama notu)
+
+- `core/ui.js`: `pageHead`, `flowStrip`, `howBox`, `counterFilter`, `stageBar` + `stageOf`,
+  `rowMenu`, `summaryBox`, `alertRow`, `splitLayout`, `mobileCards`. Stiller `app.css` sonunda.
+- `core/states.js`: boş durum simge + çok düğme (`actions`); hata durumu yöneticiye iletilecek
+  kod (`ERR-<durum> · tarih saat`). Eski çağrılar aynen çalışır.
+- `core/table.js` (bütün liste ekranlarını etkiler):
+  - Düzenle / Sil / ek satır işlemleri tek "⋯" menüsünde (kural 5).
+  - Yazma yetkisi varsa satıra tıklamak Düzenle'yi açar. Düğme, bağlantı, alan, hesap kutusu
+    ya da metin seçimi açmaz.
+  - Arama ya da filtre yüzünden boş kalan listede "Tümünde göster" ve "Aramayı temizle".
+  - Telefon kartları isteğe bağlı (`card: true`); her ekran kendi adımında açar.
+- Gri alt satır için ortak sınıf: `.cell-sub`.
+- Günlük Kalite'nin "Kontrol sırası" şeridi (sekmeler arası) üç akışa dahil değil; o ekranın
+  adımında eklenecek.
+
 ## Ekranlar (Adım 4 …) — menü sırasıyla, her biri ayrı commit
 
 Her ekranda kurallar ortaktır. Başlık altında tek cümle. Tabloda en çok 6–7 sütun; ikinci bilgi

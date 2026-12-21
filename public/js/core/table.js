@@ -7,6 +7,7 @@
 import { skeleton, emptyState, errorState, esc } from './states.js';
 import { flashRow } from './toast.js';
 import { t, onLangChange } from './i18n.js';
+import { rowMenu, mobileCards } from './ui.js';
 
 // Etiketler string ya da () => string olabilir — modüller t()'yi geçirip dile göre çevirir.
 const lbl = (v) => (typeof v === 'function' ? v() : (v ?? ''));
@@ -27,7 +28,16 @@ export class DataTable {
    *                               // toolbar'da tiklanabilir sayac; yalnizca isaretli satirlar
    *   facetFilter?: { values:string[], get:(row)=>string, label?:(v)=>string }
    *                               // tablo ustunde coklu-secim cipleri; secili degerler suzer
+   *   card?: true | { title?, sub?, aside?, fields? }
+   *                               // telefonda (≤600 px) tablo yerine kart (core/ui.js mobileCards).
+   *                               // true: ilk sütun başlık, diğerleri alan listesi. Sütunda
+   *                               // cardHide:true o alanı kartta gizler.
+   *   rowClickEdit?: boolean      // satıra tıklamak Düzenle'yi açar (varsayılan: onEdit varsa ve
+   *                               // yazma yetkisi varsa açık; expandOnRowClick'te kapalı)
    * }} opts
+   *
+   * Yeni tasarım (docs/yeni-tasarim-brief.md, kural 5): satır işlemleri (rowActions, Düzenle,
+   * Sil) tek "⋯" menüsünde; satırda tekrar etmez.
    */
   constructor(container, opts) {
     this.c = container;
@@ -71,7 +81,7 @@ export class DataTable {
       try { this.all = await this.o.load(); }
       catch (err) {
         this.body.innerHTML = '';
-        this.body.appendChild(errorState({ message: err.message, onRetry: () => this.reload() }));
+        this.body.appendChild(errorState({ message: err.message, err, onRetry: () => this.reload() }));
         return;
       }
     }
@@ -212,14 +222,31 @@ export class DataTable {
     if (this.addBtn) this.addBtn.style.display = this.all.length === 0 ? 'none' : '';
 
     if (rows.length === 0) {
-      this.body.appendChild(this.all.length === 0
-        ? emptyState({
-            title: t('common.noRecords'),
-            message: lbl(this.o.emptyMessage) || t('common.emptyHint'),
-            actionLabel: this.o.canWrite ? lbl(this.o.addLabel) : '',
-            onAction: this.o.canWrite ? this.o.onAdd : null
-          })
-        : emptyState({ title: t('common.noResults'), message: t('common.noResultsFor', { q: this.search }) }));
+      if (this.all.length === 0) {
+        this.body.appendChild(emptyState({
+          title: t('common.noRecords'),
+          message: lbl(this.o.emptyMessage) || t('common.emptyHint'),
+          actionLabel: this.o.canWrite ? lbl(this.o.addLabel) : '',
+          onAction: this.o.canWrite ? this.o.onAdd : null
+        }));
+        return;
+      }
+      // Kayıt var ama arama / filtre yüzünden görünmüyor: nedenini söyle, tek tıkla genişlet.
+      const filtered = this.flagActive || this.facetActive.size > 0;
+      const actions = [];
+      if (filtered) actions.push({ label: t('ui.showAll'), primary: true, onClick: () => {
+        this.flagActive = false; this.facetActive.clear(); this.page = 1; this.paint();
+      }});
+      if (this.search.trim()) actions.push({ label: t('ui.clearSearch'), primary: !filtered, onClick: () => {
+        this.search = ''; this.page = 1;
+        const inp = this.c.querySelector('.toolbar .search input'); if (inp) inp.value = '';
+        this.paint();
+      }});
+      this.body.appendChild(emptyState({
+        title: t('common.noResults'),
+        message: this.search.trim() ? t('common.noResultsFor', { q: this.search }) : t('ui.noResultsFiltered'),
+        actions
+      }));
       return;
     }
 
@@ -256,6 +283,14 @@ export class DataTable {
           this.paint();
         });
       }
+      if (this._rowClickEdit()) {
+        tr.classList.add('row-click');
+        tr.addEventListener('click', (e) => {
+          if (e.target.closest('button, a, input, select, textarea, label, summary, [data-hk], .actions')) return;
+          if (String(window.getSelection?.() || '')) return;   // metin seçiliyorsa açma
+          this.o.onEdit(row);
+        });
+      }
       if (hasExpand) tr.appendChild(this.expanderCell(id, row));
       for (const col of this.o.columns) {
         const td = document.createElement('td');
@@ -271,7 +306,68 @@ export class DataTable {
     table.appendChild(tbody);
     wrap.appendChild(table);
     this.body.appendChild(wrap);
+    if (this.o.card) {
+      this.body.classList.add('has-cards');
+      this.body.appendChild(this.cards(slice));
+    }
     this.body.appendChild(this.pager(rows.length, start, slice.length, pages));
+  }
+
+  /** Satıra tıklamak Düzenle'yi açar mı? */
+  _rowClickEdit() {
+    if (!this.o.onEdit || !this.o.canWrite) return false;
+    if (this.o.rowClickEdit === false) return false;
+    if (this.o.expand && this.o.expandOnRowClick) return false;
+    return true;
+  }
+
+  /** Satır ⋯ menüsünün öğeleri: rowActions (her zaman etkin) + Düzenle + Sil. */
+  menuItems(row) {
+    const ro = !this.o.canWrite;
+    const items = (this.o.rowActions || []).map(a => ({ label: a.label, onClick: () => a.onClick(row) }));
+    if (this.o.onEdit) items.push({ label: t('action.edit'), onClick: () => this.o.onEdit(row),
+      disabled: ro, title: ro ? t('common.readonlyHint') : '' });
+    if (this.o.onDelete) items.push({ label: t('action.delete'), danger: true, onClick: () => this.o.onDelete(row),
+      disabled: ro, title: ro ? t('common.readonlyHint') : '' });
+    return items;
+  }
+
+  /** Telefon kartları (≤600 px'te tablonun yerine). */
+  cards(slice) {
+    const c = this.o.card === true ? {} : this.o.card;
+    const cols = this.o.columns;
+    const cell = (col, row) => (col.render ? col.render(row) : esc(row[col.key] ?? ''));
+    const spec = {
+      rowId: (r) => this.o.rowId(r),
+      activeId: this.activeId,
+      rowClass: this.o.rowClass,
+      title: c.title || ((r) => cell(cols[0], r)),
+      sub: c.sub,
+      aside: c.aside,
+      fields: c.fields || cols.slice(1).filter(col => !col.cardHide)
+        .map(col => ({ label: col.label, html: (r) => cell(col, r), wide: !!col.cardWide })),
+      menu: (this.o.onEdit || this.o.onDelete || (this.o.rowActions || []).length) ? (r) => this.menuItems(r) : null,
+    };
+    if (this._rowClickEdit()) spec.onOpen = (r) => this.o.onEdit(r);
+    else if (this.o.expand) spec.onOpen = (r) => {
+      const id = String(this.o.rowId(r));
+      if (this.expanded.has(id)) this.expanded.delete(id); else this.expanded.add(id);
+      this.paint();
+    };
+    const list = mobileCards(slice, spec);
+    // Genişletilmiş satırın ayrıntısı kartın altına (tablodakinin ayrı bir kopyası).
+    if (this.o.expand) {
+      for (const card of list.children) {
+        if (!this.expanded.has(card.dataset.id)) continue;
+        const row = slice.find(r => String(this.o.rowId(r)) === card.dataset.id);
+        const x = document.createElement('div');
+        x.className = 'mcard-x';
+        const content = this.o.expand(row);
+        if (typeof content === 'string') x.innerHTML = content; else if (content) x.appendChild(content);
+        card.appendChild(x);
+      }
+    }
+    return list;
   }
 
   // Genişletme (chevron) hücresi — Ürün Ağaçları'ndaki .tree-toggle deseni.
@@ -297,26 +393,12 @@ export class DataTable {
     return tr;
   }
 
+  // rowActions: Edit/Delete'ten bağımsız, HER ZAMAN etkin ekstra satır eylemleri (ör. Excel'e
+  // aktar — salt-okuma güvenli). {label, onClick}. Hepsi "⋯" menüsünde (menuItems).
   actionsCell(row) {
     const td = el('td', 'actions');
-    // rowActions: Edit/Delete'ten bağımsız, HER ZAMAN etkin ekstra satır eylemleri (ör. Excel'e
-    // aktar — salt-okuma güvenli). {label, kind?, onClick}. canWrite'tan etkilenmez.
-    for (const a of (this.o.rowActions || [])) {
-      const b = el('button', `btn ${a.kind || 'btn-ghost'} btn-sm`, esc(typeof a.label === 'function' ? a.label() : a.label));
-      b.type = 'button';
-      b.addEventListener('click', (e) => { e.stopPropagation(); a.onClick(row); });
-      td.appendChild(b);
-    }
-    if (this.o.onEdit) td.appendChild(this.actionBtn(t('action.edit'), 'btn-ghost', () => this.o.onEdit(row)));
-    if (this.o.onDelete) td.appendChild(this.actionBtn(t('action.delete'), 'btn-danger', () => this.o.onDelete(row)));
+    td.appendChild(rowMenu(this.menuItems(row)));
     return td;
-  }
-
-  actionBtn(label, kind, on) {
-    const b = el('button', `btn ${kind} btn-sm`, esc(label));
-    if (!this.o.canWrite) { b.disabled = true; b.title = t('common.readonlyHint'); }
-    else b.addEventListener('click', on);
-    return b;
   }
 
   pager(total, start, shown, pages) {
