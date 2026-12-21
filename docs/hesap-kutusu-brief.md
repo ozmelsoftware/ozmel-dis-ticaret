@@ -59,7 +59,15 @@ veriden geldiğini gösterir.
 
 ## Kapsam dışı
 
-BE/PHP değişikliği ve migration yok. Formüllerin kendisi değişmez.
+Migration yok. Formüllerin kendisi değişmez.
+
+**Uygulamada sapma (21 Aralık):** Yönetim Raporu'nun adım simgeleri için
+`src/Service/ManagementReport.php` adım çıktısına `done` ve `target` eklendi (yalnız ek
+alan; hesap değişmedi). Kutunun "Üretilen ÷ Hedef" satırını gerçek sayılarla yazabilmek için
+gerekti.
+
+**Bu turda kutusu olmayan yüzdeler:** Görev Takibi "Tamamlanma oranı" kartı, Operatör
+Performans fire oranı sütunu. İstenirse aynı desenle eklenir.
 
 ## Mobil
 

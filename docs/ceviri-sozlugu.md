@@ -1185,3 +1185,143 @@ Kullanıcı başına yetki: Yazma (`editor`) / Salt okuma (`viewer`).
 | us.removeBody | {name} ({user}) kalıcı olarak kaldırılacak … | {name} ({user}) will be removed permanently … |
 | us.removed | {name} kaldırıldı | {name} removed |
 | us.usernameChangeHelp | Girişte kullanılan ad. Değiştirirseniz kişiye yeni adı bildirin; … | The name used to sign in. If you change it, tell the person the new name; … |
+
+### Hesap kutusu — "Nasıl hesaplandı" (21 Aralık)
+
+İlerleme çubukları ve yüzdelerin üzerine gelince açılan kutu (`core/hesapKutusu.js`,
+katalog `core/hesapKatalog.js`). Yapı: `hk.<tür>.t` başlık, `.f1…` formül satırları,
+`.n1…` notlar; `hk.src.*` veri kaynakları (sade dil). Teknik bölüm (tablo/alan adları)
+çevrilmez. `{kapsam}` bileşen tarafından `hk.scope.*` ile doldurulur. TR `%{pct}`,
+EN `{pct}%`.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| hk.data | Veri | Data |
+| hk.tech | Teknik (yönetici) | Technical (admin) |
+| hk.where | Hesap | Computed in |
+| hk.scope.upTo | {date} dahil önceki tüm günler | all days up to and including {date} |
+| hk.scope.all | bugüne kadarki tüm kayıtlar | all records to date |
+| hk.src.prodWo | Üretim Girişi kayıtları — bu iş emri, {kapsam} (sağlam adet; fire hariç) | Production Entry records — this work order, {kapsam} (good quantity; scrap excluded) |
+| hk.src.woTarget | İş Emirleri — iş emrinin hedef adedi | Work Orders — target quantity of the work order |
+| hk.src.prodDay | Üretim Girişi kayıtları — bu iş emri, yalnız {date} (Sabah, Öğleden Sonra, Mesai) | Production Entry records — this work order, {date} only (Morning, Afternoon, Overtime) |
+| hk.src.planDay | Üretim Planı — bu iş emri için {date} günü girilen hedef | Production Plan — target entered for this work order on {date} |
+| hk.src.prodDayAll | Üretim Girişi kayıtları — {date} günü, bütün iş emirleri | Production Entry records — {date}, all work orders |
+| hk.src.planDayAll | Üretim Planı — {date} günü planlanan bütün iş emirlerinin hedefleri | Production Plan — targets of all work orders planned on {date} |
+| hk.src.orderWos | İş Emirleri — siparişin bütün iş emirleri, her biri kendi hedefiyle | Work Orders — all work orders of the order, each with its own target |
+| hk.src.prodOrderWos | Üretim Girişi kayıtları — siparişin her iş emri için ayrı toplam, {kapsam} (sağlam adet) | Production Entry records — summed per work order of the order, {kapsam} (good quantity) |
+| hk.src.salesOrdersOpen | Satış Siparişleri — sevk edilmemiş, durumu Tamamlandı olmayan ve üretimi bitmemiş olanlar | Sales Orders — not shipped, status not Completed and production not finished |
+| hk.woProgress.t | İş emri ilerlemesi | Work order progress |
+| hk.woProgress.f1 | Üretilen {done} ÷ İş emri hedefi {target} = %{pct} | Produced {done} ÷ Work order target {target} = {pct}% |
+| hk.woProgress.n1 | Kalan = hedef − üretilen = {left} (eksiye düşmez). | Remaining = target − produced = {left} (never below zero). |
+| hk.woProgress.n2 | Hedefin üstündeki üretim %100 gösterilir. | Production above the target is shown as 100%. |
+| hk.dayPct.t | Günlük hedefe göre gerçekleşme | Achievement against the daily target |
+| hk.dayPct.f1 | Gün toplamı {gun} ÷ Günlük hedef {hedef} = %{pct} | Day total {gun} ÷ Daily target {hedef} = {pct}% |
+| hk.dayPct.f2 | Gün toplamı = Sabah {sabah} + Öğleden Sonra {ogle} + Mesai/diğer {diger} | Day total = Morning {sabah} + Afternoon {ogle} + Overtime/other {diger} |
+| hk.dayPct.n1 | Günlük hedef makine planından gelir; iş emrinde kalan miktarla sınırlanmaz. İş emrinde hedeften az iş kaldıysa … | The daily target comes from the machine plan and is not capped at the quantity left on the work order. If less … |
+| hk.dayPct.n2 | Bu yüzde iş emrinin genel ilerlemesi değildir; o, İş Emri İlerlemesi sütunudur. | This is not the overall work order progress; that is the Work Order Progress column. |
+| hk.dayTotalPct.t | Planlı işlerin günlük gerçekleşmesi | Daily achievement of planned work |
+| hk.dayTotalPct.f1 | Planlı iş emirlerine girilen {girilen} ÷ Toplam günlük hedef {hedef} = %{pct} | Entered on planned work orders {girilen} ÷ Total daily target {hedef} = {pct}% |
+| hk.dayTotalPct.f2 | Plan dışı iş emirlerine girilen {plansiz} adet bu orana dahil değil (toplam girilen {toplam}). | The {plansiz} pcs entered on unplanned work orders are not included (total entered {toplam}). |
+| hk.dayTotalPct.n1 | Günlük hedefler makine planından gelir; iş emrinde kalan miktarla sınırlanmaz. | Daily targets come from the machine plan and are not capped at the quantity left on the work order. |
+| hk.orderStepsPct.t | Sipariş ilerlemesi (biten iş emri sayısı) | Order progress (finished work orders) |
+| hk.orderStepsPct.f1 | Biten iş emri {done} ÷ İş emri sayısı {n} = %{pct} | Finished work orders {done} ÷ Number of work orders {n} = {pct}% |
+| hk.orderStepsPct.n1 | Bir iş emri, üretilen ≥ hedef olduğunda biter; %99'u yapılmış iş emri bitmemiş sayılır. | A work order is finished when produced ≥ target; a work order at 99% counts as not finished. |
+| hk.orderStepsPct.n2 | Bölünmüş (A/B) adımlar ayrı iş emri olarak sayılır. | Split (A/B) steps are counted as separate work orders. |
+| hk.orderAvgPct.t | Ortalama sipariş ilerlemesi | Average order progress |
+| hk.orderAvgPct.f1 | Sipariş yüzdelerinin toplamı {toplam} ÷ {n} sipariş = %{pct} | Sum of order percentages {toplam} ÷ {n} orders = {pct}% |
+| hk.orderAvgPct.n1 | Her siparişin yüzdesi = biten iş emri ÷ iş emri sayısı. Her sipariş eşit ağırlıktadır (adetten bağımsız). | Each order's percentage = finished work orders ÷ number of work orders. Every order has equal weight (regardle … |
+| hk.orderAvgPct.n2 | Üretimi bitmiş siparişler bu listede değil, Sevke Hazır'da. | Orders whose production is finished are not in this list; they are under Ready to Ship. |
+| hk.src.prodStepWos | Üretim Girişi kayıtları — bu adımın iş emirleri ({labels}), {kapsam} (sağlam adet) | Production Entry records — work orders of this step ({labels}), {kapsam} (good quantity) |
+| hk.src.stepTarget | İş Emirleri — bu adımdaki iş emirlerinin hedefleri | Work Orders — targets of the work orders in this step |
+| hk.src.prodShift | Üretim Girişi kayıtları — {date}, {shift} vardiyası, o gün planlı iş emirleri | Production Entry records — {date}, {shift} shift, work orders planned that day |
+| hk.src.workingHours | Çalışma Saatleri — vardiyanın net süresinin günlük net süreye oranı | Working Hours — the shift's net time as a share of the daily net time |
+| hk.orderQtyPct.t | Sipariş ilerlemesi (adet bazlı, bütün adımlar) | Order progress (quantity based, all steps) |
+| hk.orderQtyPct.f1 | Σ min(üretilen, hedef) {uretilen} ÷ Σ hedef {hedef} = %{pct} | Σ min(produced, target) {uretilen} ÷ Σ target {hedef} = {pct}% |
+| hk.orderQtyPct.n1 | Siparişin {n} iş emrinin hepsi toplanır; her iş emrinde hedefi aşan üretim hedefle sınırlanır. | All {n} work orders of the order are summed; production above a work order's target is capped at that target. |
+| hk.orderQtyPct.n2 | Diğer ekranlar sipariş ilerlemesini farklı hesaplar: Yönetim Raporu ve Satış Raporları biten iş emri sayısıyla … | Other screens calculate order progress differently: Management Report and Sales Reports by the number of finis … |
+| hk.stepPct.t | Adım ilerlemesi | Step progress |
+| hk.stepPct.f1 | Adımda üretilen {done} ÷ Adım hedefi {target} = %{pct} | Produced in step {done} ÷ Step target {target} = {pct}% |
+| hk.stepPct.n1 | Adım = aynı sıradaki iş emirleri ({n} iş emri). Bölünmüş (A/B) adımda üretilen ve hedefler, hedefle sınırlanma … | Step = work orders with the same sequence ({n} work orders). For a split (A/B) step, produced quantities and t … |
+| hk.stepPct.n2 | Hedefin üstündeki üretim %100 gösterilir. | Production above the target is shown as 100%. |
+| hk.woProgressEntry.t | İş emri ilerlemesi (bu giriş dahil) | Work order progress (including this entry) |
+| hk.woProgressEntry.f1 | Kayıtlı üretim {kayitli} + bu kart {bu} = {toplam} | Recorded production {kayitli} + this card {bu} = {toplam} |
+| hk.woProgressEntry.f2 | {toplam} ÷ İş emri hedefi {target} = %{pct} · Kalan {left} | {toplam} ÷ Work order target {target} = {pct}% · Remaining {left} |
+| hk.woProgressEntry.n1 | Kayıtlı üretim: bu iş emrinin bütün tarih ve vardiyalardaki kayıtları (bu kartın kayıtlı değeri hariç). Rakam … | Recorded production: this work order's records on all dates and shifts (excluding this card's saved value). Up … |
+| hk.woProgressEntry.n2 | Hedefin üstündeki üretim %100 gösterilir. | Production above the target is shown as 100%. |
+| hk.shiftHeaderPct.t | Vardiya gerçekleşmesi (planlı iş emirleri) | Shift achievement (planned work orders) |
+| hk.shiftHeaderPct.f1 | Girilen {done} ÷ Vardiya hedefleri toplamı {target} = %{pct} | Entered {done} ÷ Sum of shift targets {target} = {pct}% |
+| hk.shiftHeaderPct.f2 | Vardiya hedefi = günlük plan hedefi × vardiya payı ({oran}); {n} planlı iş emri. | Shift target = daily plan target × shift share ({oran}); {n} planned work orders. |
+| hk.shiftHeaderPct.n1 | Buradaki günlük plan hedefleri iş emrinde kalan miktarla sınırlanmaz; kartlardaki Vardiya Hedefi sınırlanır. B … | The daily plan targets here are not capped at the quantity left on the work order; the Shift Target on the car … |
+| hk.shiftHeaderPct.n2 | Yalnız o gün planlı iş emirlerinin bu vardiyadaki girişleri sayılır. | Only this shift's entries on work orders planned that day are counted. |
+| hk.src.lastStepProd | Üretim Girişi kayıtları — son adımın iş emirleri, {kapsam} (sağlam adet) | Production Entry records — work orders of the last step, {kapsam} (good quantity) |
+| hk.src.lastStepTarget | İş Emirleri — son adımdaki iş emirlerinin hedefleri | Work Orders — targets of the work orders in the last step |
+| hk.src.orderQty | Üretim Siparişleri — siparişin adedi | Production Orders — order quantity |
+| hk.src.routeLast | Rotalar — ürünün rotasındaki en büyük sıra | Routes — highest sequence in the product's route |
+| hk.orderLastStepPct.t | Sipariş ilerlemesi (son adım) | Order progress (last step) |
+| hk.orderLastStepPct.f1 | Son adımda üretilen {uretilen} ÷ Son adım hedefi {hedef} = %{pct} | Produced in last step {uretilen} ÷ Last step target {hedef} = {pct}% |
+| hk.orderLastStepPct.n1 | Son adım = siparişin iş emirleri içinde sırası en büyük adım ({n} iş emri). Önceki adımlar hesaba girmez. | Last step = the step with the highest sequence among the order's work orders ({n} work orders). Earlier steps … |
+| hk.orderLastStepPct.n2 | Hedefle sınırlanmaz; fazla üretimde %100'ü geçebilir (çubuk %100'de durur). | Not capped at the target; over-production can exceed 100% (the bar stops at 100%). |
+| hk.orderRouteLastStepPct.t | Sipariş ilerlemesi (rotanın son adımı) | Order progress (last route step) |
+| hk.orderRouteLastStepPct.f1 | Son adımda üretilen {uretilen} ÷ Sipariş adedi {hedef} = %{pct} | Produced in last step {uretilen} ÷ Order quantity {hedef} = {pct}% |
+| hk.orderRouteLastStepPct.n1 | Son adım = ürünün rotasındaki en büyük sıra ({seq}); rota yoksa iş emirlerinin en büyük sırası. Rotaya sonrada … | Last step = highest sequence in the product's route ({seq}); without a route, the highest work order sequence. … |
+| hk.orderRouteLastStepPct.n2 | Hedefle sınırlanmaz; fazla üretimde %100'ü geçebilir (çubuk %100'de durur). | Not capped at the target; over-production can exceed 100% (the bar stops at 100%). |
+| hk.src.prodDayPlanned | Üretim Girişi kayıtları — {date}, o gün planlı iş emirleri (bütün vardiyalar) | Production Entry records — {date}, work orders planned that day (all shifts) |
+| hk.src.prodPeriodPlanned | Üretim Girişi kayıtları — dönemde, yalnız planlı oldukları günlerde planlı iş emirleri | Production Entry records — in the period, planned work orders on their planned days only |
+| hk.src.planPeriod | Üretim Planı — dönemdeki iş emri bağlı planların hedefleri | Production Plan — targets of plans linked to a work order in the period |
+| hk.src.prodPeriodAll | Üretim Girişi kayıtları — dönemdeki bütün kayıtlar (planlı ya da değil) | Production Entry records — all records in the period (planned or not) |
+| hk.src.planPeriodAll | Üretim Planı — dönemdeki bütün planların hedefleri | Production Plan — targets of all plans in the period |
+| hk.src.prodPeriodScrap | Üretim Girişi kayıtları — dönemdeki bütün kayıtların sağlam ve fire adetleri | Production Entry records — good and scrap quantities of all records in the period |
+| hk.dayPlanPct.t | Plana göre günlük gerçekleşme | Daily achievement against plan |
+| hk.dayPlanPct.f1 | Girilen {actual} ÷ Plan hedefi {target} = %{pct} | Entered {actual} ÷ Plan target {target} = {pct}% |
+| hk.dayPlanPct.n1 | Plan hedefi makine planından gelir; iş emrinde kalan miktarla sınırlanmaz. | The plan target comes from the machine plan and is not capped at the quantity left on the work order. |
+| hk.dayPlanPct.n2 | Bu iş emrine o gün girilen bütün vardiyalar sayılır. | All shifts entered on this work order that day are counted. |
+| hk.dayPlanTotalPct.t | Günün plan gerçekleşmesi | Day's achievement against plan |
+| hk.dayPlanTotalPct.f1 | Planlı iş emirlerine girilen {actual} ÷ Plan hedefleri toplamı {target} = %{pct} | Entered on planned work orders {actual} ÷ Sum of plan targets {target} = {pct}% |
+| hk.dayPlanTotalPct.n1 | Plan hedefleri iş emrinde kalan miktarla sınırlanmaz. | Plan targets are not capped at the quantity left on the work order. |
+| hk.dayPlanTotalPct.n2 | Plan dışı iş emirlerine girilen üretim sayılmaz. Hedefi boş planlar 0 hedefle toplanır ama üretimleri sayılır. | Production on unplanned work orders is not counted. Plans without a target add 0 to the target but their produ … |
+| hk.periodPlanPct.t | Dönem verimliliği (plana göre) | Period efficiency (against plan) |
+| hk.periodPlanPct.f1 | Planlı iş emirlerine girilen {actual} ÷ Plan hedefleri toplamı {target} = %{pct} | Entered on planned work orders {actual} ÷ Sum of plan targets {target} = {pct}% |
+| hk.periodPlanPct.n1 | Dönem: {from} – {to}; {n} plan satırı (iş emrine bağlı planlar). | Period: {from} – {to}; {n} plan rows (plans linked to a work order). |
+| hk.periodPlanPct.n2 | Plan hedefleri iş emrinde kalan miktarla sınırlanmaz. Hedefi boş planların üretimi paya girer, paydaya girmez. | Plan targets are not capped at the quantity left on the work order. Production of plans without a target is in … |
+| hk.periodAllPct.t | Plana göre gerçekleşme | Achievement against plan |
+| hk.periodAllPct.f1 | Girilen üretim {actual} ÷ Plan hedefleri toplamı {target} = %{pct} | Entered production {actual} ÷ Sum of plan targets {target} = {pct}% |
+| hk.periodAllPct.f2 | Kapsam: {alan} · {from} – {to} | Scope: {alan} · {from} – {to} |
+| hk.periodAllPct.n1 | Pay, kapsamdaki bütün üretim kayıtlarıdır: planı olmayan iş emirlerinin üretimi paya girer, paydaya girmez; yü … | The numerator is all production records in scope: production of unplanned work orders is in the numerator but … |
+| hk.periodAllPct.n2 | Plan hedefleri makine planından gelir; iş emrinde kalan miktarla sınırlanmaz. | Plan targets come from the machine plan and are not capped at the quantity left on the work order. |
+| hk.scrapPct.t | Fire oranı | Scrap rate |
+| hk.scrapPct.f1 | Fire {scrap} ÷ (Üretilen {actual} + Fire {scrap}) = %{pct} | Scrap {scrap} ÷ (Produced {actual} + Scrap {scrap}) = {pct}% |
+| hk.scrapPct.n1 | Yüzde tam sayıya yuvarlanarak gösterilir; ondalıklı değer %{tam}. | Shown rounded to a whole number; the exact value is {tam}%. |
+| hk.allMachines | bütün makineler ve ürünler | all machines and products |
+| hk.src.planWeek | Üretim Planı — bu haftanın (Pazartesi–Pazar) bu iş merkezindeki planları | Production Plan — this week's (Monday–Sunday) plans on this work center |
+| hk.src.capacityDom | Kapasiteler — haftada en çok planlanan ürünün ({code}) bu iş merkezindeki günlük kapasitesi | Capacities — daily capacity on this work center of the product planned most this week ({code}) |
+| hk.src.routesCaps | Rotalar ve Kapasiteler — ürünün her rota adımında aktif iş merkezinin günlük kapasitesi | Routes and Capacities — daily capacity of the active work center at each route step of the product |
+| hk.src.prodFinalWo | Üretim Girişi kayıtları — son adımın iş emri ({label}), bütün kayıtlar (sağlam adet) | Production Entry records — work order of the last step ({label}), all records (good quantity) |
+| hk.src.openWoRemaining | İş Emirleri ve Üretim Girişi — bu makinedeki aktif iş emirlerinin kalan adetleri | Work Orders and Production Entry — remaining quantities of active work orders on this machine |
+| hk.src.taskRatio | Görev Takibi — görev kaydındaki "Tamamlanma (0–1)" alanı | Task Tracking — the "Completion (0–1)" field on the task record |
+| hk.src.prodOperator | Üretim Girişi kayıtları — bu operatörün seçili dönemdeki kayıtları (sağlam adet ve kayıttaki hedef) | Production Entry records — this operator's records in the selected period (good quantity and the target on the … |
+| hk.wcLoad.t | İş merkezi doluluğu (bu hafta) | Work center load (this week) |
+| hk.wcLoad.f1 | Haftalık kapasite = günlük {daily} × 5 iş günü = {cap} | Weekly capacity = daily {daily} × 5 working days = {cap} |
+| hk.wcLoad.f2 | Planlanan {plan} ÷ Haftalık kapasite {cap} = %{pct} | Planned {plan} ÷ Weekly capacity {cap} = {pct}% |
+| hk.wcLoad.n1 | Kapasite, iş merkezinde bu hafta en çok planlanan ürüne göre alınır; başka ürünlerin planları da bu kapasiteye … | Capacity is taken from the product planned most on this work center this week; plans for other products are di … |
+| hk.wcLoad.n2 | Tatil ve hafta sonu düşülmez; her hafta 5 iş günü sayılır. | Holidays and weekends are not deducted; every week counts as 5 working days. |
+| hk.bottleneckRel.t | Darboğaz kapasitesi (görece) | Bottleneck capacity (relative) |
+| hk.bottleneckRel.f1 | Ürünün darboğazı = rota adımlarının en düşük günlük kapasitesi = {cap} ({wc}) | Product bottleneck = lowest daily capacity among route steps = {cap} ({wc}) |
+| hk.bottleneckRel.f2 | Çubuk = {cap} ÷ Listedeki en yüksek {maxCap} = %{pct} | Bar = {cap} ÷ Highest in the list {maxCap} = {pct}% |
+| hk.bottleneckRel.n1 | Çubuk ürünü listedeki öbür ürünlerle kıyaslar; doluluk ya da ilerleme göstermez. | The bar compares the product with the others in the list; it does not show load or progress. |
+| hk.bottleneckRel.n2 | Kapasitesi tanımsız rota adımları hesaba girmez. %15'in altı kırmızı gösterilir. | Route steps without a capacity are left out. Below 15% is shown in red. |
+| hk.riskFinalWoPct.t | Son adım ilerlemesi (risk listesi) | Last step progress (risk list) |
+| hk.riskFinalWoPct.f1 | Üretilen {done} ÷ İş emri hedefi {target} = %{pct} | Produced {done} ÷ Work order target {target} = {pct}% |
+| hk.riskFinalWoPct.n1 | Yalnız siparişin sırası en büyük adımındaki ilk iş emrine bakılır; adım A/B diye bölünmüşse öbür parçalar sayı … | Only the first work order in the order's highest-sequence step is used; if the step is split into A/B, the oth … |
+| hk.riskFinalWoPct.n2 | Hedefin üstündeki üretim %100 gösterilir. | Production above the target is shown as 100%. |
+| hk.machineRemainingShare.t | Makinedeki kalan iş (görece) | Remaining work on the machine (relative) |
+| hk.machineRemainingShare.f1 | Bu makinede kalan = Σ(hedef − üretilen) = {total} · {n} iş emri | Remaining on this machine = Σ(target − produced) = {total} · {n} work orders |
+| hk.machineRemainingShare.f2 | Çubuk = {total} ÷ En yüklü makinedeki kalan {maxTotal} = %{pct} | Bar = {total} ÷ Remaining on the busiest machine {maxTotal} = {pct}% |
+| hk.machineRemainingShare.n1 | Çubuk makineleri birbiriyle kıyaslar; kapasiteye göre doluluk değildir. | The bar compares machines with each other; it is not load against capacity. |
+| hk.machineRemainingShare.n2 | Yalnız "Aktif" durumdaki ve kalanı olan iş emirleri sayılır. %60'ın üstü sarı gösterilir. | Only "Active" work orders with a remaining quantity are counted. Above 60% is shown in yellow. |
+| hk.taskCompletion.t | Görev tamamlanma oranı | Task completion ratio |
+| hk.taskCompletion.f1 | Kayıttaki oran {raw} × 100 = %{pct} | Ratio on the record {raw} × 100 = {pct}% |
+| hk.taskCompletion.n1 | Oran görev düzenlenirken elle girilir; durum "Tamamlandı" olsa da kendiliğinden %100 olmaz. | The ratio is entered by hand when editing the task; it does not become 100% automatically when the status is " … |
+| hk.operatorTargetPct.t | Operatörün hedefe ulaşma oranı | Operator target achievement |
+| hk.operatorTargetPct.f1 | Üretilen {produced} ÷ Kayıtlardaki hedef toplamı {target} = %{pct} | Produced {produced} ÷ Sum of targets on records {target} = {pct}% |
+| hk.operatorTargetPct.n1 | Dönem: {period}; {records} kayıt. | Period: {period}; {records} records. |
+| hk.operatorTargetPct.n2 | Hedefi boş kayıtların üretimi paya girer, paydaya girmez; oran şişebilir. | Production on records without a target is in the numerator but not the denominator, which can inflate the rati … |
