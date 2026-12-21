@@ -12,7 +12,7 @@
 //
 // i18n: makine/ürün/operasyon adları sunucudan geldiği gibi basılır (çevrilmez), etiketler
 // t() ile. focusId (#work-orders?id=<işEmriId>) korunur: gelen id bir iş emriyse siparişi
-// seçilir, o adımın ayrıntısı açılır.
+// seçilir, o adımın ayrıntısı açılır. Siparişten gelen bağlantı #work-orders?order=<siparişId>.
 
 import { resource, request, ValidationError } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
@@ -166,6 +166,14 @@ export async function viewWorkOrders(container, params) {
       const st = summaries.get(w.orderId)?.status;
       if (st === 'done' || st === 'stopped') oFiltre = 'hepsi';
     }
+  } else if (params?.order != null && orderById.has(Number(params.order))) {
+    // #work-orders?order=<siparişId>: siparişten gelen bağlantı (Üretim/Satış Siparişleri). Eskiden
+    // sipariş id'si ?id= ile gelip iş emri id'si sanılıyordu: başka siparişin iş emriyle çakışırsa
+    // yanlış sipariş, çakışmazsa hiçbiri seçiliyordu.
+    const oid = Number(params.order);
+    tab = 'siparis'; secili = oid;
+    const st = summaries.get(oid)?.status;
+    if (st === 'done' || st === 'stopped') oFiltre = 'hepsi';
   }
 
   render();

@@ -311,7 +311,7 @@ export async function viewOrders(container, params) {
 
   function menuItems(o) {
     return [
-      { label: t('uo.viewWo'), onClick: () => { location.hash = `#work-orders?id=${o.id}`; } },
+      { label: t('uo.viewWo'), onClick: () => { location.hash = `#work-orders?order=${o.id}`; } },
       canWrite ? { label: t('uo.openWo'), onClick: () => openWoModal(o) } : null,
       canWrite ? { label: t('action.edit'), onClick: () => openForm(o) } : null,
       canWrite ? { label: t('action.delete'), danger: true, onClick: () => remove(o) } : null,

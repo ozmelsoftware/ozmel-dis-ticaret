@@ -213,7 +213,7 @@ export async function viewSatisSiparisleri(container, params) {
   }
   function woLink(o) {
     return infoOf(o).z.isEmriVar
-      ? `<a class="ss-wol" href="#work-orders?id=${o.id}">${esc(t('ss.woLink'))}</a>`
+      ? `<a class="ss-wol" href="#work-orders?order=${o.id}">${esc(t('ss.woLink'))}</a>`
       : `<a class="ss-wol" href="#orders?id=${o.id}">${esc(t('ss.woOpenLink'))}</a>`;
   }
   function openDetail(o) { location.hash = `#satis-siparisleri?id=${o.id}`; }
@@ -462,7 +462,7 @@ export async function viewSatisSiparisleri(container, params) {
     const steps = [
       { label: t('flow.salesOrder'), desc: esc(t('ss.wSaved')), done: true },
       { label: t('flow.prodOrder'), href: `#orders?id=${items[0].id}`, desc: esc(t('ss.wProdOrders', { n })), done: true },
-      { label: t('flow.workOrder'), href: `#work-orders?id=${items[0].id}`, desc: esc(t('ss.wWo', { d: nWo, n })), done: nWo === n },
+      { label: t('flow.workOrder'), href: `#work-orders?order=${items[0].id}`, desc: esc(t('ss.wWo', { d: nWo, n })), done: nWo === n },
       { label: t('flow.plan'), href: '#machine-plans', desc: esc(t('ss.wPlan', { n: nPlan })),
         done: items.every((o, i) => planned(o) || xs[i].stage >= 3) },   // planda ya da üretimi başlamış
       { label: t('ss.wProdStep'), href: '#production', desc: prodDesc, done: xs.every(x => x.stage >= 4) },
