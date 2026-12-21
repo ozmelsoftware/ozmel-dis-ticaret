@@ -471,6 +471,9 @@ export async function viewOrders(container, params) {
   // ---- Yeni / düzenle formu (modal + canlı rota önizlemesi) ----
   function openForm(row) {
     const editing = !!row;
+    // Kayıttaki durum akış listesinde yoksa (ETL'den 'Aktif') seçenek olarak eklenir: yoksa
+    // ilk seçenek seçili kalır ve kaydet durumu sessizce değiştirirdi.
+    const statusOpts = row?.status && !statuses.includes(row.status) ? [row.status, ...statuses] : statuses;
     const bd = el('div', 'uo-modal-backdrop');
     bd.innerHTML = `<div class="uo-modal uo-modal-md" role="dialog" aria-modal="true" aria-labelledby="uo-f-title">
       <div class="uo-modal-head"><span class="uo-modal-title" id="uo-f-title">${esc(t(editing ? 'uo.editTitle' : 'uo.newTitle'))}</span>${closeBtn()}</div>
@@ -491,7 +494,7 @@ export async function viewOrders(container, params) {
               ${row?.source === 'satis' ? `<option value="satis" selected>${esc(t('src.satis'))}</option>` : ''}
             </select></div>
           <div class="field"><label>${esc(t('field.status'))}</label>
-            <select class="input" id="uo-f-status">${statuses.map(s => `<option value="${esc(s)}"${(row?.status || statuses[0]) === s ? ' selected' : ''}>${esc(tStatus(s))}</option>`).join('')}</select></div>
+            <select class="input" id="uo-f-status">${statusOpts.map(s => `<option value="${esc(s)}"${(row?.status || statuses[0]) === s ? ' selected' : ''}>${esc(tStatus(s))}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>${esc(t('field.note'))}</label><input type="text" class="input" id="uo-f-note" value="${esc(row?.note || '')}"></div>
         <div class="uo-form-err" id="uo-f-err" role="alert" hidden></div>
@@ -533,6 +536,9 @@ export async function viewOrders(container, params) {
         status: bd.querySelector('#uo-f-status').value,
         note: bd.querySelector('#uo-f-note').value || null,
       };
+      // Durum değişmediyse gönderilmez: listede olmayan eski değer (ETL'den 'Aktif') korunur,
+      // sunucu doğrulaması da onu reddetmez.
+      if (editing && payload.status === row.status) delete payload.status;
       const save = bd.querySelector('#uo-f-save'); save.disabled = true;
       try {
         if (editing) await api.update(row.id, { ...payload, orderNo: row.orderNo, updatedAt: row.updatedAt });
