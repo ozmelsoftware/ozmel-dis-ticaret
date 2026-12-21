@@ -3,6 +3,7 @@
 
 import { esc } from './states.js';
 import { t } from './i18n.js';
+import { icon } from './icons.js';
 
 export class TagList {
   /**
@@ -64,8 +65,8 @@ export class TagList {
     this.control.querySelectorAll('.fk-chip').forEach(c => c.remove());
     this.tags.forEach((t, i) => {
       const chip = node('span', 'fk-chip', esc(t));
-      const x = node('button', '', '×');
-      x.type = 'button';
+      const x = node('button', '', icon('close', 12));
+      x.type = 'button'; x.setAttribute('aria-label', t('action.remove'));
       x.addEventListener('click', (e) => { e.stopPropagation(); this.remove(i); });
       chip.appendChild(x);
       this.control.insertBefore(chip, this.input);   // çipler input'tan önce

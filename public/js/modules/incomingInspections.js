@@ -11,6 +11,7 @@ import { FkSelect } from '../core/fkselect.js';
 import { TagList } from '../core/taglist.js';
 import { toast } from '../core/toast.js';
 import { confirmDialog, errorState, esc } from '../core/states.js';
+import { icon } from '../core/icons.js';
 import { loadLookup, mapProduct, withCurrent } from '../core/lookups.js';
 import { measurementDetail } from './_measDetail.js';
 import { exportInspectionExcel } from './_girisKaliteExcel.js';
@@ -158,7 +159,7 @@ class CharacteristicsEditor {
   addBlock(c) {
     const block = el('div', 'char-block');
     const head = el('div', 'char-head', `<b>${esc(t('field.characteristic'))}</b>`);
-    const x = el('button', 'row-x', '×'); x.type = 'button';
+    const x = el('button', 'row-x', ''); x.type = 'button'; x.innerHTML = icon('close', 14); x.setAttribute('aria-label', t('action.remove')); x.title = t('action.remove');
     head.appendChild(x);
     const body = el('div', 'char-body');
     const charNo = inp('number', c.charNo);

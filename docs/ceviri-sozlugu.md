@@ -1505,3 +1505,11 @@ Metni değişen: `gkr.shiftN` → "{n}. vardiya"; `gkr.tabFirstOff` → "First O
 | `gkr.howNonconfT` | Uygunsuz | Nonconforming |
 | `gkr.howNonconf` | tolerans dışındaki ölçüm ya da NOK değer. | a measurement outside tolerance, or a NOK value. |
 | `gkr.howAllShifts` | Özet, seçili günün bütün vardiyalarını kapsar. Vardiya seçimi First Off ve Saatlik sekmelerinde kullanılır. | The summary covers all shifts of the selected day. The shift choice is used on the First Off and Hourly tabs. |
+
+### Simge düğmeleri
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| `action.remove` | Kaldır | Remove |
+
+(Satır/çip silme × düğmelerinin ekran okuyucu etiketi; kapatma × için mevcut `action.close`.)

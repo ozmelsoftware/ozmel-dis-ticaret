@@ -6,6 +6,7 @@
 
 import { esc } from './states.js';
 import { t } from './i18n.js';
+import { icon } from './icons.js';
 
 export class FkSelect {
   /**
@@ -71,8 +72,8 @@ export class FkSelect {
     if (this.multiple) {
       for (const id of this.selected) {
         const chip = node('span', 'fk-chip', esc(this.labelFor(id)));
-        const x = node('button', '', '×');
-        x.type = 'button';
+        const x = node('button', '', icon('close', 12));
+        x.type = 'button'; x.setAttribute('aria-label', t('action.remove'));
         x.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(id); });
         chip.appendChild(x);
         this.control.appendChild(chip);

@@ -10,6 +10,7 @@ import { FkSelect } from '../core/fkselect.js';
 import { TagList } from '../core/taglist.js';
 import { toast } from '../core/toast.js';
 import { confirmDialog, errorState, esc } from '../core/states.js';
+import { icon } from '../core/icons.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { measurementDetail } from './_measDetail.js';
 import { t } from '../core/i18n.js';
@@ -135,7 +136,7 @@ class HourlyMeasurementsEditor {
     const fk = new FkSelect({ source: async () => ({ rows: this.pointRows, total: this.pointRows.length }), rows: this.pointRows, value: m.pointId ?? null, placeholder: t('fr.selectPoint') });
     // Ölçüm değerleri tekilleştirilMEZ — 8.88, 8.88, 8.9 gibi tekrarlar normaldir (sequence korur).
     const values = new TagList({ value: (m.values || []).map(String), placeholder: t('hr.valuePlaceholder'), unique: false });
-    const x = el('button', 'row-x', '×'); x.type = 'button';
+    const x = el('button', 'row-x', ''); x.type = 'button'; x.innerHTML = icon('close', 14); x.setAttribute('aria-label', t('action.remove')); x.title = t('action.remove');
     fk.onChange(() => this.emit()); values.onChange(() => this.emit());
     const entry = { fk, values, line };
     x.addEventListener('click', () => { line.remove(); this.rows = this.rows.filter(r => r !== entry); this.emit(); this.paintEmpty(); });

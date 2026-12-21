@@ -10,6 +10,7 @@ import { ValidationError, ConflictError, ApiError } from './api.js';
 import { choiceDialog, esc } from './states.js';
 import { formatPhone, normalizePhone, attachPhoneFormat } from './phone.js';
 import { t, onLangChange } from './i18n.js';
+import { icon } from './icons.js';
 
 // Etiketler string ya da () => string olabilir — canlı dil değişiminde yeniden çözülür.
 const lbl = (v) => (typeof v === 'function' ? v() : (v ?? ''));
@@ -44,7 +45,8 @@ export function openDrawer(opts) {
   const head = h('div', 'drawer-head');
   const titleEl = h('div', 'drawer-title', esc(lbl(title)));
   head.appendChild(titleEl);
-  const closeX = h('button', 'btn btn-ghost', '×');
+  const closeX = h('button', 'btn btn-ghost btn-ico', icon('close', 18));
+  closeX.type = 'button'; closeX.setAttribute('aria-label', t('action.close'));
   head.appendChild(closeX);
   drawer.appendChild(head);
 

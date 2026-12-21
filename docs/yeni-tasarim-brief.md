@@ -122,6 +122,14 @@ sarı = dikkat, kırmızı = gecikti/sorun, gri = başlamadı / giriş yok. Gri 
 - Günlük Kalite'nin "Kontrol sırası" şeridi (sekmeler arası) üç akışa dahil değil; o ekranın
   adımında eklenecek.
 
+### Simge düğmeleri (21.12, kullanıcı geri bildirimi)
+
+Yalnız simge içeren düğmelerde (‹ › ⋯ × +) yazı karakteri kullanılmaz: karakter yazı tipinin
+taban çizgisine oturur ve düğmede ortalanmaz (Günlük Kalite gün okları aşağıda kalıyordu).
+Bunun yerine `core/icons.js` → `icon('prev'|'next'|'close'|'plus'|'more')` SVG'si kullanılır;
+düğmeye `aria-label` verilir. Kare simge düğmesi: `.btn.btn-ico` (dokunmatikte 44 px).
+Metnin yanındaki oklar ("‹ İş Emri") metin olarak kalabilir. Her ekranda bu kurala bakılır.
+
 ## Ekranlar (Adım 4 …) — menü sırasıyla, her biri ayrı commit
 
 Her ekranda kurallar ortaktır. Başlık altında tek cümle. Tabloda en çok 6–7 sütun; ikinci bilgi

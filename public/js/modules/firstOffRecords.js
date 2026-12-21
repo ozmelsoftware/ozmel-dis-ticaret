@@ -10,6 +10,7 @@ import { openDrawer } from '../core/drawer.js';
 import { FkSelect } from '../core/fkselect.js';
 import { toast } from '../core/toast.js';
 import { confirmDialog, errorState, esc } from '../core/states.js';
+import { icon } from '../core/icons.js';
 import { loadLookup, mapProduct, mapNamed, FIRST_OFF_REASON_OPTIONS } from '../core/lookups.js';
 import { measurementDetail } from './_measDetail.js';
 import { t } from '../core/i18n.js';
@@ -142,7 +143,7 @@ class MeasurementsEditor {
     line.style.gridTemplateColumns = '1fr 90px 110px 24px';
     const fk = new FkSelect({ source: async () => ({ rows: this.pointRows, total: this.pointRows.length }), rows: this.pointRows, value: m.pointId ?? null, placeholder: t('fr.selectPoint') });
     const value = inp('number', m.value); const result = inp('text', m.result);
-    const x = el('button', 'row-x', '×'); x.type = 'button';
+    const x = el('button', 'row-x', ''); x.type = 'button'; x.innerHTML = icon('close', 14); x.setAttribute('aria-label', t('action.remove')); x.title = t('action.remove');
     fk.onChange(() => this.emit()); value.addEventListener('input', () => this.emit()); result.addEventListener('input', () => this.emit());
     const entry = { fk, value, result, line };
     x.addEventListener('click', () => { line.remove(); this.rows = this.rows.filter(r => r !== entry); this.emit(); this.paintEmpty(); });
@@ -218,7 +219,7 @@ class ReasonChecklist {
     this.chips.innerHTML = '';
     for (const label of this.customs) {
       const chip = el('span', 'fk-chip', esc(label));
-      const x = el('button', 'fk-chip-x', '×'); x.type = 'button';
+      const x = el('button', 'fk-chip-x', ''); x.type = 'button'; x.innerHTML = icon('close', 12); x.setAttribute('aria-label', t('action.remove')); x.title = t('action.remove');
       x.addEventListener('click', () => { this.customs = this.customs.filter(c => c !== label); this.renderChips(); this.emit(); });
       chip.appendChild(x);
       this.chips.appendChild(chip);

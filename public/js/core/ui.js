@@ -15,6 +15,7 @@
 
 import { t } from './i18n.js';
 import { esc } from './states.js';
+import { icon } from './icons.js';
 
 function el(tag, cls, html) {
   const n = document.createElement(tag);
@@ -229,7 +230,7 @@ function closeMenu(focusBtn = false) {
  * @param {{ label?:string }} o  düğmenin ekran okuyucu etiketi
  */
 export function rowMenu(items, { label = '' } = {}) {
-  const btn = el('button', 'more', '⋯');
+  const btn = el('button', 'more', icon('more', 18));
   btn.type = 'button';
   btn.setAttribute('aria-label', label || t('ui.more'));
   btn.setAttribute('aria-haspopup', 'menu');

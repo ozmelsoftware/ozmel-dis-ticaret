@@ -97,7 +97,7 @@ const DICT = {
     'menu.tasks': 'Görev Takibi', 'menu.users': 'Kullanıcı Yönetimi',
     // — ortak eylemler —
     'action.new': 'Yeni', 'action.edit': 'Düzenle', 'action.delete': 'Sil', 'action.save': 'Kaydet',
-    'action.update': 'Güncelle', 'action.add': 'Ekle', 'action.cancel': 'Vazgeç', 'action.close': 'Kapat',
+    'action.update': 'Güncelle', 'action.add': 'Ekle', 'action.cancel': 'Vazgeç', 'action.close': 'Kapat', 'action.remove': 'Kaldır',
     'action.search': 'Ara…', 'action.filter': 'Filtrele', 'action.clear': 'Temizle',
     'action.select': 'Seçiniz', 'action.prev': '‹ Önceki', 'action.next': 'Sonraki ›',
     'action.signout': 'Çıkış', 'action.signin': 'Giriş Yap', 'action.retry': 'Tekrar dene',
@@ -1233,7 +1233,7 @@ const DICT = {
     'menu.tasks': 'Task Tracking', 'menu.users': 'Users',
     // — common actions —
     'action.new': 'New', 'action.edit': 'Edit', 'action.delete': 'Delete', 'action.save': 'Save',
-    'action.update': 'Update', 'action.add': 'Add', 'action.cancel': 'Cancel', 'action.close': 'Close',
+    'action.update': 'Update', 'action.add': 'Add', 'action.cancel': 'Cancel', 'action.close': 'Close', 'action.remove': 'Remove',
     'action.search': 'Search…', 'action.filter': 'Filter', 'action.clear': 'Clear',
     'action.select': 'Select', 'action.prev': '‹ Previous', 'action.next': 'Next ›',
     'action.signout': 'Sign out', 'action.signin': 'Sign in', 'action.retry': 'Try again',

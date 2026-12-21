@@ -12,6 +12,7 @@
 import { resource } from '../core/api.js';
 import { errorState, emptyState, esc } from '../core/states.js';
 import { pageHead, flowStrip, counterFilter, summaryBox, howBox, mobileCards } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 import { toast } from '../core/toast.js';
 import { loadLookup, mapProduct, mapNamed, outOfTolerance, fmtMeasure, FIRST_OFF_REASON_OPTIONS } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
@@ -178,9 +179,9 @@ export async function viewGunlukKalite(container) {
     tools.className = 'toolbar gkr-tools';
     tools.innerHTML = `
       <div class="gkr-day">
-        <button type="button" class="btn btn-sm gkr-step" data-day="-1" aria-label="${esc(t('gkr.prevDay'))}">‹</button>
+        <button type="button" class="btn btn-sm gkr-step" data-day="-1" aria-label="${esc(t('gkr.prevDay'))}">${icon('prev')}</button>
         <input type="date" class="input mono" id="gkr-date" value="${esc(date)}" aria-label="${esc(t('field.date'))}">
-        <button type="button" class="btn btn-sm gkr-step" data-day="1" aria-label="${esc(t('gkr.nextDay'))}">›</button>
+        <button type="button" class="btn btn-sm gkr-step" data-day="1" aria-label="${esc(t('gkr.nextDay'))}">${icon('next')}</button>
       </div>
       ${entryTab ? `<div class="seg" role="radiogroup" aria-label="${esc(t('field.shift'))}">
         ${['1', '2', '3'].map(v => `<label class="seg-opt"><input type="radio" name="gkr-shift" value="${v}"${v === shift ? ' checked' : ''}>${esc(t('gkr.shiftN', { n: v }))}</label>`).join('')}
