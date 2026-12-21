@@ -243,7 +243,7 @@ export async function viewMachinePlans(container) {
     const colCls = (d, i) => d === todayISO ? 'mp-today' : (i >= 5 ? 'mp-we' : '');
     table.innerHTML = `<thead><tr>
         <th scope="col" class="mp-mcol">${esc(t('mp.colMachine'))}</th>
-        ${dates.map((d, i) => `<th scope="col" class="${colCls(d, i)}">${days[i]} ${d.slice(8)}.${d.slice(5, 7)}${d === todayISO ? ` · ${esc(t('mp.today'))}` : ''}</th>`).join('')}
+        ${dates.map((d, i) => `<th scope="col" class="${colCls(d, i)}">${days[i]} ${d.slice(8)}.${d.slice(5, 7)}${d === todayISO ? `<span class="mp-th-tag">${esc(t('mp.today'))}</span>` : ''}</th>`).join('')}
       </tr></thead>`;
     const tbody = el('tbody');
     if (rows.length === 0) {

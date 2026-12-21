@@ -687,6 +687,8 @@ textarea.input { min-height: 84px; resize: vertical; }
 .mp-grid td { padding: 6px 8px; vertical-align: top; }
 .mp-grid .mp-today { background: color-mix(in srgb, var(--color-accent-100) 70%, var(--color-surface)); }
 .mp-grid thead th.mp-today { color: var(--color-accent-800); }
+/* "Bugün" etiketi ayrı satırda: başlık tek satır (nowrap) olduğundan yanındaki güne taşıyordu */
+.mp-grid thead .mp-th-tag { display: block; margin-top: 2px; }
 .mp-grid .mp-we { background: var(--color-neutral-100); }
 .mp-grid tfoot th, .mp-grid tfoot td { border-top: 1px solid var(--line-soft); border-bottom: 0; font-weight: 600; padding: 10px 8px; }
 .mp-grid tfoot th { padding-left: 12px; }
@@ -812,6 +814,8 @@ button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-
 .wo-oi-f .r-ok { color: var(--color-success-text); }
 .wo-oempty { padding: 24px 16px; text-align: center; font-size: 13.5px; color: var(--color-muted); }
 /* sağ: sipariş kartı */
+/* Sağ ayrıntı: kart ile "Bu ekran nasıl okunur?" arasında diğer ekranlardaki bölüm boşluğu */
+.wo-det { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .wo-card { overflow: hidden; background: var(--surface-card); border: 1px solid var(--line-soft);
   border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .wo-card-h { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
