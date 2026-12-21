@@ -75,6 +75,7 @@ export async function viewProduction(container) {
   const openX = new Map();      // satır anahtarı -> 'dt' | 'note' (duruş ve not bölümü açık)
   const errors = new Map();     // satır anahtarı -> { code, title, sol }
   const extraNew = new Set();   // plan anahtarı: kaydı olan işe ikinci operatör için boş satır
+  const saving = new Set();     // satır anahtarı: kayıt sürüyor (Enter/düğme ikinci kez göndermesin)
   const mq = typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null;
   let cards = !!mq?.matches;
   const viewId = Symbol('ug');
@@ -557,7 +558,16 @@ export async function viewProduction(container) {
   }
 
   // ------- Kaydetme + doğrulama -------
+  // Satır başına tek kayıt: istek (ve onay pencereleri) sürerken gelen ikinci Enter/tıklama
+  // yok sayılır. Operatörsüz kayıt sunucuda her seferinde yeni satır açtığı için çift gönderim
+  // üretimi iki kez sayardı.
   async function save(row, box) {
+    if (saving.has(row.rk)) return;
+    saving.add(row.rk);
+    try { await saveRow(row, box); } finally { saving.delete(row.rk); }
+  }
+
+  async function saveRow(row, box) {
     const { plan } = row;
     const k = row.rk;
     const f = form(row);
