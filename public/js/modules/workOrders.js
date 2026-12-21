@@ -332,6 +332,12 @@ export async function viewWorkOrders(container, params) {
         { name: 'note', label: () => t('field.note'), type: 'text' },
       ],
       onSubmit: async (v) => {
+        // Üretim Girişi ile aynı kural: saatler birlikte girilir, bitiş başlangıçtan sonradır.
+        // (Ters aralık kaydediliyor, süre hesaplanamadığı için duruş raporlardan düşüyordu.)
+        const dk = (x) => { const [h, m] = String(x).split(':').map(Number); return h * 60 + m; };
+        const s = v.downtimeStart, e = v.downtimeEnd;
+        if (Boolean(s) !== Boolean(e)) throw new ValidationError(t('ug.errDtHalfTitle'), { [s ? 'downtimeEnd' : 'downtimeStart']: t('ug.errDtHalfSol') });
+        if (s && e && dk(e) <= dk(s)) throw new ValidationError(t('ug.errDtOrderTitle'), { downtimeEnd: t('ug.errDtOrderTitle') });
         const body = {
           workOrderId: r.workOrderId, date: r.date, shift: r.shift,
           actualQuantity: r.actualQuantity, scrapQuantity: r.scrapQuantity, operatorId: r.operatorId,

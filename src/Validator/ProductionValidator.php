@@ -45,7 +45,21 @@ final class ProductionValidator extends Validator
         if ($hasStart !== $hasEnd) {
             $this->add($hasStart ? 'downtimeEnd' : 'downtimeStart', 'Durus baslangic ve bitis birlikte girilmeli');
         }
+        // Bitis baslangictan sonra olmali (Uretim Girisi ekrani da boyle denetler). Ters aralik
+        // kaydediliyor, sure hesaplanamadigi icin durus raporlardan dusuyordu.
+        $errs = $this->errors();
+        if ($hasStart && $hasEnd && !isset($errs['downtimeStart']) && !isset($errs['downtimeEnd'])
+            && self::dakika((string) $input['downtimeEnd']) <= self::dakika((string) $input['downtimeStart'])) {
+            $this->add('downtimeEnd', 'Durus bitisi baslangictan sonra olmali');
+        }
 
         return $this;
+    }
+
+    /** "SS:DD" ya da "SS:DD:ss" -> gun icindeki dakika. */
+    private static function dakika(string $saat): int
+    {
+        [$s, $d] = array_map('intval', explode(':', trim($saat)) + [0, 0]);
+        return $s * 60 + $d;
     }
 }
