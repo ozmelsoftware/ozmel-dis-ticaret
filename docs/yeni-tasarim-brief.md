@@ -187,8 +187,13 @@ Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yön
   migration'dan sonra dolar. Not eklemek yalnız düzenleyiciye (izleyici okur). Tasarımdaki
   "sorumluya ve yardımcıya bildirim gider" ve görev başına "Günlük hatırlatmada göster"
   şimdilik yok (bildirim sistemi yok; hatırlatma bugünkü gibi tüm açık görevler).
-  Adımlar: 1) migration (staging'e gider, durulur) · 2) sunucu: kayıt + `GET /tasks/{id}/events`,
-  `POST /tasks/{id}/notes` (durulur) · 3) ekranlar: liste + ayrıntı sayfası.
+  Adımlar: 1) migration (staging'e gider, durulur) · 2) sunucu (durulur) · 3) ekranlar: liste +
+  ayrıntı sayfası. Sunucu (adım 2): görev oluşturma ve güncelleme aynı transaction'da geçmiş
+  satırı yazar (değişen her alan için bir 'değişti'; eskimiş kayıtta hiçbiri yazılmaz);
+  `GET tasks/{id}?op=gecmis` → notlar + değişiklikler, en yenisi üstte, yazanın adıyla; meta'da
+  oluşturan / son güncelleyen. `POST tasks/{id}?op=not` `{body}` → not (yalnız düzenleyici, boş
+  olamaz, en fazla 5000 karakter; görevin `updatedAt`'i değişmez). Liste her göreve `noteCount`
+  ekler. ETL geçmiş yazmaz.
 - **Üretim Girişi toplu kaydet** ("N satırı kaydet"). Bugün her kart ayrı kaydediliyor ve kayıt
   zaten varsa önce onay soruluyor. Toplu kayıtta bu onayın nasıl sorulacağı o adımda
   netleştirilir. Sunucu değişikliği beklenmiyor; her satır bugünkü uçla kaydedilir.

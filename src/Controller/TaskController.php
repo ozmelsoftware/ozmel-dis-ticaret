@@ -4,8 +4,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\Context;
+use App\Core\Db;
 use App\Core\Response;
 use App\Dto\Task;
+use App\Dto\TaskEvent;
+use App\Repository\TaskEventRepository;
 use App\Repository\TaskRepository;
 use App\Validator\TaskValidator;
 use RuntimeException;
@@ -13,14 +16,29 @@ use RuntimeException;
 /**
  * Yetki + dogrulama + yanit. Is mantigi Repository'de, SQL burada YOK.
  * Sorumlular task_people'a FK (paylasimli dizin); atama bagi opsiyonel.
+ *
+ * Gorev gecmisi (task_events, migration 061 — docs/yeni-tasarim-brief.md ekran 23):
+ * olusturma ve guncelleme ayni transaction'da gecmis satiri da yazar (degisen her alan icin
+ * bir 'degisti'); GET tasks/{id}?op=gecmis gecmisi, POST tasks/{id}?op=not not ekler.
  */
 final class TaskController
 {
+    /** Gecmiste izlenen sutunlar → API alan adi. */
+    private const IZLENEN = [
+        'status' => 'status', 'completion_ratio' => 'completionRatio', 'due_date' => 'dueDate',
+        'priority' => 'priority', 'primary_assignee_id' => 'primaryAssigneeId',
+        'secondary_assignee_id' => 'secondaryAssigneeId', 'description' => 'description',
+        'department' => 'department', 'sequence' => 'sequence', 'notes' => 'notes',
+    ];
+    private const NOT_UZUNLUK = 5000;
+
     private TaskRepository $repo;
+    private TaskEventRepository $events;
 
     public function __construct(private Context $ctx)
     {
         $this->repo = new TaskRepository($ctx);
+        $this->events = new TaskEventRepository($ctx);
     }
 
     public function index(array $query): never
@@ -30,8 +48,11 @@ final class TaskController
             (int) ($query['limit'] ?? 50)
         );
 
+        // Liste icin not sayisi ("n not"); gecmis tablosundan, gorev satirina dokunmadan.
+        $notlar = $this->events->noteCounts();
+        $rows = array_map(static fn(array $g) => $g + ['noteCount' => $notlar[$g['id']] ?? 0], Task::fromRows($result['rows']));
         Response::ok(
-            Task::fromRows($result['rows']),
+            $rows,
             ['page' => (int) ($query['page'] ?? 1), 'total' => $result['total']]
         );
     }
@@ -54,7 +75,12 @@ final class TaskController
             Response::invalid($v->errors());
         }
 
-        $id = $this->repo->create(Task::toColumns($input));
+        $cols = Task::toColumns($input);
+        $id = Db::transaction(function () use ($cols): int {
+            $id = $this->repo->create($cols);
+            $this->events->add($id, 'olusturdu', null, null, $cols['due_date'] ?? null);
+            return $id;
+        });
         Response::created(Task::fromRow($this->repo->find($id)));
     }
 
@@ -68,7 +94,21 @@ final class TaskController
         }
 
         try {
-            $this->repo->update($id, Task::toColumns($input), $input['updatedAt'] ?? null);
+            Db::transaction(function () use ($id, $input): void {
+                $once = $this->repo->find($id);
+                $this->repo->update($id, Task::toColumns($input), $input['updatedAt'] ?? null);
+                $sonra = $this->repo->find($id);
+                if ($once === null || $sonra === null) {
+                    return;
+                }
+                foreach (self::IZLENEN as $col => $alan) {
+                    $a = self::metin($col, $once[$col] ?? null);
+                    $b = self::metin($col, $sonra[$col] ?? null);
+                    if ($a !== $b) {
+                        $this->events->add($id, 'degisti', $alan, $a, $b);
+                    }
+                }
+            });
         } catch (RuntimeException $e) {
             if ($e->getMessage() === 'NOT_FOUND') {
                 Response::fail(404, 'Gorev bulunamadi');
@@ -90,6 +130,53 @@ final class TaskController
             Response::fail(404, 'Gorev bulunamadi');
         }
         Response::ok(['id' => $id]);
+    }
+
+    /** GET tasks/{id}?op=gecmis — notlar + degisiklikler (en yenisi ustte), olusturan/guncelleyen. */
+    public function history(int $id): never
+    {
+        if ($this->repo->find($id) === null) {
+            Response::fail(404, 'Gorev bulunamadi');
+        }
+        $k = $this->events->taskPeople($id);
+        Response::ok(TaskEvent::fromRows($this->events->forTask($id)), [
+            'createdAt' => $k['created_at'] ?? null, 'createdBy' => $k['created_name'] ?? null,
+            'updatedAt' => $k['updated_at'] ?? null, 'updatedBy' => $k['updated_name'] ?? null,
+        ]);
+    }
+
+    /** POST tasks/{id}?op=not — not ekler (yalniz duzenleyici). Gorevin updated_at'i degismez. */
+    public function addNote(int $id, array $input): never
+    {
+        $this->requireEditor();
+        if ($this->repo->find($id) === null) {
+            Response::fail(404, 'Gorev bulunamadi');
+        }
+        $body = trim((string) ($input['body'] ?? ''));
+        if ($body === '') {
+            Response::invalid(['body' => 'Not bos olamaz']);
+        }
+        if (mb_strlen($body) > self::NOT_UZUNLUK) {
+            Response::invalid(['body' => 'Not en fazla ' . self::NOT_UZUNLUK . ' karakter olabilir']);
+        }
+        $this->events->add($id, 'not', null, null, null, $body);
+        Response::created(TaskEvent::fromRow($this->events->forTask($id)[0]));
+    }
+
+    /** Karsilastirma ve kayit icin alan degerinin metin hali (bos = null; oran sondaki sifirsiz). */
+    private static function metin(string $col, mixed $v): ?string
+    {
+        if ($v === null) {
+            return null;
+        }
+        $s = trim((string) $v);
+        if ($s === '') {
+            return null;
+        }
+        if ($col === 'completion_ratio' && is_numeric($s)) {
+            return rtrim(rtrim(number_format((float) $s, 4, '.', ''), '0'), '.');
+        }
+        return $s;
     }
 
     private function requireEditor(): void

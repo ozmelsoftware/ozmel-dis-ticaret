@@ -139,6 +139,11 @@ try {
     }
 
     if ($method === 'GET') {
+        // Kaynaga ozgu okuma (or. tasks/12?op=gecmis — gorev gecmisi, migration 061).
+        if ($op === 'gecmis' && $id !== null) {
+            $need($controller, 'history');
+            $controller->history($id);
+        }
         $id === null ? $controller->index($_GET) : $controller->show($id);
     }
 
@@ -165,6 +170,10 @@ try {
                 Response::fail(400, 'Bu kaynak sifre islemini desteklemiyor');
             }
             $controller->resetPassword($id, $input);
+        }
+        if ($op === 'not' && $id !== null) {
+            $need($controller, 'addNote');
+            $controller->addNote($id, $input);
         }
         if ($op === '' && $id === null) {
             $need($controller, 'store');
