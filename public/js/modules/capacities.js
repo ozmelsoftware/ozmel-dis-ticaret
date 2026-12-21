@@ -512,13 +512,16 @@ export async function viewCapacities(container, params) {
   }
 
   // Kapasite (adet/gün). Boş -> kayıt silinir. Yoksa oluşturulur. Bu adımın operasyonuna yazılır.
+  // Yalnız adımın KENDİ kaydı (exactCap): getCapacity'nin düştüğü operasyonsuz kayıt aynı ürün +
+  // iş merkezindeki başka adımlarca da paylaşılır; onu değiştirmek/silmek o adımları da bozardı.
+  // Kendi kaydı yoksa yeni kayıt açılır; boşaltmada ortak kayda dokunulmaz (dakika ile aynı).
   async function setCapacityValue(g, value) {
     const num = value.trim() === '' ? null : parseFloat(value);
     if (value.trim() !== '' && !isFinite(num)) return;
-    const cap = getCapacity(g.productCodeId, g.workCenterId, g.operationId);
+    const cap = exactCap(g.productCodeId, g.workCenterId, g.operationId);
     try {
       if (!cap) {
-        if (num === null) return;
+        if (num === null) { await reload(); return; }   // gösterilen değer ortak kayıttan: geri yaz
         await capApi.create({ productCodeId: g.productCodeId, workCenterId: g.workCenterId, operationId: g.operationId, capacityPerShift: num });
         toast(t('cap.capUpdated'), 'success');
       } else if (num === null) {
