@@ -132,7 +132,7 @@ export async function viewUretimProjeksiyonu(container) {
         <tbody>
         ${veri.siparisler.map(s => {
           const tt = sT.sonuc[s.id], gg = sG.sonuc[s.id]; const acik = S.acik.has(s.id);
-          const satir = `<tr data-proj-row="${s.id}" style="cursor:pointer;">
+          const satir = `<tr data-proj-row="${s.id}" style="cursor:var(--imlec-el);">
             <td class="text-muted" style="font-size:11px;">${acik ? '▼' : '▶'}</td>
             <td class="mono"><b>${esc(s.no)}</b></td><td class="mono">${esc(prodCode(s.urun))}</td><td class="mono">${s.hedef}</td>
             <td class="mono">${s.teslim ? esc(fmtDateTR(s.teslim)) : '—'}</td>

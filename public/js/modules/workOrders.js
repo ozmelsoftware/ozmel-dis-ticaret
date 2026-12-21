@@ -174,7 +174,7 @@ export async function viewWorkOrders(container, params) {
           <div id="wo-tabs" style="margin-left:auto; flex:none; display:flex; border:1px solid var(--color-neutral-400);">
             ${TABS.map(([id, key], i) => {
               const on = id === tab;
-              return `<button type="button" class="wo-tab" data-tab="${id}" style="height:40px; padding:0 20px; font-size:14.5px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:pointer; background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t(key))}</button>`;
+              return `<button type="button" class="wo-tab" data-tab="${id}" style="height:40px; padding:0 20px; font-size:14.5px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:var(--imlec-el); background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t(key))}</button>`;
             }).join('')}
           </div>
         </div>
@@ -215,7 +215,7 @@ export async function viewWorkOrders(container, params) {
           <span id="wo-dtmissing" style="flex:none; padding:2px 8px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-danger); background:var(--color-danger-fill); color:var(--color-danger); display:none;"></span>
           <div style="margin-left:auto; flex:none; display:flex; align-items:center; gap:8px;">
             <input type="date" id="wo-dtdate" value="${esc(durusTarihi)}" style="box-sizing:border-box; height:38px; padding:0 10px; font-family:'IBM Plex Mono',monospace; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-            <button type="button" id="wo-dtall" style="height:38px; padding:0 12px; font-size:13.5px; background:transparent; border:1px solid var(--color-neutral-400); cursor:pointer;">${esc(t('wo.allBtn'))}</button>
+            <button type="button" id="wo-dtall" style="height:38px; padding:0 12px; font-size:13.5px; background:transparent; border:1px solid var(--color-neutral-400); cursor:var(--imlec-el);">${esc(t('wo.allBtn'))}</button>
           </div>
         </div>
         <div style="padding:10px 18px 0; font-size:12.5px; color:var(--color-neutral-600);">${esc(t('wo.dtDesc'))}</div>
@@ -278,7 +278,7 @@ export async function viewWorkOrders(container, params) {
       <td style="${td('left', 'white-space:nowrap;')}">${esc(r.shift ? t('shift.' + r.shift) : '—')}</td>
       <td style="${td('right', mono + 'font-size:13.5px; font-weight:500; white-space:nowrap;')}">${dt > 0 ? esc(fmtDuration(dt)) : '—'}</td>
       <td style="${td('left')}">${nedenCell}</td>
-      <td style="${td('right', 'white-space:nowrap;')}">${canWrite ? `<button type="button" class="wo-dtedit" data-id="${esc(String(r.id))}" style="height:30px; padding:0 12px; font-size:13px; cursor:pointer; background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-text);">${esc(t('wo.edit'))}</button>` : ''}</td>
+      <td style="${td('right', 'white-space:nowrap;')}">${canWrite ? `<button type="button" class="wo-dtedit" data-id="${esc(String(r.id))}" style="height:30px; padding:0 12px; font-size:13px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-text);">${esc(t('wo.edit'))}</button>` : ''}</td>
     </tr>`;
   }
 
@@ -335,7 +335,7 @@ export async function viewWorkOrders(container, params) {
           <input type="text" id="wo-search" value="${esc(arama)}" placeholder="${esc(t('wo.searchOrders'))}" style="width:100%; box-sizing:border-box; height:38px; padding:0 10px; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
           <div style="display:flex; gap:6px; align-items:center; margin-top:8px;">
             <input type="date" id="wo-plandate" value="${esc(planTarihi)}" style="flex:1; min-width:0; box-sizing:border-box; height:36px; padding:0 8px; font-family:'IBM Plex Mono',monospace; font-size:13px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-            <button type="button" id="wo-planall" style="flex:none; height:36px; padding:0 10px; font-size:13px; background:transparent; border:1px solid var(--color-neutral-400); cursor:pointer;">${esc(t('wo.allBtn'))}</button>
+            <button type="button" id="wo-planall" style="flex:none; height:36px; padding:0 10px; font-size:13px; background:transparent; border:1px solid var(--color-neutral-400); cursor:var(--imlec-el);">${esc(t('wo.allBtn'))}</button>
           </div>
           <div id="wo-datenote" style="font-size:12px; color:var(--color-neutral-600); margin-top:6px;"></div>
         </div>
@@ -390,7 +390,7 @@ export async function viewWorkOrders(container, params) {
       const on = o.id === secili;
       const [dc, df] = statusStyle(z.status);
       const barColor = z.riskli ? 'var(--color-danger)' : 'var(--color-success)';
-      return `<button type="button" class="wo-orow" data-id="${o.id}" style="width:100%; display:block; text-align:left; padding:12px 14px; border:0; border-bottom:1px solid var(--color-neutral-200); border-left:3px solid ${on ? 'var(--color-accent)' : 'transparent'}; background:${on ? 'var(--color-accent-100)' : '#fff'}; cursor:pointer;">
+      return `<button type="button" class="wo-orow" data-id="${o.id}" style="width:100%; display:block; text-align:left; padding:12px 14px; border:0; border-bottom:1px solid var(--color-neutral-200); border-left:3px solid ${on ? 'var(--color-accent)' : 'transparent'}; background:${on ? 'var(--color-accent-100)' : '#fff'}; cursor:var(--imlec-el);">
         <div style="display:flex; align-items:baseline; gap:8px;">
           <span style="font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:500; color:var(--color-accent-800);">${esc(p?.code || '—')}</span>
           <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(o.orderNo)}</span>
@@ -432,9 +432,9 @@ export async function viewWorkOrders(container, params) {
     const missing = missingSteps(o);
     const dups = duplicateGroups(o);
     const maintBtns = (canWrite && steps.length) ? [
-      missing.length ? `<button type="button" class="wo-m-missing" style="height:32px; padding:0 10px; font-size:12px; cursor:pointer; background:transparent; border:1px solid var(--color-accent-500); color:var(--color-accent-800);">${esc(t('wo.addMissing', { n: missing.length }))}</button>` : '',
-      dups.length ? `<button type="button" class="wo-m-merge" style="height:32px; padding:0 10px; font-size:12px; cursor:pointer; background:transparent; border:1px solid var(--color-warning); color:var(--color-warning);">${esc(t('wo.mergeDup', { n: dups.length }))}</button>` : '',
-      `<button type="button" class="wo-m-delete" style="height:32px; padding:0 10px; font-size:12px; cursor:pointer; background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-neutral-700);">${esc(t('wo.deleteWos'))}</button>`,
+      missing.length ? `<button type="button" class="wo-m-missing" style="height:32px; padding:0 10px; font-size:12px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-accent-500); color:var(--color-accent-800);">${esc(t('wo.addMissing', { n: missing.length }))}</button>` : '',
+      dups.length ? `<button type="button" class="wo-m-merge" style="height:32px; padding:0 10px; font-size:12px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-warning); color:var(--color-warning);">${esc(t('wo.mergeDup', { n: dups.length }))}</button>` : '',
+      `<button type="button" class="wo-m-delete" style="height:32px; padding:0 10px; font-size:12px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-neutral-700);">${esc(t('wo.deleteWos'))}</button>`,
     ].filter(Boolean).join('') : '';
 
     const headHtml = `
@@ -452,7 +452,7 @@ export async function viewWorkOrders(container, params) {
           <div style="padding:56px 24px; text-align:center;">
             <div style="font-family:var(--font-heading); font-size:24px; font-weight:600;">${esc(t('wo.noWoTitle'))}</div>
             <p style="margin:8px auto 0; max-width:46ch; font-size:14px; line-height:1.6; color:var(--color-neutral-700);">${esc(t('wo.noWoBody'))}</p>
-            <button type="button" id="wo-goorders" style="margin-top:18px; height:42px; padding:0 18px; font-size:14.5px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:pointer;">${esc(t('wo.goOrders'))}</button>
+            <button type="button" id="wo-goorders" style="margin-top:18px; height:42px; padding:0 18px; font-size:14.5px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:var(--imlec-el);">${esc(t('wo.goOrders'))}</button>
           </div>
         </div>`;
       host.querySelector('#wo-goorders')?.addEventListener('click', () => { location.hash = '#orders'; });
@@ -618,7 +618,7 @@ export async function viewWorkOrders(container, params) {
         <div style="flex:1; width:1px; background:${cizgi}; min-height:14px;"></div>
       </div>
       <div style="min-width:0; border-bottom:1px solid var(--color-neutral-200); padding-bottom:12px;">
-        <button type="button" class="wo-step-toggle" style="width:100%; text-align:left; background:transparent; border:0; padding:12px 0 0; cursor:pointer; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+        <button type="button" class="wo-step-toggle" style="width:100%; text-align:left; background:transparent; border:0; padding:12px 0 0; cursor:var(--imlec-el); display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
           <span style="font-family:var(--font-heading); font-size:19px; font-weight:600;">${esc(opName)}</span>
           <span style="font-size:13px; color:var(--color-neutral-600);">${esc(machines)}</span>
           ${gecikme ? `<span style="flex:none; padding:2px 8px; font-size:12px; border:1px solid var(--color-danger); background:var(--color-danger-fill); color:var(--color-danger); white-space:nowrap;">⚠ ${esc(t('wo.delayDays', { n: gecikmeGun }))}</span>` : ''}
@@ -697,7 +697,7 @@ export async function viewWorkOrders(container, params) {
       <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
         <span style="font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.12em; color:var(--color-neutral-600);">${esc(t('wo.recordsTitle'))}</span>
         <span style="flex:none; padding:2px 8px; font-size:12.5px; border:1px solid ${etaC}; background:${etaF}; color:${etaC};">${esc(etaText)}</span>
-        ${canWrite ? `<button type="button" class="wo-add-prod" style="margin-left:auto; flex:none; height:32px; padding:0 12px; font-size:13px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:pointer;">${esc(t('wo.addProduction'))}</button>` : ''}
+        ${canWrite ? `<button type="button" class="wo-add-prod" style="margin-left:auto; flex:none; height:32px; padding:0 12px; font-size:13px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:var(--imlec-el);">${esc(t('wo.addProduction'))}</button>` : ''}
       </div>` +
       (recs.length === 0
         ? `<div style="padding:18px; text-align:center; font-size:13px; color:var(--color-neutral-600); background:#fff; border:1px solid var(--color-neutral-300);">${esc(t('wo.noRecords'))}</div>`
@@ -729,7 +729,7 @@ export async function viewWorkOrders(container, params) {
         <td style="${td('text-align:right;' + mono + 'font-size:12.5px;')}">${r.scrapQuantity ? esc(fmtTr(r.scrapQuantity)) : '—'}</td>
         <td style="${td(mono + 'font-size:12.5px; white-space:nowrap; color:' + (dt > 0 ? 'var(--color-warning)' : 'var(--color-neutral-500)') + ';')}">${dt > 0 ? esc(fmtDuration(dt)) : '—'}</td>
         <td title="${esc(note)}" style="${td('font-size:12.5px; color:var(--color-neutral-700); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}">${esc(note || '—')}</td>
-        ${canWrite ? `<td style="${td('text-align:right;')}"><button type="button" data-del-prod="${r.id}" style="height:28px; padding:0 10px; font-size:12.5px; cursor:pointer; background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-danger);">${esc(t('action.delete'))}</button></td>` : ''}
+        ${canWrite ? `<td style="${td('text-align:right;')}"><button type="button" data-del-prod="${r.id}" style="height:28px; padding:0 10px; font-size:12.5px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-danger);">${esc(t('action.delete'))}</button></td>` : ''}
       </tr>`;
     }
   }
@@ -859,13 +859,13 @@ export async function viewWorkOrders(container, params) {
         <div id="wo-lfilter" style="display:flex; border:1px solid var(--color-neutral-400); flex:none;">
           ${LIST_FILTERS.map(([id, key], i) => {
             const on = id === listeFiltre;
-            return `<button type="button" class="wo-lfbtn" data-f="${id}" style="height:38px; padding:0 14px; font-size:14px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:pointer; background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t(key))}</button>`;
+            return `<button type="button" class="wo-lfbtn" data-f="${id}" style="height:38px; padding:0 14px; font-size:14px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:var(--imlec-el); background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t(key))}</button>`;
           }).join('')}
         </div>
         <div style="flex:none; display:flex; align-items:center; gap:8px;">
           <span style="font-size:13px; color:var(--color-neutral-700); white-space:nowrap;">${esc(t('wo.planDateLabel'))}</span>
           <input type="date" id="wo-ldate" value="${esc(listeTarihi)}" style="box-sizing:border-box; height:38px; padding:0 10px; font-family:'IBM Plex Mono',monospace; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-          <button type="button" id="wo-lall" style="height:38px; padding:0 12px; font-size:13.5px; background:transparent; border:1px solid var(--color-neutral-400); cursor:pointer; white-space:nowrap;">${esc(t('wo.allBtn'))}</button>
+          <button type="button" id="wo-lall" style="height:38px; padding:0 12px; font-size:13.5px; background:transparent; border:1px solid var(--color-neutral-400); cursor:var(--imlec-el); white-space:nowrap;">${esc(t('wo.allBtn'))}</button>
         </div>
         <span id="wo-lcount" style="flex:none; margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600); white-space:nowrap;"></span>
       </div>
@@ -973,7 +973,7 @@ export async function viewWorkOrders(container, params) {
       <td style="${td('center')}"><span style="display:inline-block; padding:2px 7px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid ${pc}; background:${pf}; color:${pc};"${hk('woProgress', { done, target: hedef, pct, left: kalan, label: woLabelFull(w) })}>%${pct}</span></td>
       <td style="${td('left')}"><span style="display:inline-block; padding:2px 8px; font-size:12.5px; border:1px solid ${durum.c}; background:${durum.f}; color:${durum.c}; white-space:nowrap;">${esc(durum.label)}</span></td>
       <td style="${td('left', mono + 'font-size:13px; white-space:nowrap; color:' + (etaLate ? 'var(--color-danger)' : 'var(--color-text)') + ';')}">${esc(etaTxt)}</td>
-      <td style="${td('right', 'white-space:nowrap;')}">${plansiz ? `<button type="button" class="wo-planadd" style="height:30px; padding:0 12px; font-size:13px; cursor:pointer; background:transparent; border:1px solid var(--color-accent-700); color:var(--color-accent-800);">${esc(t('wo.planAdd'))}</button>` : ''}</td>
+      <td style="${td('right', 'white-space:nowrap;')}">${plansiz ? `<button type="button" class="wo-planadd" style="height:30px; padding:0 12px; font-size:13px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-accent-700); color:var(--color-accent-800);">${esc(t('wo.planAdd'))}</button>` : ''}</td>
     </tr>`;
   }
 

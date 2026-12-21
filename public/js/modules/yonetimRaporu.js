@@ -174,7 +174,7 @@ export async function viewYonetimRaporu(container, params = {}) {
       const isaret = (durus ? `<span title="${esc(t('yr.hasDowntime'))}" style="margin-left:6px; color:var(--color-danger);">⏸</span>` : '')
         + (not ? `<span title="${esc(t('yr.hasNote'))}" style="margin-left:4px;">💬</span>` : '');
       const acilir = r.entries.length > 0;
-      return `<tr${acilir ? ` data-yr-tog="${i}" style="cursor:pointer;"` : ''}${r.closedToday ? ' class="yr-closed"' : ''}>
+      return `<tr${acilir ? ` data-yr-tog="${i}" style="cursor:var(--imlec-el);"` : ''}${r.closedToday ? ' class="yr-closed"' : ''}>
       <td style="width:22px; color:var(--color-neutral-600);">${acilir ? '<span class="yr-caret">▸</span>' : ''}</td>
       <td>${esc(r.center || '—')}</td>
       <td><div style="white-space:nowrap;"><span class="mono">İE-${esc(r.woNo)}</span>${r.closedToday ? rozet(t('yr.closedToday'), 'success') : ''}${!r.planned ? rozet(t('yr.unplanned'), 'neutral') : ''}${isaret}</div>

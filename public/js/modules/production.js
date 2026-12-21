@@ -148,7 +148,7 @@ export async function viewProduction(container) {
         <div id="ug-shifts" style="flex:none; display:flex; border:1px solid var(--color-neutral-400); margin-left:8px;">
           ${SHIFTS.map((s, i) => {
             const on = s === shift;
-            return `<button type="button" class="ug-shift" data-shift="${esc(s)}" style="height:38px; padding:0 18px; font-size:14.5px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:pointer; background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t('shift.' + s))}</button>`;
+            return `<button type="button" class="ug-shift" data-shift="${esc(s)}" style="height:38px; padding:0 18px; font-size:14.5px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:var(--imlec-el); background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t('shift.' + s))}</button>`;
           }).join('')}
         </div>
         <span style="flex:none; font-size:12.5px; color:var(--color-neutral-600);">${esc(shiftManual ? t('ug.shiftManual') : t('ug.shiftAuto'))}</span>
@@ -251,7 +251,7 @@ export async function viewProduction(container) {
     const cokKayit = vardiyaKayitlari.length > 1 || (vardiyaKayitlari.length > 0 && !rec);
     const cipler = canWrite && cokKayit ? `<div class="ug-recs" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; font-size:12.5px;">
         <span style="color:var(--color-neutral-600);">${esc(t('ug.shiftEntries'))}</span>
-        ${vardiyaKayitlari.map(e => { const on = rec && rec.id === e.id; return `<button type="button" class="ug-rec" data-rec="${e.id}" style="height:28px; padding:0 9px; font-size:12.5px; cursor:pointer; border:1px solid ${on ? 'var(--color-accent-700)' : 'var(--color-neutral-400)'}; background:${on ? 'var(--color-accent-900)' : '#fff'}; color:${on ? '#fff' : 'var(--color-text)'};">${esc((e.operatorId != null ? (operators.byId.get(e.operatorId)?.name || operators.label(e.operatorId)) : t('ug.noOperator')) + ' · ' + fmtTr(e.actualQuantity))}</button>`; }).join('')}
+        ${vardiyaKayitlari.map(e => { const on = rec && rec.id === e.id; return `<button type="button" class="ug-rec" data-rec="${e.id}" style="height:28px; padding:0 9px; font-size:12.5px; cursor:var(--imlec-el); border:1px solid ${on ? 'var(--color-accent-700)' : 'var(--color-neutral-400)'}; background:${on ? 'var(--color-accent-900)' : '#fff'}; color:${on ? '#fff' : 'var(--color-text)'};">${esc((e.operatorId != null ? (operators.byId.get(e.operatorId)?.name || operators.label(e.operatorId)) : t('ug.noOperator')) + ' · ' + fmtTr(e.actualQuantity))}</button>`; }).join('')}
         ${!rec ? `<span style="padding:2px 8px; border:1px dashed var(--color-accent-700); color:var(--color-accent-800);">${esc(t('ug.newEntryOn'))}</span>` : ''}
       </div>` : '';
 
@@ -304,7 +304,7 @@ export async function viewProduction(container) {
       </div>
 
       <div style="margin-top:14px;">
-        <button type="button" class="ug-dt-toggle" ${dis} style="height:38px; padding:0 14px; font-size:14px; background:transparent; border:1px dashed ${dtOpen ? 'var(--color-warning)' : 'var(--color-neutral-400)'}; color:${dtOpen ? 'var(--color-warning)' : 'var(--color-neutral-700)'}; cursor:pointer;">${esc(dtOpen ? t('ug.downtimeRemove') : t('ug.downtimeAdd'))}</button>
+        <button type="button" class="ug-dt-toggle" ${dis} style="height:38px; padding:0 14px; font-size:14px; background:transparent; border:1px dashed ${dtOpen ? 'var(--color-warning)' : 'var(--color-neutral-400)'}; color:${dtOpen ? 'var(--color-warning)' : 'var(--color-neutral-700)'}; cursor:var(--imlec-el);">${esc(dtOpen ? t('ug.downtimeRemove') : t('ug.downtimeAdd'))}</button>
         <div class="ug-dt-body" style="display:${dtOpen ? 'flex' : 'none'}; margin-top:10px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100); padding:12px; flex-direction:column; gap:10px;">
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
             <div style="flex:1 1 120px; min-width:110px;">
@@ -340,7 +340,7 @@ export async function viewProduction(container) {
       </div>
 
       <div style="flex:1 1 auto;"></div>
-      ${canWrite ? `<button type="button" class="ug-save" style="width:100%; height:48px; margin-top:14px; font-family:var(--font-heading); font-size:17px; font-weight:600; cursor:pointer; background:${rec ? 'transparent' : 'var(--color-accent)'}; border:1px solid var(--color-accent-700); color:${rec ? 'var(--color-accent-800)' : '#fff'};">${esc(rec ? t('ug.update') : t('ug.save'))}</button>
+      ${canWrite ? `<button type="button" class="ug-save" style="width:100%; height:48px; margin-top:14px; font-family:var(--font-heading); font-size:17px; font-weight:600; cursor:var(--imlec-el); background:${rec ? 'transparent' : 'var(--color-accent)'}; border:1px solid var(--color-accent-700); color:${rec ? 'var(--color-accent-800)' : '#fff'};">${esc(rec ? t('ug.update') : t('ug.save'))}</button>
       <div style="display:flex; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap;">
         ${rec ? `<button type="button" class="btn btn-ghost btn-sm ug-new">${esc(t('ug.newEntry'))}</button>` : (vardiyaKayitlari.length ? `<button type="button" class="btn btn-ghost btn-sm ug-cancel-new">${esc(t('ug.cancelNew'))}</button>` : '<span></span>')}
         ${rec ? `<button type="button" class="btn btn-ghost btn-sm ug-del" style="color:var(--color-danger);">${esc(t('ug.deleteRecord'))}</button>` : ''}

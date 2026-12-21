@@ -128,7 +128,7 @@ export async function viewSalesReports(container) {
         const renk = gy >= 100 ? '#3fb950' : gy > 0 ? '#58a6ff' : '#30363d';
         const p = products.byId.get(o.productCodeId) || {};
         return `<div>
-          <div class="sr-pano-bar" data-oid="${o.id}" style="position:relative; height:52px; background:#21262d; border-radius:8px; overflow:hidden; cursor:pointer; border:1px solid #30363d;">
+          <div class="sr-pano-bar" data-oid="${o.id}" style="position:relative; height:52px; background:#21262d; border-radius:8px; overflow:hidden; cursor:var(--imlec-el); border:1px solid #30363d;">
             <div style="position:absolute; inset:0; width:${gy}%; background:${renk}; transition:width .2s;"></div>
             <div style="position:relative; z-index:1; height:100%; display:flex; align-items:center; justify-content:space-between; padding:0 18px;">
               <div style="display:flex; align-items:center; gap:12px; min-width:0; overflow:hidden;">

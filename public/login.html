@@ -21,7 +21,22 @@
       --danger: #a33a32; --danger-fill: #f5e2e0;
       --font-heading: "Barlow Condensed", system-ui, sans-serif;
       --font-body: "Barlow", system-ui, sans-serif;
+      /* İmleç: bizim mavi (--accent #5980a6; app.css ile aynı) ok ve el, beyaz kenarlı (21 Aralık). SVG
+         sabit 24×24 (Safari sabit boyut ister). Sayılar imlecin tıklama noktası. */
+      --imlec-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 2.5v16.3l4.1-3.9 2.8 6.2 3-1.4-2.8-6.1h5.8z' fill='%235980a6' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 2, auto;
+      --imlec-el: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='%23fff' stroke='%23fff' stroke-width='2.6' stroke-linejoin='round'%3E%3Crect x='8.2' y='1.8' width='3.4' height='12' rx='1.7'/%3E%3Crect x='11.6' y='7.4' width='3.2' height='7' rx='1.6'/%3E%3Crect x='14.8' y='8.4' width='3' height='6.4' rx='1.5'/%3E%3Crect x='17.8' y='9.8' width='2.7' height='5.4' rx='1.35'/%3E%3Crect x='3.6' y='10.6' width='3' height='6.6' rx='1.5' transform='rotate(-38 5.1 13.9)'/%3E%3Cpath d='M6.6 12.2h13.9v4.6c0 2.6-2.1 4.7-4.7 4.7h-4.4c-1.6 0-3.1-.8-4-2.1l-2.9-4.2z'/%3E%3C/g%3E%3Cg fill='%235980a6'%3E%3Crect x='8.2' y='1.8' width='3.4' height='12' rx='1.7'/%3E%3Crect x='11.6' y='7.4' width='3.2' height='7' rx='1.6'/%3E%3Crect x='14.8' y='8.4' width='3' height='6.4' rx='1.5'/%3E%3Crect x='17.8' y='9.8' width='2.7' height='5.4' rx='1.35'/%3E%3Crect x='3.6' y='10.6' width='3' height='6.6' rx='1.5' transform='rotate(-38 5.1 13.9)'/%3E%3Cpath d='M6.6 12.2h13.9v4.6c0 2.6-2.1 4.7-4.7 4.7h-4.4c-1.6 0-3.1-.8-4-2.1l-2.9-4.2z'/%3E%3C/g%3E%3Cg stroke='%232c455d' stroke-width='.7' stroke-linecap='round'%3E%3Cpath d='M11.6 9.6v4.2M14.8 10.4v3.6M17.8 11.6v2.6'/%3E%3C/g%3E%3C/svg%3E") 10 2, pointer;
     }
+    /* İmleç — ok her yerde, el tıklanabilir öğelerde (21 Aralık). :where() özgüllüğü 0 yapar:
+       sınıf kuralları (ör. cursor: not-allowed, cursor: help) her zaman üstün gelir. Yazı
+       alanları I-imleci olarak kalır. Telefon/tablette imleç yok, etkisi yok. */
+    html { cursor: var(--imlec-ok); }
+    :where(a[href], button:not(:disabled), summary, [role="button"], input[type="checkbox"],
+      input[type="radio"], input[type="submit"], input[type="button"], input[type="reset"],
+      input[type="file"]) { cursor: var(--imlec-el); }
+    :where(input:not([type]), input[type="text"], input[type="search"], input[type="number"],
+      input[type="email"], input[type="password"], input[type="tel"], input[type="url"],
+      input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"],
+      textarea, [contenteditable=""], [contenteditable="true"]) { cursor: text; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: var(--font-body); color: var(--text); background: #fff; }
 
@@ -58,21 +73,21 @@
     .pw-wrap .input { padding-right: 42px; }
     .pw-toggle { position: absolute; top: 0; right: 0; height: 42px; width: 40px;
       display: grid; place-items: center; padding: 0; background: none; border: 0;
-      cursor: pointer; color: var(--neutral-600); }
+      cursor: var(--imlec-el); color: var(--neutral-600); }
     .pw-toggle:hover { color: var(--neutral-700); }
     .pw-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
     .btn { width: 100%; height: 46px; margin-top: 6px; font-family: var(--font-body); font-size: 15px; font-weight: 500;
-      background: var(--accent); color: #fff; border: 1px solid var(--accent-700); border-radius: 0; cursor: pointer; }
+      background: var(--accent); color: #fff; border: 1px solid var(--accent-700); border-radius: 0; cursor: var(--imlec-el); }
     .btn:hover:not(:disabled) { background: var(--accent-600); }
-    .btn:disabled { opacity: .6; cursor: default; }
+    .btn:disabled { opacity: .6; cursor: var(--imlec-ok); }
 
     .foot { margin-top: 22px; font-size: 12.5px; color: var(--neutral-600); line-height: 1.5; }
 
     /* TR/EN dil düğmesi — form panosunun sağ üstünde */
     .langswitch { position: absolute; top: 16px; right: 20px; display: flex; gap: 2px; }
     .langswitch button { border: 1px solid var(--divider); background: #fff; color: var(--neutral-600);
-      font-family: var(--font-body); font-size: 12px; font-weight: 500; line-height: 1; padding: 6px 10px; cursor: pointer; }
+      font-family: var(--font-body); font-size: 12px; font-weight: 500; line-height: 1; padding: 6px 10px; cursor: var(--imlec-el); }
     .langswitch button:hover { color: var(--neutral-700); }
     .langswitch button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 

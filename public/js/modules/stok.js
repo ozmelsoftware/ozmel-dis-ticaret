@@ -134,7 +134,7 @@ export async function viewStok(container) {
           ${duzHTML}
         </td></tr>` : '';
       return `
-        <tr${expandable ? ` class="stok-expandable" data-row="${esc(code)}" style="cursor:pointer;"` : ''}>
+        <tr${expandable ? ` class="stok-expandable" data-row="${esc(code)}" style="cursor:var(--imlec-el);"` : ''}>
           <td class="mono"><b>${esc(code)}</b></td>
           <td>${esc(descOf(code))}</td>
           <td class="mono" style="text-align:right;"><span style="white-space:nowrap;">${esc(fmtTr(mevcut))} ${esc(birim)}</span>${karsilik(mevcut)}${duz.length ? `<div class="stok-sub">${esc(t('stok.adjustHint', { n: isaret(duzMiktar), unit: birim }))}</div>` : ''}</td>

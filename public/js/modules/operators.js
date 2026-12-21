@@ -38,7 +38,7 @@ function segControl(items, active) {
   return `<div style="display:inline-flex; border:1px solid var(--color-neutral-400);">
     ${items.map(([val, label], i) => {
       const on = val === active;
-      return `<button type="button" data-seg="${esc(val)}" style="height:38px; padding:0 20px; font-size:14px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:pointer; background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(label)}</button>`;
+      return `<button type="button" data-seg="${esc(val)}" style="height:38px; padding:0 20px; font-size:14px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:var(--imlec-el); background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(label)}</button>`;
     }).join('')}
   </div>`;
 }

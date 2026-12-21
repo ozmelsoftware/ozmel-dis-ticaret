@@ -234,7 +234,7 @@ export async function viewKapasiteAnalizi(container) {
     ];
     const th = cols.map(([id, label, hiza]) => {
       const ok = S.sirala === id ? (S.yon === 1 ? ' ↑' : ' ↓') : '';
-      return `<th data-sort="${id}" style="text-align:${hiza};cursor:pointer;${S.sirala === id ? 'color:var(--accent);' : ''}">${esc(label)}${ok}</th>`;
+      return `<th data-sort="${id}" style="text-align:${hiza};cursor:var(--imlec-el);${S.sirala === id ? 'color:var(--accent);' : ''}">${esc(label)}${ok}</th>`;
     }).join('') + '<th></th>';
 
     const body = satirlar.length === 0
