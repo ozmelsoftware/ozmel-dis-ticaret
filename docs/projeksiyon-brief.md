@@ -1,5 +1,10 @@
 # Claude Code brief — Üretim Projeksiyonu
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`UretimProjeksiyonu.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 10. Sonuç cümlesi, durum sayaçları (süzgeç), tek "Tahmini
+> bitiş" + "Neden?" sütunu, Adımlar ▾; Makine doluluğu ve Tatil günleri katlanır. Simülasyon,
+> sınıflandırma, dağılım kararları ve tatil CRUD'u DEĞİŞMEDİ.
+
 Doğrudan `krc-port`. Kaynaklar:
 - **Hesap, kurallar, metinler:** referans `docs/referans/2026-10-22.html` (Melih'in 22 Ekim
   index.html'i; gitignore'da). Satır numaraları bu dosyaya göre.

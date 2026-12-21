@@ -249,6 +249,13 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   (gün × iş emri), planlanan seçili dönemin bütün günleri (gelecek günler dahil); açıklama buna göre
   yazıldı. "Giriş yok" (bugün ya da geçmiş gün, o gün ve iş emri için kayıt yok) ve "Bekliyor"
   (gelecek gün) sayım / tarih karşılaştırması, yeni hesap değil.
+- **Üretim Projeksiyonu:** simülasyon ve durum (Yetişir / Riskli / Geç kalır / Hesaplanamaz)
+  değişmedi. Tasarımın "Riskli = son 2 güne kalıyor" tanımı yerine bugünkü tanım kaldı (tanımlıyla
+  yetişir, gerçek hızla geç kalır); sayaç açıklaması buna göre. "Hesaplanamaz" yalnız kapasite eksik
+  (rotası olmayan sipariş projeksiyona hiç girmez). "Neden?" en uzun süren adımı artık SEÇİLİ
+  hesaptan okur (önceden hep tanımlı kapasite); adım süresi hesabı aynı. Sıralama: geç kalan (en
+  geç üstte), riskli, hesaplanamaz, yetişir (önceden teslim tarihine göre). Sonuç cümlesindeki
+  "gecikmenin biriktiği adım": en az iki geç siparişin en uzun adımı olan operasyon (en çok iki).
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -322,6 +329,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   yanında, "İE-SP-4 · 21.12"). Duruş hücresinde neden alt satırı yok (hesap neden tutmuyor).
   Gerçekleşme rozetinde hedefteyken yalnız yüzde ("%96"), değilse "· geride / · çok geride". Gelecek
   günler en altta "Bekliyor". Satırlara klavyeyle de (Enter) girilir. Telefonda kartlar (≤600 px).
+- **Üretim Projeksiyonu:** tasarımda olmayan üç parça kaldı ve katlanır oldu: Makine doluluğu (8
+  hafta; renk tonu 4 basamaklı sınıf, önceden sürekli satır içi renk), Tatil günleri (ekle / kaldır)
+  ve hesap yöntemi ("Bu ekran nasıl okunur?" içinde 4. paragraf). Ayrı "Uyarılar" paneli kalktı:
+  geç kalma günü, diğer hesabın sonucu ve en uzun adım tablodaki Tahmini bitiş / Neden? hücrelerinde.
+  İki bitiş sütunu (tanımlı / gerçekleşen) tek "Tahmini bitiş" oldu; diğer hesap farklıysa altında
+  ("gerçek hızla 2 gün geç"). Tasarımdaki "+ 3 sipariş daha geç kalıyor" gruplama satırı yok; her
+  sipariş kendi satırında. "Neden?" alt satırında "fason" / "aynı makinede … sonra sırada" yok
+  (veri yok); yerine adımın günlük kapasitesi. Adımlar açılınca adım tablosu (makine dağılımı
+  yüzdeleri, Kapasiteye oranla / Varsayılana dön) bugünkü gibi; telefonda kartın altında açılır.
 
 ## Sıra ve teslim
 

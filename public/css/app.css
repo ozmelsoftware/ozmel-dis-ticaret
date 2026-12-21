@@ -1132,6 +1132,50 @@ button.ug-chip-b { cursor: var(--imlec-el); }
 .vr-table tbody tr.vr-row { cursor: var(--imlec-el); }
 .vr-table tbody tr.vr-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
 
+/* — Üretim Projeksiyonu (yeni tasarım, ekran 10): araç şeridi · sonuç · sayaçlar · tablo · katlanır ekler — */
+.proj-bar { align-items: center; }
+.proj-bar .input[type="date"] { width: auto; }
+.proj-lbl { font-size: 13px; font-weight: 500; }
+.proj-hint { font-size: 12px; color: var(--color-muted); }
+.proj-sec { margin-bottom: var(--space-4); }
+.proj-t { min-width: 980px; }
+.proj-t td { vertical-align: top; }
+.proj-t td:nth-child(4) { min-width: 170px; }
+.proj-t td:nth-child(5) { min-width: 190px; }
+.proj-row { cursor: var(--imlec-el); }
+.proj-act { text-align: right; white-space: nowrap; }
+.proj-steps { white-space: nowrap; }
+.proj-det > td { background: var(--color-neutral-100); padding: 10px 16px 16px; }
+.proj-det .table-wrap, .proj-mdet .table-wrap { background: var(--surface-card); box-shadow: none; }
+.proj-det-w { margin: 0 0 8px; font-size: 13px; }
+.proj-st { min-width: 780px; font-size: 12.5px; }
+.proj-st td { vertical-align: top; }
+.proj-st tr.is-done { opacity: 0.55; }
+.proj-dist { display: flex; flex-direction: column; gap: 4px; }
+.proj-dist-r { display: flex; align-items: center; gap: 6px; font-weight: 400; white-space: nowrap; }
+.proj-pct { width: 68px; min-height: 30px; padding: 3px 6px; font-size: 12.5px; }
+.proj-dist-a { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+.proj-mdet { padding: 0 12px 12px; }
+.proj-more { margin-top: 0; }
+.proj-note { display: block; margin: 0 0 var(--space-2); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.proj-more .ka-exc-list + .ka-exc-form, .proj-more .proj-note + .ka-exc-list { margin-top: 0; }
+.proj-lt { min-width: 760px; }
+.proj-lt td:first-child { white-space: nowrap; }
+.proj-h.l1 { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.proj-h.l2 { background: color-mix(in srgb, var(--color-accent) 24%, transparent); }
+.proj-h.l3 { background: color-mix(in srgb, var(--color-accent) 38%, transparent); }
+.proj-h.l4 { background: color-mix(in srgb, var(--color-accent) 52%, transparent); }
+.proj-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 600px) {
+  .proj-bar .seg { display: flex; flex: 1 1 100%; }
+  .proj-bar .seg-opt { flex: 1 1 0; justify-content: center; min-height: 44px; white-space: nowrap; }
+  .proj-bar .ur-sp { display: none; }
+  .proj-hint { flex: 1 1 100%; }
+}
+@media (pointer: coarse) {
+  .proj-pct, .proj-steps { min-height: 44px; }
+}
+
 /* — tekrarlı satır editörü (ölçümler / karakteristikler) — */
 .rows-ed { border: 1px solid var(--color-divider); }
 .rows-ed .rows-head { display: grid; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--color-divider);
