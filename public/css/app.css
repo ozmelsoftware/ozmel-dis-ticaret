@@ -1276,55 +1276,63 @@ button.ug-chip-b { cursor: var(--imlec-el); }
 /* (Satış Raporları'nın eski grafik/filtre/boş-hal CSS'i — .rep-* / .bars / .brk-* —
    Adım 3'te kaldırıldı; ekran artık collapsiblePanel + ortak ss-r-* kullanıyor.) */
 
-/* Üretim Panosu (TV) — salt görüntüleme, otomatik yenilenen. Tipografi uzaktan
-   okunacak kadar büyük (başlık 46 / KPI 58 / kart 44 px). Renkler dinamik → satır içi. */
-.pano-root { display: flex; flex-direction: column; gap: 26px; background: var(--color-surface); }
-.pano-root:fullscreen { padding: 30px 34px 34px; overflow-y: auto; }
+/* Üretim Panosu (TV) — yeni tasarım (ekran 8). Salt görüntüleme, otomatik yenilenen.
+   Tipografi uzaktan okunacak kadar büyük (gösterge 56 / kart 54 px). Renk sınıfla (r-ok/wa/da). */
+.pano-root { display: flex; flex-direction: column; gap: 16px; }
+.pano-root:fullscreen { padding: 30px 34px 34px; overflow-y: auto; background: var(--color-surface); }
+.pano-root .page-head { margin-bottom: 0; }
+.pano-root .page-acts { align-items: center; }
+.pano-clock { font-size: 30px; font-weight: 500; line-height: 1; letter-spacing: 0.02em; }
 
-.pano-head { display: flex; align-items: flex-start; gap: 24px;
-  border-bottom: 1px solid var(--color-neutral-400); padding-bottom: 20px; }
-.pano-title { font-family: var(--font-heading); font-size: 46px; font-weight: 600; line-height: 1; }
-.pano-date { font-size: 19px; color: var(--color-neutral-600); margin-top: 6px; }
-.pano-head-right { margin-left: auto; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.pano-clock { font-family: var(--font-mono); font-size: 40px; font-weight: 500; line-height: 1; letter-spacing: 0.02em; }
-.pano-fs { height: 36px; padding: 0 16px; font-size: 14px; background: transparent;
-  border: 1px solid var(--color-neutral-400); color: var(--color-text); cursor: var(--imlec-el); font-family: var(--font-body); }
-.pano-fs:hover { background: var(--color-accent-100); border-color: var(--color-accent-500); }
+.pano-kp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface-card);
+  border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.pano-kp-i { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 22px; }
+.pano-kp-i + .pano-kp-i { border-left: 1px solid var(--line-soft); }
+.pano-kp-l { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
+.pano-kb { font-family: var(--font-heading); font-size: 56px; font-weight: 600; line-height: 1; }
+.pano-kp-d { font-size: 14px; color: var(--color-muted); }
+.pano-cnts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.pano-cnt { font-size: 16px; color: var(--color-muted); white-space: nowrap; }
+.pano-cnts .pano-kb { font-size: 46px; }
 
-.pano-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-.pano-kpi { border: 1px solid var(--color-neutral-400); border-top: 3px solid var(--color-accent-500); padding: 18px 20px 20px; }
-.pano-kpi-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--color-neutral-600); }
-.pano-kpi-value { font-family: var(--font-heading); font-size: 58px; font-weight: 600; line-height: 1; margin-top: 10px; }
-.pano-kpi-sub { font-size: 14px; color: var(--color-neutral-700); margin-top: 6px; }
-
-.pano-empty { border: 1px solid var(--color-neutral-400); padding: 64px 24px; text-align: center; }
+.pano-empty { padding: 64px 24px; text-align: center; background: var(--surface-card); border: 1px solid var(--line-soft);
+  border-radius: var(--r-card); }
 .pano-empty-title { font-family: var(--font-heading); font-size: 30px; font-weight: 600; }
-.pano-empty-sub { font-size: 16px; color: var(--color-neutral-700); margin-top: 8px; }
+.pano-empty-sub { font-size: 16px; color: var(--color-muted); margin-top: 8px; }
 
-.pano-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
-.pano-card { border: 1px solid var(--color-neutral-400); padding: 18px 20px 20px; }
-.pano-card-top { display: flex; align-items: baseline; gap: 12px; }
-.pano-card-name { font-family: var(--font-heading); font-size: 25px; font-weight: 600; min-width: 0; }
-.pano-card-pct { margin-left: auto; flex: none; font-family: var(--font-mono); font-size: 16px; }
-.pano-card-sub { font-size: 14.5px; color: var(--color-neutral-600); margin-top: 3px; font-family: var(--font-mono); }
-.pano-card-nums { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; }
-.pano-card-actual { font-family: var(--font-heading); font-size: 44px; font-weight: 600; line-height: 1; }
-.pano-card-target { font-size: 20px; color: var(--color-neutral-600); }
-.pano-card-down { margin-left: auto; flex: none; font-family: var(--font-mono); font-size: 13px; padding: 3px 8px;
-  border: 1px solid var(--pano-kotu); background: var(--pano-kotu-zemin); color: var(--pano-kotu); }
-.pano-bar { display: block; height: 12px; background: var(--color-neutral-200); margin-top: 14px; position: relative; }
-.pano-bar > i { position: absolute; left: 0; top: 0; bottom: 0; }
+.pano-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pano-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; }
+.pano-card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pano-card-h h3 { margin: 0; min-width: 0; font-size: 24px; line-height: 1.1; }
+.pano-card-h .status-badge { flex: none; font-size: 14px; padding: 3px 10px; }
+.pano-card-sub { font-size: 13.5px; color: var(--color-muted); }
+.pano-card-n { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.pano-big { font-family: var(--font-heading); font-size: 54px; font-weight: 600; line-height: 0.95; }
+.pano-card-tg { font-size: 16px; color: var(--color-muted); }
+.pano-card .pbar { height: 10px; }
 
-.pano-week-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--color-neutral-600); margin-bottom: 12px; }
-.pano-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
-.pano-day { border: 1px solid var(--color-neutral-400); padding: 14px 12px; text-align: center; }
-.pano-day-name { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--color-neutral-600); }
+.pano-wk-t { margin: 0 0 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--color-muted); }
+.pano-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.pano-day { padding: 14px 12px; text-align: center; background: var(--surface-card); border: 1px solid var(--line-soft);
+  border-radius: var(--r-tile); }
+.pano-day.today { background: var(--color-accent-100); border-color: var(--color-accent-500); }
+.pano-day-name { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--color-muted); }
 .pano-day-date { font-family: var(--font-mono); font-size: 13px; color: var(--color-neutral-700); margin-top: 3px; }
 .pano-day-nums { font-family: var(--font-heading); font-size: 28px; font-weight: 600; margin-top: 10px; line-height: 1; }
-.pano-day-nums small { font-size: 16px; font-weight: 500; color: var(--color-neutral-600); }
-.pano-day-pct { font-family: var(--font-mono); font-size: 13px; margin-top: 6px; }
+.pano-day-nums small { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--color-muted); }
+.pano-day-pct { font-family: var(--font-mono); font-size: 13px; margin-top: 6px; min-height: 1.3em; }
 
-.pano-foot { font-size: 13px; color: var(--color-neutral-600); text-align: center; padding-top: 4px; }
+.pano-lg { font-size: 13.5px; line-height: 2.1; color: var(--color-muted); }
+.pano-lg .status-badge { margin-left: 6px; }
+.pano-lg .status-badge:first-child { margin-left: 0; }
+@media (max-width: 600px) {
+  .pano-kb { font-size: 38px; }
+  .pano-cnts .pano-kb { font-size: 32px; }
+  .pano-big { font-size: 42px; }
+  .pano-kp-i { padding: 14px 16px; }
+  .pano-clock { font-size: 22px; }
+}
 
 /* Stok Durumu — hammadde tablosu (iki satırlı hücreler) + WIP aşama zinciri (numaralı) */
 .stok-panel { margin-bottom: 22px; }
@@ -1837,7 +1845,9 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .module-head, .panel-head { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
-  .pano-kpis, .gkr-fo-meta, .ss-kpis, .stok-stage-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pano-kp, .gkr-fo-meta, .ss-kpis, .stok-stage-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pano-kp-i:nth-child(3) { border-left: 0; }
+  .pano-kp-i:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
   .ss-r-info, .uo-frow, .char-block .char-body { grid-template-columns: 1fr; }
   .kpi-value { font-size: 26px; }
   /* 7 gun: sutun sayisi korunur, hafta kendi kutusunda yatay kayar (gun ~130px) */
@@ -2031,7 +2041,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .site-tablewrap, .ss-tablewrap { overflow-x: auto; }
 
 /* Karo: sayaç / KPI kutuları — blueprint'in üst aksan çizgisi kalkar */
-.gb-kpi, .gt-kpi, .yr-kpi, .ss-kpi, .pano-kpi, .pano-card, .cap-mstat-card {
+.gb-kpi, .gt-kpi, .yr-kpi, .ss-kpi, .pano-card, .cap-mstat-card {
   border: 1px solid var(--line-soft); background: var(--surface-card);
   border-radius: var(--r-tile); box-shadow: var(--shadow-tile); }
 
@@ -2045,14 +2055,14 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-float); overflow: hidden; }
 
 /* Rozet ve çipler */
-.ss-badge, .stok-badge, .gt-chip, .gkr-chip, .kk-badge-bad, .gb-badge-bad, .pano-card-down,
+.ss-badge, .stok-badge, .gt-chip, .gkr-chip, .kk-badge-bad, .gb-badge-bad,
 .gsearch-esc, .topsearch .ts-kbd { border-radius: var(--r-sm); }
 
 /* İlerleme çubukları: yuvarlak uç; dolgu iz içinde kırpılır */
-.load-bar, .yr-bar, .gt-prog-bar, .ss-prog-bar, .gb-bar, .cap-mstat-bar, .pano-bar {
+.load-bar, .yr-bar, .gt-prog-bar, .ss-prog-bar, .gb-bar, .cap-mstat-bar {
   border-radius: 999px; overflow: hidden; }
 .load-bar > i, .yr-bar > i, .gt-prog-bar > i, .ss-prog-bar > i, .gb-bar > i, .cap-mstat-bar > i,
-.pano-bar > i, .progress .bar > i { border-radius: 999px; }
+.progress .bar > i { border-radius: 999px; }
 .cap-mstat-bar > i, .load-bar > i { background: var(--color-accent-700); }
 .load-bar > i.warn, .cap-mstat-bar > i.warn { background: var(--color-warning); }
 .load-bar > i.over { background: var(--color-danger); }
@@ -2064,7 +2074,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .btn, .input, .fk-control, .fk-pop, .seg, .seg-opt, .tag, .status-badge, .flag-chip, .facet-chip,
   .table-wrap, .panel, .cpanel, .kpi, .state, .skeleton, .dialog, .drawer, .toast, .hk-box,
   .tree-wrap, .part-list, .site-tablewrap, .ss-tablewrap, .wh-summary,
-  .gb-kpi, .gt-kpi, .yr-kpi, .ss-kpi, .pano-kpi, .pano-card, .cap-mstat-card,
+  .gb-kpi, .gt-kpi, .yr-kpi, .ss-kpi, .pano-kp, .pano-card, .pano-day, .cap-mstat-card,
   .gsearch, .ss-modal, .uo-modal, .ss-badge, .stok-badge, .gt-chip, .gkr-chip,
   .flow, .flow a, .mflow, .how, .counter, .more, .rmenu, .rmenu-i, .summary-box, .alert,
   .split-pick, .mcard, .kstrip { corner-shape: squircle; }

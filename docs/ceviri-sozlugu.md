@@ -732,6 +732,45 @@ Yeni:
 | ur.howScrapT | Fire oranı | Scrap rate |
 | ur.howScrap | = fire ÷ (üretilen + fire); %2 ve altı yeşil, %5 üstü kırmızı. Duruş, kayıtlardaki duruş başlangıç–bitiş süresidir (molalar düşülür). | = scrap ÷ (produced + scrap); 2% or less is green, above 5% red. Downtime is the start–end time in the records (breaks deducted). |
 
+### Üretim Panosu — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 8)
+
+Başlık ortak sayfa başlığı (ekran adı + tarih; sağda saat + Tam ekran). 4 gösterge: Bugün
+planlanan, Şu ana kadar üretilen (planın %…), Makineler (hedefte / geride / çok geride / giriş yok
+sayıları), Bugün duruş. Kartlar sorunlu olan üstte; rozet "Hedefte %99" / "Geride %81" / "Giriş yok".
+Bu hafta şeridi ve 15 sn yenileme kaldı. Hesaplar ve eşik (%90 / %60) değişmedi. Kaldırılan:
+`pano.title` (yerine `menu.uretim-panosu`), `pano.kpiOverall`, `pano.kpiOverallSub`.
+
+Değeri değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| pano.fullscreen | Tam ekran | Full screen |
+| pano.kpiPlanned | Bugün planlanan | Planned today |
+| pano.kpiActual | Şu ana kadar üretilen | Produced so far |
+| pano.kpiDowntime | Bugün duruş | Downtime today |
+| pano.thisWeek | Bu hafta | This week |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| pano.kpiActualPct | planın {pct} kadarı | {pct} of plan |
+| pano.kpiMachines | Makineler | Machines |
+| pano.cOk | hedefte | on target |
+| pano.cBehind | geride | behind |
+| pano.cFar | çok geride | far behind |
+| pano.cNone | giriş yok | no entry |
+| pano.stOk | Hedefte | On target |
+| pano.stBehind | Geride | Behind |
+| pano.stFar | Çok geride | Far behind |
+| pano.stNone | Giriş yok | No entry |
+| pano.lgOk | %90 ve üstü | 90% and above |
+| pano.lgBehind | %60–89 | 60–89% |
+| pano.lgFar | %60 altı | below 60% |
+| pano.lgNone | planı var, üretim henüz girilmedi | planned, nothing entered yet |
+| pano.lgOrder | sorunlu makineler en üstte | machines with problems first |
+| pano.ofTarget | / {n} günlük plan | / {n} daily plan |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

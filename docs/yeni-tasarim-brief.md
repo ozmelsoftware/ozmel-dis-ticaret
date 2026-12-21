@@ -239,6 +239,11 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   yeni hesap değil: planı olan ama dönemde hiç üretim kaydı olmayan makine (kayıt sayımı). Fire
   oranı bugünkü gibi tam sayı (%0,8 değil %1; denetimde ertelendi). Sıra "en geride olan üstte":
   giriş yok → gerçekleşmesi düşük → planı olmayan (önce en çok duruşu olan üstteydi).
+- **Üretim Panosu:** tasarımın lejantı "Geride %70–89, Çok geride %70 altı" ve kartlarda "sabah
+  hedefi" kullanıyor. Panonun bugünkü eşiği kaldı: ≥%90 hedefte, ≥%60 geride, altı çok geride (30
+  puan; lejant buna göre yazıldı). Hedef günün planı ("/ 2.950 günlük plan"); vardiya hedefi
+  hesaplanmıyor. Gerçekleşme bugünkü gibi (tarih, iş emri) eşleşmesi. "Giriş yok": plan satırının
+  iş emrine bugün hiç üretim kaydı girilmemiş (ya da planda iş emri yok) — sayım, yeni hesap değil.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -302,6 +307,12 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   "Bugüne dön" düğmesi kaldı (bugünden başka döneme geçince rozetin yerinde). Dönem şeridi ortak
   (`core/report.js`): Verimlilik de şimdiden yeni şeridi kullanıyor. Dışa aktar bugünkü gibi
   "yakında" bildirimi. Telefonda makine kartları (≤600 px).
+- **Üretim Panosu:** tasarımda olmayan "Bu hafta" şeridi kaldı (Pzt–Paz plan / gerçekleşen / %).
+  Göstergeler 3 değil 4: tasarımın Planlanan, Üretilen, Makineler kutularına bugünkü "Bugün duruş"
+  eklendi; ayrı "Genel gerçekleşme" kutusu kalktı, oranı Üretilen'in altında. Makineler kutusunda
+  sıfır olan durum yazılmaz (hedefte hep yazılır). Başlıkta vardiya durumu ("sabah girildi,
+  öğleden sonra sürüyor") yok (vardiya hesabı yok). Yenileme 60 sn değil bugünkü gibi 15 sn. Kartlar
+  plan satırı başına (bir makinede iki plan varsa iki kart).
 
 ## Sıra ve teslim
 

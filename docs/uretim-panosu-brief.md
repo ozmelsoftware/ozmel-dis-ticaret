@@ -1,5 +1,10 @@
 # Claude Code brief — Üretim Panosu (yeni ekran)
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`UretimPanosu.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 8. Ortak sayfa başlığı + saat + Tam ekran, 4 gösterge (Makineler
+> sayıları dahil), kartlar sorunlu olan üstte ("Giriş yok" rozeti), Bu hafta şeridi. Hesaplar, eşik
+> (%90 / %60), 15 sn yenileme ve tam ekran DEĞİŞMEDİ.
+
 Tasarım kaynağı: `tasarim/Uretim-Panosu.dc.html`
 Referans mantık: `docs/referans/v78.html` → `viewUretimPanosu()`
 
