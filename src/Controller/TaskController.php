@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Dto\Task;
 use App\Dto\TaskEvent;
 use App\Repository\TaskEventRepository;
+use App\Repository\TaskPersonRepository;
 use App\Repository\TaskRepository;
 use App\Validator\TaskValidator;
 use RuntimeException;
@@ -74,6 +75,7 @@ final class TaskController
         if ($v->fails()) {
             Response::invalid($v->errors());
         }
+        $this->requireKnownPeople($input);
 
         $cols = Task::toColumns($input);
         $id = Db::transaction(function () use ($cols): int {
@@ -92,6 +94,7 @@ final class TaskController
         if ($v->fails()) {
             Response::invalid($v->errors());
         }
+        $this->requireKnownPeople($input);
 
         try {
             Db::transaction(function () use ($id, $input): void {
@@ -177,6 +180,29 @@ final class TaskController
             return rtrim(rtrim(number_format((float) $s, 4, '.', ''), '0'), '.');
         }
         return $s;
+    }
+
+    /**
+     * Sorumlu kisiler var olmali. Kisi silinince gorevdeki atama FK ile NULL olur; ama acik kalan
+     * bir ekran silinmis kisinin id'sini geri gonderebilir — FK hatasi 500 yerine anlamli 422.
+     */
+    private function requireKnownPeople(array $input): void
+    {
+        $people = null;
+        $errors = [];
+        foreach (['primaryAssigneeId' => 'Ana sorumlu', 'secondaryAssigneeId' => 'Yardimci'] as $key => $label) {
+            $id = (int) ($input[$key] ?? 0);
+            if ($id <= 0) {
+                continue;
+            }
+            $people ??= new TaskPersonRepository($this->ctx);
+            if ($people->find($id) === null) {
+                $errors[$key] = "$label bulunamadi (silinmis olabilir); listeden yeniden secin";
+            }
+        }
+        if ($errors) {
+            Response::invalid($errors);
+        }
     }
 
     private function requireEditor(): void

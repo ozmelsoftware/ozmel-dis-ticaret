@@ -680,7 +680,9 @@ export async function viewTasks(container, params = {}) {
   async function removePerson(row) {
     const ok = await confirmDialog({ title: t('tp.deleteTitle'), body: t('common.deleteShort', { name: row.name }), confirmLabel: t('action.delete'), danger: true });
     if (!ok) return;
-    try { await peopleApi.remove(row.id); toast(t('tp.deleted'), 'success'); await reloadPeople(); }
+    // Silinen kişinin görevlerdeki ataması sunucuda boşalır: görevler de yeniden yüklenir,
+    // yoksa satırlar "#id" gösterir ve görev yeniden kaydedilince silinmiş id geri gider.
+    try { await peopleApi.remove(row.id); toast(t('tp.deleted'), 'success'); await reloadTasks(); await reloadPeople(); }
     catch (err) { toast(err.message, 'danger'); }
   }
 
