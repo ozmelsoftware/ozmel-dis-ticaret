@@ -180,6 +180,15 @@ Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yön
   Yeni tablo ister. Yüksek risk. Yapılmazsa ayrıntı sayfasında yalnız notlar görünür.
   **Karar (Oytun, 21.12.2026):** eklenecek (yeni tablo + migration). Ekran 23'te yüksek risk
   kuralıyla: her adımdan (migration, sunucu kaydı, ekran) sonra durulup onay alınır.
+  Yapı (onaylı): `task_events` tablosu (`061_task_events.sql`): görev, tür (oluşturdu /
+  değişti / not), alan, eski → yeni değer, not metni, kim (`users.id`), ne zaman. Sunucu görev
+  kaydedilince değişen her alanı kendisi yazar; not için yeni uç. Bugünkü tek parça "Notlar"
+  alanı silinmez, taşınmaz; ayrıntı sayfasında "Önceki notlar" olarak en altta. Geçmiş yalnız
+  migration'dan sonra dolar. Not eklemek yalnız düzenleyiciye (izleyici okur). Tasarımdaki
+  "sorumluya ve yardımcıya bildirim gider" ve görev başına "Günlük hatırlatmada göster"
+  şimdilik yok (bildirim sistemi yok; hatırlatma bugünkü gibi tüm açık görevler).
+  Adımlar: 1) migration (staging'e gider, durulur) · 2) sunucu: kayıt + `GET /tasks/{id}/events`,
+  `POST /tasks/{id}/notes` (durulur) · 3) ekranlar: liste + ayrıntı sayfası.
 - **Üretim Girişi toplu kaydet** ("N satırı kaydet"). Bugün her kart ayrı kaydediliyor ve kayıt
   zaten varsa önce onay soruluyor. Toplu kayıtta bu onayın nasıl sorulacağı o adımda
   netleştirilir. Sunucu değişikliği beklenmiyor; her satır bugünkü uçla kaydedilir.
