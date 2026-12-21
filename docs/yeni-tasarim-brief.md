@@ -285,6 +285,13 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   gün" yazısı yerel takvim günü farkı. Gelen yüzdesi gelen ÷ istenen (eski "Gelen" sütunundaki
   gibi). Giriş kalite eşlemesi Stok Durumu ile aynı (girişi kapsayan ilk kalite kaydı).
 
+- **Stok Durumu "Sonuç":** yeni bir hesap yok, bugünkü rakamlardan sınıflama: Kalan < 0 →
+  Yetmez; stok tek başına gerekeni karşılamıyor (bugünkü `stoklaYetmez`) → Satın alma gelirse
+  yeter; gereken yok → İhtiyaç yok; diğerleri → Yeter. Gereken olmayan ama eksi stoklu ve
+  isteği olmayan malzeme bu yüzden "Yetmez" görünür (eski ekranda kalan kırmızıydı). "istek n
+  gün gecikmiş": yolda miktarı olan isteklerin beklenen tarihi ile bugün (yerel takvim) arası,
+  en büyüğü.
+
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
 - **Kabuk:** konum satırında ev simgesi yok (ana sayfa yok). Kartlarda buzlu cam (blur) yok
@@ -462,6 +469,16 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   sayaç "x / n site" yazıyor. Satıra tıklayınca düzenleme paneli açılır; Düzenle / Sil ⋯
   menüsünde (eski satır içi düğmeler kalktı). Hiç site yoksa boş durum kartı, altında yine
   kısaltmalar paneli.
+- **Stok Durumu:** Özet cümlesi sayı eki kullanmıyor ("6'sı" yerine "6 tanesi"); gecikme kısmı
+  "bu isteklerin çoğu 37 gündür gecikmede" yerine "bunların n tanesinde istek gecikmiş, en eskisi
+  d gün". Aynı sonuçtaki satırlar kalanı küçükten büyüğe sıralı (tasarım örneğinde büyükten
+  küçüğe görünüyor). "Stok hesabına dahil edilmeyen tarihler" paneli tasarımda yok, işlev
+  kaybolmasın diye tablonun altında duruyor (hammadde sekmelerinde). Satır açılınca: ikinci
+  birim (≈ tüp / kg), açık satın alma istekleri (geciken tarih kırmızı), siparişlere göre
+  gereken, sayım düzeltmeleri (Sil). Sayım düğmesi yalnız eksi stokta doğrudan görünür, diğer
+  satırlarda ⋯ menüsünde. Yarı mamul sekmesi aynı tablo düzeninde: Üretilen · Gereken · Kalan ·
+  Sonuç (Sayım yok, Yolda yok). Sekme açıklamaları ("Boru, lama, levha" …) tasarımdaki gibi.
+  Ürün ağacı yoksa boş durum kartında "Ürün Ağaçları" düğmesi.
 
 ## Sıra ve teslim
 

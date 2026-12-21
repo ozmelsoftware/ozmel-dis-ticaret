@@ -1485,77 +1485,52 @@ button.ug-chip-b { cursor: var(--imlec-el); }
   .pano-clock { font-size: 22px; }
 }
 
-/* Stok Durumu — hammadde tablosu (iki satırlı hücreler) + WIP aşama zinciri (numaralı) */
-.stok-panel { margin-bottom: 22px; }
-.stok-panel-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--color-neutral-300); }
-.stok-panel-title { font-family: var(--font-heading); font-size: 20px; font-weight: 600; }
-.stok-panel-sub { font-size: 13px; color: var(--color-neutral-600); margin-top: 2px; }
-.stok-tablewrap { overflow-x: auto; }
-.stok-table { width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
-.stok-table thead th { text-align: left; padding: 9px 14px; font-family: var(--font-mono); font-size: 10.5px;
-  letter-spacing: 0.12em; color: var(--color-neutral-700); font-weight: 500; background: var(--color-neutral-100);
-  border-bottom: 1px solid var(--color-neutral-300); }
-.stok-table th.stok-c-prod { width: 200px; padding-left: 18px; }
-.stok-table th.stok-num { text-align: right; width: 150px; }
-.stok-table th:nth-child(2) { width: 140px; }
-.stok-table th:nth-child(6) { width: 120px; }
-.stok-table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--color-neutral-200); vertical-align: top; white-space: nowrap; }
-.stok-table td.stok-c-prod { padding-left: 18px; }
-.stok-table td.stok-num { text-align: right; }
-.stok-table td.stok-orders { padding-right: 18px; font-size: 12.5px; color: var(--color-neutral-600); white-space: normal; }
-.stok-table tbody tr:hover { background: var(--color-accent-100); }
-.stok-table .mono { font-family: var(--font-mono); font-size: 13px; }
-.stok-sub { font-size: 12px; color: var(--color-neutral-600); margin-top: 2px; }
-.stok-ellip { overflow: hidden; text-overflow: ellipsis; }
-/* Stok — Açık Satınalma (24 Kasım): Kalan başlık ipucu, uyarı, açılan satırda talep listesi */
-.stok-th-hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--color-neutral-600); }
-.stok-adj { display: flex; gap: 14px; align-items: center; max-width: 640px; padding: 3px 0; font-size: 13px; }
-.stok-adj-qty { min-width: 110px; }
-.stok-adj-note { flex: 1; color: var(--color-neutral-600); }
-.stok-excl-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-.stok-excl-form .input { width: auto; }
-.stok-excl-form input[type="text"] { min-width: 240px; flex: 0 1 320px; }
-.stok-count-preview { font-size: 13px; color: var(--color-neutral-700, var(--color-neutral-600)); min-height: 1.2em; }
-.stok-warn { color: var(--color-warning); }
-.stok-dt-title { font-size: 12px; color: var(--color-neutral-600); margin: 0 0 4px; }
-.stok-dt-next { margin-top: 8px; }
+/* Stok Durumu (yeni tasarım, ekran 21): tablo + açılır ayrıntı + hariç tarihler paneli */
+.table.stok-t { min-width: 900px; }
+.table.stok-t.semi { min-width: 680px; }
+.stok-t th.num, .stok-t td.num, .stok-ex-t th.num, .stok-ex-t td.num { text-align: right; white-space: nowrap; }
+.stok-m { display: flex; align-items: flex-start; gap: 6px; }
+.stok-tg { flex: none; width: 28px; height: 28px; margin: -3px 0 0 -6px; display: grid; place-items: center;
+  border: 0; background: transparent; border-radius: var(--r-xs); color: var(--color-muted); cursor: var(--imlec-el); }
+.stok-tg:hover { background: var(--color-row-hover); color: var(--color-text); }
+.stok-tg:focus-visible { outline: none; box-shadow: var(--ring); }
+.stok-tg svg { transition: transform .15s ease; }
+.stok-tg.on svg { transform: rotate(90deg); }
+.stok-tg-sp { flex: none; width: 22px; }
+.stok-lg { font-size: 12.5px; margin: 14px 0 10px; }
+.stok-dtr > td { background: var(--color-row-hover); padding: 12px 18px 14px 50px; }
+.stok-dt { display: grid; gap: 12px; }
+.stok-dt-p { margin: 0; font-size: 13px; }
+.mcard .stok-dt { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.stok-dt-title { font-size: 12px; color: var(--color-muted); margin: 0 0 4px; }
 .stok-po { display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 760px; padding: 3px 0; font-size: 13px; }
 .stok-po-qty { min-width: 90px; }
 .stok-po-sup { min-width: 150px; }
 .stok-po-date { min-width: 120px; }
 .stok-po-ord { min-width: 110px; }
-.stok-po-note { font-size: 12.5px; color: var(--color-neutral-600); }
-.stok-badge { display: inline-block; padding: 2px 7px; font-size: 12px; border: 1px solid; }
-.stok-badge-danger { border-color: var(--color-danger); background: var(--color-danger-fill); color: var(--color-danger); }
-.stok-badge-warning { border-color: var(--color-warning); background: var(--color-warning-fill); color: var(--color-warning); }
-
-.stok-wip-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--color-neutral-600); margin: 6px 0 12px; }
-.stok-wip { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
-.stok-ordlist { overflow: hidden; }
-.stok-ordlist-head { padding: 10px 14px; border-bottom: 1px solid var(--color-neutral-300); background: var(--color-neutral-100);
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--color-neutral-700); }
-.stok-ordlist-body { max-height: 460px; overflow-y: auto; }
-.stok-ord { padding: 11px 14px; border-bottom: 1px solid var(--color-neutral-200); cursor: var(--imlec-el); border-left: 3px solid transparent; }
-.stok-ord:hover { background: var(--color-accent-100); }
-.stok-ord.on { background: var(--color-accent-100); border-left-color: var(--color-accent); }
-.stok-ord-no { font-size: 13.5px; font-weight: 500; }
-.stok-ord-meta { font-size: 12.5px; color: var(--color-neutral-600); margin-top: 2px; }
-.stok-stages { min-width: 0; }
-.stok-stages-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--color-neutral-300); display: flex; align-items: baseline; gap: 12px; }
-.stok-stages-code { font-size: 16px; font-weight: 500; }
-.stok-stages-sub { font-size: 13px; color: var(--color-neutral-600); }
-.stok-stages-body { padding: 6px 18px 18px; }
-.stok-stage { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; }
-.stok-stage-mark { display: flex; flex-direction: column; align-items: center; padding-top: 14px; }
-.stok-stage-num { width: 30px; height: 30px; flex: none; display: grid; place-items: center; font-family: var(--font-mono); font-size: 13px; border: 1px solid; }
-.stok-stage-line { flex: 1; width: 1px; background: var(--color-neutral-300); min-height: 18px; }
-.stok-stage-body { padding: 14px 0; border-bottom: 1px solid var(--color-neutral-200); min-width: 0; }
-.stok-stage-titlerow { display: flex; align-items: baseline; gap: 10px; }
-.stok-stage-name { font-family: var(--font-heading); font-size: 20px; font-weight: 600; }
-.stok-stage-note { font-size: 12.5px; color: var(--color-neutral-600); }
-.stok-stage-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 10px; }
-.stok-stage-lbl { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--color-neutral-600); }
-.stok-stage-val { font-size: 20px; margin-top: 3px; }
+.stok-po-note { font-size: 12.5px; color: var(--color-muted); }
+.stok-need { display: flex; justify-content: space-between; gap: 16px; max-width: 340px; padding: 3px 0; font-size: 13px; }
+.stok-adj { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; max-width: 640px; padding: 3px 0; font-size: 13px; }
+.stok-adj-qty { min-width: 110px; }
+.stok-adj-note { flex: 1; color: var(--color-muted); }
+.stok-how-lg { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.stok-ex { margin-top: 16px; }
+.stok-ex-hint { margin: 0 0 10px; font-size: 12.5px; color: var(--color-muted); }
+.stok-ex-empty { margin: 0; font-size: 13px; }
+.stok-ex-note { white-space: normal; font-size: 12.5px; }
+.stok-excl-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.stok-excl-form .input { width: auto; }
+.stok-excl-form input[type="text"] { min-width: 240px; flex: 0 1 320px; }
+.stok-count-info { margin: 4px 0 0; font-size: 13px; }
+.stok-count-preview { font-size: 13px; color: var(--color-muted); min-height: 1.2em; }
+@media (max-width: 600px) {
+  .stok-excl-form input[type="text"] { min-width: 0; flex: 1 1 100%; }
+  .stok-excl-form .btn { width: 100%; }
+}
+@media (pointer: coarse) {
+  .stok-tg { width: 44px; height: 44px; margin: -12px -4px -12px -12px; }
+  .stok-tg-sp { width: 28px; }
+}
 
 /* Kalite Kontrol — sol sipariş listesi + sağ plan maddeleri (ölçüsel kumpas + nitel butonlar) */
 .kk-head { align-items: flex-end; }
@@ -2073,7 +2048,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .module-head, .panel-head { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
-  .pano-kp, .gkr-fo-meta, .stok-stage-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pano-kp, .gkr-fo-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pano-kp-i:nth-child(3) { border-left: 0; }
   .pano-kp-i:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
   .uo-frow, .char-block .char-body { grid-template-columns: 1fr; }
@@ -2084,7 +2059,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 
 /* B3 — yan panel + icerik: tek sutun (ustte liste/panel, altta icerik) */
 @media (max-width: 900px) {
-  .rt-body, .stok-wip, .kk-grid, .gkr-fo-bottom { grid-template-columns: 1fr; }
+  .rt-body, .kk-grid, .gkr-fo-bottom { grid-template-columns: 1fr; }
 }
 
 /* B4 — sabit px sutunlu satirlar: etiket esner, sabitler kuculur, 4 sutun 2 satira kirilir */
@@ -2263,7 +2238,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-float); overflow: hidden; }
 
 /* Rozet ve çipler */
-.stok-badge, .gt-chip, .gkr-chip, .kk-badge-bad, .gb-badge-bad,
+.gt-chip, .gkr-chip, .kk-badge-bad, .gb-badge-bad,
 .gsearch-esc, .topsearch .ts-kbd { border-radius: var(--r-sm); }
 
 /* İlerleme çubukları: yuvarlak uç; dolgu iz içinde kırpılır */
@@ -2283,7 +2258,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .table-wrap, .panel, .cpanel, .kpi, .state, .skeleton, .dialog, .drawer, .toast, .hk-box,
   .site-defs, .wh-summary,
   .gb-kpi, .gt-kpi, .yr-kpi, .pano-kp, .pano-card, .pano-day, .cap-mstat-card,
-  .gsearch, .uo-modal, .stok-badge, .gt-chip, .gkr-chip,
+  .gsearch, .uo-modal, .gt-chip, .gkr-chip,
   .flow, .flow a, .mflow, .how, .counter, .more, .rmenu, .rmenu-i, .summary-box, .alert,
   .split-pick, .mcard, .kstrip { corner-shape: squircle; }
 }

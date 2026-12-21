@@ -1088,6 +1088,70 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Stok Durumu — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 21)
+
+Başlık + açıklama, süreç şeridi (3; ipucunda Ürün Ağaçları bağlantısı), 3 sayaç = sekme (Hammadde,
+Satın alınan malzeme, Yarı mamul), "… özeti" cümlesi, formül satırı, tablo Malzeme · Elde ·
+Yolda · Gereken · Kalan · Sonuç · Sayım/⋯, satır açılınca ayrıntı; altta hariç tarihler paneli ve
+"Bu ekran nasıl okunur?". Sayım çekmecesi metinleri değişmedi. Yönetim Raporu'nun kullandığı
+`stok.col*`, `stok.tab*` anahtarları yerinde (ekran 22'de ele alınacak).
+
+Değişen: `stok.requests` "{n} talep" → "{n} istek"; `stok.dtPurchase` "Açık satınalma talepleri" →
+"Açık satın alma istekleri"; `stok.dtNeeded` "Açık siparişler için gerekli" → "… gereken"
+(EN "Required for open orders" → "Needed for open orders").
+
+Kaldırılan: `stok.subtitle`, `stok.remainHint`, `stok.waitPurchase`.
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| stok.desc | Her malzeme için: elde ne var, yolda ne var, açık siparişler için ne lazım — ve sonuçta yetiyor mu. | For each material: what is on hand, what is on the way, what open orders need — and whether it is enough. |
+| stok.flowHint | İhtiyaç, {link} × açık siparişlerden hesaplanır | Need is calculated from {link} × open orders |
+| stok.loadErr | Stok verisi yüklenemedi | Stock data could not be loaded |
+| stok.cRawD | Boru, lama, levha | Tubes, flat bars, sheets |
+| stok.cBought | Satın alınan malzeme | Purchased material |
+| stok.cBoughtD | Kapak, poşet, yağ | Caps, bags, oil |
+| stok.cSemi | Yarı mamul | Semi-finished |
+| stok.cSemiD | Bizde üretilen ara parça | Intermediate parts we make |
+| stok.sumLbl | {cat} özeti | {cat} summary |
+| stok.sFrom | {n} malzemeden | Of {n} items, |
+| stok.sOk | {n} tanesi elde yetiyor | {n} are covered by stock on hand |
+| stok.sWait | {n} tanesi ancak bekleyen satın alma gelince yetiyor | {n} are only covered once pending purchases arrive |
+| stok.sLate | bunların {n} tanesinde istek gecikmiş, en eskisi {d} gün | the request is late for {n} of them, the oldest by {d} days |
+| stok.sShort | {n} tanesi bekleyen istek gelse de yetmiyor | {n} fall short even when pending requests arrive |
+| stok.sShortB | yeni satın alma isteği gerekli | a new purchase request is needed |
+| stok.sNone | {n} tanesi açık siparişlerde kullanılmıyor | {n} are not used by open orders |
+| stok.sNeg | {n} malzemede stok eksiye düşmüş | Stock has gone negative for {n} items |
+| stok.sNegB | kayıt eksik, sayım gerekli | records are missing, a count is needed |
+| stok.sSemiOk | {n} tanesi üretilen miktarla yetiyor | {n} are covered by the quantity produced |
+| stok.sSemiShort | {n} tanesinde üretilen miktar diğer ürünlerin ihtiyacını karşılamıyor | for {n} the quantity produced does not cover the other products' need |
+| stok.lgFormula | Kalan = Elde + Yolda − Siparişler için gereken | Remaining = On hand + On the way − Needed for orders |
+| stok.lgFormulaSemi | Kalan = Üretilen − Diğer ürünlerin ihtiyacı | Remaining = Produced − Need of other products |
+| stok.lgSort | sıra: önce sorunlu olanlar | order: problems first |
+| stok.cHave | Elde | On hand |
+| stok.cTransit | Yolda | On the way |
+| stok.cNeed | Gereken | Needed |
+| stok.cResult | Sonuç | Result |
+| stok.cProduced | Üretilen | Produced |
+| stok.rOk | Yeter | Enough |
+| stok.rWait | Satın alma gelirse yeter | Enough once purchase arrives |
+| stok.rShort | Yetmez | Not enough |
+| stok.rNone | İhtiyaç yok | Not needed |
+| stok.countNeeded | sayım gerekli | count needed |
+| stok.reqLate | istek {d} gün gecikmiş | request {d} days late |
+| stok.toggle | Ayrıntıyı aç/kapat | Show/hide details |
+| stok.dtUnit | İkinci birim | Second unit |
+| stok.menuAria | {code} için işlemler | Actions for {code} |
+| stok.howOk | elde olan yetiyor | stock on hand is enough |
+| stok.howWait | bekleyen istek gelmeden yetmez | not enough until the pending request arrives |
+| stok.howShort | istek gelse de eksik — yeni istek açın | short even with requests — open a new request |
+| stok.howNone | açık siparişte kullanılmıyor | not used in open orders |
+| stok.howSemiShort | üretilen, diğer ürünlerin ihtiyacını karşılamıyor | produced quantity does not cover the other products' need |
+| stok.howNegT | Eksi stok | Negative stock |
+| stok.howNeg | fiziksel olarak mümkün değildir: üretimde harcanan malzeme sisteme düşülmüş ama girişi yapılmamış demektir. “Sayım” ile gerçek miktarı girin. | is physically impossible: material used in production was deducted but its receipt was never entered. Enter the real quantity with “Count”. |
+| stok.howRow | Satıra tıklayınca hangi siparişin ne kadar istediği, açık satın alma istekleri ve sayım düzeltmeleri listelenir; kg ve tüp/adet birlikte tutulan malzemelerde ikinci birim de orada görünür. | Click a row to list how much each order needs, open purchase requests and count corrections; for materials kept in both kg and tubes/pieces the second unit is shown there too. |
+
 ### Tedarikçi & Site — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 20)
 
 Başlık + açıklama + "+ Yeni Site", arama + "n site · m ülke", tablo 4 sütun (Tedarikçi · site,
