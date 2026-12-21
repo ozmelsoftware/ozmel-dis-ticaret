@@ -82,6 +82,9 @@ export async function viewIsMerkeziOperasyon(container, params) {
       sec.appendChild(el('p', 'imo-empty', esc(t(isWc ? 'wc.empty' : 'op.empty'))));
       return sec;
     }
+    // Odaklanacak satır (yeni eklenen / düzenlenen) ilk 14'ün dışındaysa liste açılır;
+    // yoksa alfabetik sırada sona düşen yeni kayıt ne görünüyor ne vurgulanıyordu.
+    if (!ALL[kind] && focus?.list === kind && rows.findIndex(r => String(r.id) === focus.id) >= LIMIT) ALL[kind] = true;
     const shown = ALL[kind] ? rows : rows.slice(0, LIMIT);
     const wrap = el('div', 'table-wrap');
     const table = el('table', 'table imo-t');
