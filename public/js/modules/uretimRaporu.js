@@ -18,6 +18,7 @@ import { t, bindLang } from '../core/i18n.js';
 import { downtimeMinutes } from '../core/capacity.js';
 import { fmtTr, fmtDuration, fmtDateTR, fmtPct } from '../core/format.js';
 import { createPeriodStrip, thresholdClass, kpiCard, DAY_NAMES, fmtISO } from '../core/report.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const TARGET_THRESHOLD = 90;   // hedefEsigi: ≥eşik success, ≥eşik−20 warning, altı danger
 
@@ -27,6 +28,9 @@ const period = createPeriodStrip('gunluk');
 export async function viewUretimRaporu(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
   let centers, products, reasons, workOrders, plans, production, wh;
+  // Hesap kutusu için seçili dönem: render() günceller, tablolar kullanır. İlk render()
+  // çağrısından ÖNCE tanımlı olmalı (TDZ — docs/CLAUDE.md "Sık yapılan hatalar" 1).
+  let hkAralik = {};
   try {
     const d = (n) => resource(n).listAll().then(r => r.data);
     [centers, products, reasons, workOrders, plans, production, wh] = await Promise.all([
@@ -66,8 +70,8 @@ export async function viewUretimRaporu(container) {
     const totalScrap = recs.reduce((s, r) => s + r.scrap, 0);
     const totalPlan = planRows.reduce((s, p) => s + (Number(p.targetQuantity) || 0), 0);
     const totalDowntime = recs.reduce((s, r) => s + r.downtime, 0);
-    const scrapPct = (totalActual + totalScrap) > 0 ? totalScrap / (totalActual + totalScrap) * 100 : 0;
-    const overallPct = totalPlan > 0 ? Math.round(totalActual / totalPlan * 100) : null;
+    const scrapPct = (totalActual + totalScrap) > 0 ? totalScrap / (totalActual + totalScrap) * 100 : 0;   // hesapKatalog: scrapPct
+    const overallPct = totalPlan > 0 ? Math.round(totalActual / totalPlan * 100) : null;   // hesapKatalog: periodAllPct (makine/ürün/trend de)
 
     // Pareto: duruş süresi neden bazında
     const byReason = new Map();
@@ -127,6 +131,7 @@ export async function viewUretimRaporu(container) {
     const dates = period.dates();
     const todayISO = fmtISO(new Date());
     const d = compute(dates);
+    hkAralik = { from: dates[0], to: dates[dates.length - 1] };
 
     const scrapCls = d.scrapPct <= 2 ? 'success' : d.scrapPct <= 5 ? 'warning' : 'danger';
     const overCls = thresholdClass(d.overallPct, TARGET_THRESHOLD);
@@ -145,8 +150,10 @@ export async function viewUretimRaporu(container) {
 
       <div class="kpis" style="margin-top:16px;">
         ${kpiCard({ title: t('ur.kpiProduced'), value: fmtTr(d.totalActual, '0'), cls: 'accent', detail: t('ur.kpiPlannedFoot', { n: fmtTr(d.totalPlan, '0') }) })}
-        ${kpiCard({ title: t('ur.kpiScrap'), value: fmtPct(d.scrapPct), cls: scrapCls, detail: t('ur.kpiScrapFoot', { n: fmtTr(d.totalScrap, '0') }) })}
-        ${kpiCard({ title: t('ur.kpiOverall'), value: d.overallPct !== null ? fmtPct(d.overallPct) : '—', cls: overCls, detail: t('ur.kpiRecordsFoot', { n: fmtTr(d.recCount, '0') }) })}
+        ${kpiCard({ title: t('ur.kpiScrap'), value: fmtPct(d.scrapPct), cls: scrapCls, detail: t('ur.kpiScrapFoot', { n: fmtTr(d.totalScrap, '0') }),
+          attrs: hk('scrapPct', { scrap: d.totalScrap, actual: d.totalActual, pct: Math.round(d.scrapPct), tam: Math.round(d.scrapPct * 100) / 100, ...hkAralik }) })}
+        ${kpiCard({ title: t('ur.kpiOverall'), value: d.overallPct !== null ? fmtPct(d.overallPct) : '—', cls: overCls, detail: t('ur.kpiRecordsFoot', { n: fmtTr(d.recCount, '0') }),
+          attrs: d.overallPct !== null ? hk('periodAllPct', { actual: d.totalActual, target: d.totalPlan, pct: d.overallPct, alan: t('hk.allMachines'), ...hkAralik }) : '' })}
         ${kpiCard({ title: t('ur.kpiDowntime'), value: fmtDuration(d.totalDowntime), cls: downCls, style: 'font-size:24px;', detail: t('ur.kpiReasonsFoot', { n: fmtTr(d.reasonCount, '0') }) })}
       </div>
 
@@ -197,7 +204,7 @@ export async function viewUretimRaporu(container) {
           <td>${esc(r.label)}</td>
           <td class="mono num">${esc(fmtTr(r.plan))}</td>
           <td class="mono num">${esc(fmtTr(r.actual))}</td>
-          <td class="num">${r.pct !== null ? pctBadge(r.pct) : '—'}</td>
+          <td class="num"${r.pct !== null ? hk('periodAllPct', { actual: r.actual, target: r.plan, pct: r.pct, alan: firstCol + ': ' + r.label, ...hkAralik }) : ''}>${r.pct !== null ? pctBadge(r.pct) : '—'}</td>
           <td class="mono num">${esc(fmtTr(r.scrap))}</td>
           <td class="mono num">${esc(fmtDuration(r.downtime))}</td>
         </tr>`).join('')}</tbody>
@@ -217,7 +224,7 @@ export async function viewUretimRaporu(container) {
           <td class="mono">${esc(fmtDateTR(g.date))} <span class="ur-dayname">${esc(DAY_NAMES()[new Date(g.date + 'T00:00:00').getDay()])}</span></td>
           <td class="mono num">${esc(fmtTr(g.plan))}</td>
           <td class="mono num">${esc(fmtTr(g.actual))}</td>
-          <td class="num">${g.pct !== null ? pctBadge(g.pct) : '—'}</td>
+          <td class="num"${g.pct !== null ? hk('periodAllPct', { actual: g.actual, target: g.plan, pct: g.pct, alan: fmtDateTR(g.date), from: g.date, to: g.date }) : ''}>${g.pct !== null ? pctBadge(g.pct) : '—'}</td>
           <td class="mono num">${esc(fmtDuration(g.downtime))}</td>
           <td class="ur-barcol"><div class="ur-trend-track"><i style="width:${g.actual / maxVal * 100}%;"></i><b style="left:${Math.min(g.plan / maxVal * 100, 100)}%;"></b></div></td>
         </tr>`).join('')}</tbody>

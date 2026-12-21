@@ -28,8 +28,9 @@ export function thresholdClass(pct, threshold) {
 }
 
 // KPI kartı — etiket + değer(+renk sınıfı) + alt satır. value/detail esc'lenir.
-export function kpiCard({ title, value, cls = '', detail = '', style = '' }) {
-  return `<div class="kpi"><div class="kpi-title">${esc(title)}</div>
+// attrs: kutuya eklenecek nitelikler (ör. hesap kutusu — core/hesapKutusu.js hk()).
+export function kpiCard({ title, value, cls = '', detail = '', style = '', attrs = '' }) {
+  return `<div class="kpi"${attrs}><div class="kpi-title">${esc(title)}</div>
     <div class="kpi-value ${cls}"${style ? ` style="${style}"` : ''}>${esc(value)}</div>
     <div class="kpi-detail">${esc(detail)}</div></div>`;
 }

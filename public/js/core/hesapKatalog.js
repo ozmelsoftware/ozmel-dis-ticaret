@@ -76,4 +76,31 @@ export const KATALOG = {
     tech: ['production.actual_quantity · SUM · work_order.sequence = {seq} · order = {orderNo}', 'orders.target_quantity', 'routes.sequence · MAX · product_code'],
     where: 'public/js/modules/orders.js → summary()',
   },
+
+  // ---------- Üretim Panosu / Verimlilik / Üretim Raporu ----------
+  dayPlanPct: {
+    f: 1, n: 2, src: ['prodDay', 'planDay'],
+    tech: ['production.actual_quantity · SUM · work_order = {label} · date = {date}', 'machine_plans.target_quantity · work_order = {label} · date = {date}'],
+    where: ['public/js/modules/uretimPanosu.js → dayRecords()', 'public/js/modules/verimlilik.js → compute()'],
+  },
+  dayPlanTotalPct: {
+    f: 1, n: 2, src: ['prodDayPlanned', 'planDayAll'],
+    tech: ['production.actual_quantity · SUM · date = {date} · work_order ∈ machine_plans(date)', 'machine_plans.target_quantity · SUM · date = {date}'],
+    where: 'public/js/modules/uretimPanosu.js → render()',
+  },
+  periodPlanPct: {
+    f: 1, n: 2, src: ['prodPeriodPlanned', 'planPeriod'],
+    tech: ['production.actual_quantity · SUM · (date, work_order) ∈ machine_plans', 'machine_plans.target_quantity · SUM · date ∈ [{from}, {to}] · work_order_id IS NOT NULL'],
+    where: 'public/js/modules/verimlilik.js → compute()',
+  },
+  periodAllPct: {
+    f: 2, n: 2, src: ['prodPeriodAll', 'planPeriodAll'],
+    tech: ['production.actual_quantity · SUM · date ∈ [{from}, {to}]', 'machine_plans.target_quantity · SUM · date ∈ [{from}, {to}]'],
+    where: 'public/js/modules/uretimRaporu.js → compute()',
+  },
+  scrapPct: {
+    f: 1, n: 1, src: ['prodPeriodScrap'],
+    tech: ['production.scrap_quantity · SUM · date ∈ [{from}, {to}]', 'production.actual_quantity · SUM · date ∈ [{from}, {to}]'],
+    where: 'public/js/modules/uretimRaporu.js → compute()',
+  },
 };

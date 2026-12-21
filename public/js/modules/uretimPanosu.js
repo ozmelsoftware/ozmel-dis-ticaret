@@ -18,6 +18,7 @@ import { t, getLang, bindLang } from '../core/i18n.js';
 import { downtimeMinutes } from '../core/capacity.js';
 import { fmtTr, fmtDuration } from '../core/format.js';
 import { fmtISO, mondayOf, addDays, startOfDay, DAY_NAMES } from '../core/report.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const TARGET_THRESHOLD = 90;   // eşik: ≥eşik iyi · ≥eşik−30 orta · altı kötü (30 puan!)
 const REFRESH_SEC = 15;        // otomatik yenileme (5–120 arası anlamlı)
@@ -119,7 +120,7 @@ export async function viewUretimPanosu(container) {
     const totalTarget = recs.reduce((s, r) => s + r.target, 0);
     const totalActual = recs.reduce((s, r) => s + r.actual, 0);
     const totalDown = recs.reduce((s, r) => s + r.downtime, 0);
-    const overall = totalTarget > 0 ? Math.round(totalActual / totalTarget * 100) : 0;
+    const overall = totalTarget > 0 ? Math.round(totalActual / totalTarget * 100) : 0;   // hesapKatalog: dayPlanTotalPct
 
     const kpis = [
       { label: t('pano.kpiPlanned'), value: fmtTr(totalTarget, '0'), sub: t('pano.kpiPlannedSub', { n: recs.length }),
@@ -127,6 +128,7 @@ export async function viewUretimPanosu(container) {
       { label: t('pano.kpiActual'), value: fmtTr(totalActual, '0'), sub: t('pano.kpiActualSub'),
         top: 'var(--color-accent-500)', bg: 'transparent', color: 'var(--color-text)' },
       { label: t('pano.kpiOverall'), value: '%' + overall, sub: t('pano.kpiOverallSub', { n: TARGET_THRESHOLD }),
+        attrs: hk('dayPlanTotalPct', { actual: totalActual, target: totalTarget, pct: overall, date: todayISO }),
         top: colorFor(overall), bg: fillFor(overall), color: colorFor(overall) },
       { label: t('pano.kpiDowntime'), value: fmtDuration(totalDown), sub: totalDown > 0 ? t('pano.downtimeYes') : t('pano.downtimeNo'),
         top: totalDown > 0 ? 'var(--pano-kotu)' : 'var(--pano-iyi)', bg: totalDown > 0 ? 'var(--pano-kotu-zemin)' : 'transparent',
@@ -134,11 +136,11 @@ export async function viewUretimPanosu(container) {
     ];
 
     const cards = recs.slice().sort((a, b) => a.wcName.localeCompare(b.wcName, 'tr')).map(r => {
-      const y = r.target > 0 ? Math.round(r.actual / r.target * 100) : 0;
+      const y = r.target > 0 ? Math.round(r.actual / r.target * 100) : 0;   // hesapKatalog: dayPlanPct
       const color = colorFor(y);
       const sub = [r.product, r.woNo].filter(Boolean).join(' · ');
       return `
-        <div class="pano-card">
+        <div class="pano-card"${hk('dayPlanPct', { actual: r.actual, target: r.target, pct: y, date: todayISO, label: r.woNo ? 'İE-' + r.woNo : '—' })}>
           <div class="pano-card-top">
             <div class="pano-card-name">${esc(r.wcName)}</div>
             <div class="pano-card-pct" style="color:${color};">%${y}</div>
@@ -166,7 +168,7 @@ export async function viewUretimPanosu(container) {
           <div class="pano-day-name">${esc(DAY_SHORT()[d.getDay()])}</div>
           <div class="pano-day-date">${esc(ddMM(d))}</div>
           <div class="pano-day-nums">${esc(plan || actual ? fmtTr(actual, '0') : '—')}<small> / ${esc(plan ? fmtTr(plan, '0') : '—')}</small></div>
-          <div class="pano-day-pct" style="color:${y === null ? 'var(--color-neutral-500)' : colorFor(y)};">${y === null ? '' : '%' + y}</div>
+          <div class="pano-day-pct" style="color:${y === null ? 'var(--color-neutral-500)' : colorFor(y)};"${y === null ? '' : hk('dayPlanTotalPct', { actual, target: plan, pct: y, date: fmtISO(d) })}>${y === null ? '' : '%' + y}</div>
         </div>`;
     }).join('');
 
@@ -184,7 +186,7 @@ export async function viewUretimPanosu(container) {
 
       <div class="pano-kpis">
         ${kpis.map(k => `
-          <div class="pano-kpi" style="border-top-color:${k.top}; background:${k.bg};">
+          <div class="pano-kpi" style="border-top-color:${k.top}; background:${k.bg};"${k.attrs || ''}>
             <div class="pano-kpi-label">${esc(k.label)}</div>
             <div class="pano-kpi-value" style="color:${k.color};">${esc(k.value)}</div>
             <div class="pano-kpi-sub">${esc(k.sub)}</div>

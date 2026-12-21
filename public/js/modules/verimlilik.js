@@ -19,6 +19,7 @@ import { t, bindLang } from '../core/i18n.js';
 import { downtimeMinutes } from '../core/capacity.js';
 import { fmtTr, fmtDuration, fmtDateTR, fmtPct } from '../core/format.js';
 import { createPeriodStrip, thresholdClass, kpiCard } from '../core/report.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const TARGET_THRESHOLD = 90;   // hedefEsigi: ≥eşik success, ≥eşik−20 warning, altı danger
 
@@ -75,7 +76,7 @@ export async function viewVerimlilik(container) {
           woNo: [wo.woNo, wo.splitLabel].filter(Boolean).join(' · ') || ('#' + p.workOrderId),
           workOrderId: p.workOrderId,
           planned, actual: m.actual, downtime: m.downtime,
-          pct: planned > 0 ? Math.round(m.actual / planned * 100) : null,
+          pct: planned > 0 ? Math.round(m.actual / planned * 100) : null,   // hesapKatalog: dayPlanPct
         };
       })
       .sort((a, b) => a.date.localeCompare(b.date)
@@ -84,7 +85,7 @@ export async function viewVerimlilik(container) {
     const totalPlan = rows.reduce((s, r) => s + r.planned, 0);
     const totalActual = rows.reduce((s, r) => s + r.actual, 0);
     const totalDowntime = rows.reduce((s, r) => s + r.downtime, 0);
-    const overallPct = totalPlan > 0 ? Math.round(totalActual / totalPlan * 100) : null;
+    const overallPct = totalPlan > 0 ? Math.round(totalActual / totalPlan * 100) : null;   // hesapKatalog: periodPlanPct
 
     return { rows, totalPlan, totalActual, totalDowntime, overallPct };
   }
@@ -108,7 +109,8 @@ export async function viewVerimlilik(container) {
         <div class="kpis" style="margin-top:16px;">
           ${kpiCard({ title: t('vr.kpiPlanned'), value: fmtTr(d.totalPlan, '0'), cls: 'accent', detail: t('vr.kpiPlannedFoot', { n: fmtTr(d.rows.length, '0') }) })}
           ${kpiCard({ title: t('vr.kpiActual'), value: fmtTr(d.totalActual, '0'), cls: 'accent', detail: t('vr.kpiActualFoot') })}
-          ${kpiCard({ title: t('vr.kpiOverall'), value: d.overallPct !== null ? fmtPct(d.overallPct) : '—', cls: thresholdClass(d.overallPct, TARGET_THRESHOLD), detail: t('vr.kpiThreshold', { n: TARGET_THRESHOLD }) })}
+          ${kpiCard({ title: t('vr.kpiOverall'), value: d.overallPct !== null ? fmtPct(d.overallPct) : '—', cls: thresholdClass(d.overallPct, TARGET_THRESHOLD), detail: t('vr.kpiThreshold', { n: TARGET_THRESHOLD }),
+            attrs: d.overallPct !== null ? hk('periodPlanPct', { actual: d.totalActual, target: d.totalPlan, pct: d.overallPct, n: d.rows.length, from: dates[0], to: dates[dates.length - 1] }) : '' })}
           ${kpiCard({ title: t('vr.kpiDowntime'), value: fmtDuration(d.totalDowntime), cls: d.totalDowntime > 0 ? 'warning' : 'success', style: 'font-size:24px;', detail: d.totalDowntime > 0 ? t('vr.downtimeYes') : t('vr.downtimeNo') })}
         </div>
 
@@ -136,7 +138,7 @@ export async function viewVerimlilik(container) {
               </td>
               <td class="mono num">${esc(fmtTr(r.planned))}</td>
               <td class="mono num">${esc(fmtTr(r.actual))}</td>
-              <td class="num">${r.pct !== null ? pctBadge(r.pct) : '—'}</td>
+              <td class="num"${r.pct !== null ? hk('dayPlanPct', { actual: r.actual, target: r.planned, pct: r.pct, date: r.date, label: r.woNo }) : ''}>${r.pct !== null ? pctBadge(r.pct) : '—'}</td>
               <td class="mono num">${esc(fmtDuration(r.downtime))}</td>
             </tr>`).join('')}</tbody>
           </table></div>
