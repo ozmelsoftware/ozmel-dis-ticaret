@@ -15,6 +15,7 @@ import { t, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDuration } from '../core/format.js';
 import { downtimeMinutes } from '../core/capacity.js';
 import { thresholdClass, startOfDay, mondayOf, addDays, parseISO } from '../core/report.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const operatorsApi = resource('operators');
 const operationsApi = resource('operations');
@@ -159,7 +160,7 @@ export async function viewOperators(container) {
     }
     const rows = [...groups.values()].map(g => {
       const scrapRate = (g.produced + g.scrap) > 0 ? Math.round(g.scrap / (g.produced + g.scrap) * 1000) / 10 : 0;
-      const targetPct = g.target > 0 ? Math.round(g.produced / g.target * 100) : null;
+      const targetPct = g.target > 0 ? Math.round(g.produced / g.target * 100) : null;   // hesapKatalog: operatorTargetPct
       // Silinmiş operatör: satırı atlama, adını "(silinmiş operatör)" göster.
       const name = operatorName.get(g.operatorId) || t('opr.deletedOperator');
       return { ...g, name, scrapRate, targetPct };
@@ -194,7 +195,8 @@ export async function viewOperators(container) {
               <td class="mono num">${esc(fmtTr(r.produced))}</td>
               <td class="mono num">${esc(fmtTr(r.scrap))}</td>
               <td class="num">${scrapBadge(r.scrapRate)}</td>
-              <td class="num">${r.targetPct !== null ? pctBadge(r.targetPct) : '<span class="text-muted">—</span>'}</td>
+              <td class="num"${r.targetPct !== null ? hk('operatorTargetPct', { produced: r.produced, target: r.target, pct: r.targetPct, records: r.records, name: r.name,
+                period: t({ haftalik: 'opr.perfRangeWeek', aylik: 'opr.perfRangeMonth', tumu: 'opr.perfRangeAll' }[range]) }) : ''}>${r.targetPct !== null ? pctBadge(r.targetPct) : '<span class="text-muted">—</span>'}</td>
               <td class="mono num">${r.downtime > 0 ? esc(fmtDuration(r.downtime)) : '—'}</td>
             </tr>`).join('')}</tbody>
           </table></div>

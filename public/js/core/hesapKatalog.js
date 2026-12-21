@@ -103,4 +103,36 @@ export const KATALOG = {
     tech: ['production.scrap_quantity · SUM · date ∈ [{from}, {to}]', 'production.actual_quantity · SUM · date ∈ [{from}, {to}]'],
     where: 'public/js/modules/uretimRaporu.js → compute()',
   },
+
+  // ---------- Genel Bakış / Kapasiteler / Görev Takibi / Operatör Performans ----------
+  wcLoad: {
+    f: 2, n: 2, src: ['planWeek', 'capacityDom'],
+    tech: ['machine_plans.target_quantity · SUM · work_center = {name} · date ∈ [{from}, {to}]', 'capacities.capacity · product_code = {code} · work_center = {name} (× 5)'],
+    where: 'public/js/modules/dashboard.js → workCenterLoad()',
+  },
+  bottleneckRel: {
+    f: 2, n: 2, src: ['routesCaps'],
+    tech: ['routes (sequence, work_center, operation, is_active) · product_code = {code}', 'capacities.capacity · MIN(adımlar)'],
+    where: ['public/js/modules/dashboard.js → render() (bnRows)', 'public/js/core/bottleneck.js → productBottleneck()'],
+  },
+  riskFinalWoPct: {
+    f: 1, n: 2, src: ['prodFinalWo', 'woTarget'],
+    tech: ['production.actual_quantity · SUM · work_order = {label}', 'work_orders.target_quantity · sequence = MAX(sequence) · order = {orderNo}'],
+    where: ['public/js/modules/dashboard.js → render() (risky)', 'public/js/core/eta.js → estimateCompletion()'],
+  },
+  machineRemainingShare: {
+    f: 2, n: 2, src: ['openWoRemaining'],
+    tech: ['work_orders.target_quantity − SUM(production.actual_quantity) · status = Aktif · work_center = {name} · kalan > 0'],
+    where: 'public/js/modules/capacities.js → makineDurumu() / machineCard()',
+  },
+  taskCompletion: {
+    f: 1, n: 1, src: ['taskRatio'],
+    tech: ['tasks.completion_ratio (0–1) × 100'],
+    where: 'public/js/modules/tasks.js → tabTasks()',
+  },
+  operatorTargetPct: {
+    f: 1, n: 2, src: ['prodOperator'],
+    tech: ['production.actual_quantity · SUM · operator = {name} · {period}', 'production.target_quantity · SUM · operator = {name} · {period}'],
+    where: 'public/js/modules/operators.js → renderPerf()',
+  },
 };

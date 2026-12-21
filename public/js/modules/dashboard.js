@@ -18,6 +18,7 @@ import { fmtTr, fmtDateTR } from '../core/format.js';
 import { fmtISO, parseISO, startOfDay, mondayOf, addDays } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
 import { estimateCompletion } from '../core/eta.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const OVERDUE_ROWS = 6;   // geciken görev tablosunda gösterilen satır (fazlası alt notta)
 const DAY_MS = 86400000;
@@ -89,7 +90,7 @@ export async function viewDashboard(container) {
       const daily = cap?.capacity ?? null;
       if (daily == null || daily <= 0) { undefinedWc.push(centers.label(wcId)); continue; }
       const weekly = daily * WORK_DAYS_PER_WEEK;
-      rows.push({ name: centers.label(wcId), plan: a.plan, cap: weekly, pct: Math.round(a.plan / weekly * 100) });
+      rows.push({ name: centers.label(wcId), plan: a.plan, cap: weekly, daily, domPid: dom.pid, pct: Math.round(a.plan / weekly * 100) });   // hesapKatalog: wcLoad
     }
     rows.sort((x, y) => y.pct - x.pct);
     return { rows, undefinedWc };
@@ -187,12 +188,12 @@ export async function viewDashboard(container) {
     const maxCap = Math.max(1, ...bnList.map(x => x.bn.capacity));
     const bnRows = bnList.map(({ pid, bn }) => {
       const p = products.byId.get(pid) || {};
-      const ratio = bn.capacity / maxCap;
+      const ratio = bn.capacity / maxCap;   // hesapKatalog: bottleneckRel
       const color = ratio < 0.15 ? 'var(--color-danger)' : 'var(--color-accent-500)';
       return `
         <div class="gb-bn-row">
           <a class="mono xlink gb-bn-code" href="#product-codes?id=${pid}">${esc(p.code || ('#' + pid))}</a>
-          <span class="gb-bar"><i style="width:${(ratio * 100).toFixed(1)}%; background:${color};"></i></span>
+          <span class="gb-bar"${hk('bottleneckRel', { cap: bn.capacity, maxCap, pct: Math.round(ratio * 100), wc: centers.label(bn.workCenterId), code: p.code || ('#' + pid) })}><i style="width:${(ratio * 100).toFixed(1)}%; background:${color};"></i></span>
           <a class="xlink gb-bn-station" href="#capacities?id=${pid}">${esc((p.name || '') + ' · ' + t('gb.bottleneckOf', { wc: centers.label(bn.workCenterId) }))}</a>
           <div class="mono gb-bn-cap">${esc(fmtTr(bn.capacity))}</div>
         </div>`;
@@ -200,11 +201,13 @@ export async function viewDashboard(container) {
 
     // --- İş Merkezi Doluluğu (bu hafta) ---
     const { rows: wcLoad, undefinedWc } = workCenterLoad(today);
+    const hafta = { from: fmtISO(mondayOf(today)), to: fmtISO(addDays(mondayOf(today), 6)) };
     const wcLoadRows = wcLoad.map(r => {
       const barColor = r.pct > 85 ? 'var(--color-danger)' : r.pct > 60 ? 'var(--color-warning)' : 'var(--color-accent-500)';
       const pctColor = r.pct > 100 ? 'var(--color-danger)' : 'var(--color-text)';
       return `
-        <div style="display:grid; grid-template-columns:minmax(0,1fr) 150px minmax(80px,1fr) 56px; gap:12px; align-items:center; padding:5px 0; font-size:13.5px;">
+        <div style="display:grid; grid-template-columns:minmax(0,1fr) 150px minmax(80px,1fr) 56px; gap:12px; align-items:center; padding:5px 0; font-size:13.5px;"${hk('wcLoad', {
+          plan: r.plan, cap: r.cap, daily: r.daily, pct: r.pct, name: r.name, code: products.byId.get(r.domPid)?.code || ('#' + r.domPid), ...hafta })}>
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(r.name)}</span>
           <span class="mono" style="text-align:right; color:var(--color-neutral-700);">${esc(fmtTr(r.plan))} / ${esc(fmtTr(r.cap))}</span>
           <span class="gb-bar"><i style="width:${Math.min(100, r.pct)}%; background:${barColor};"></i></span>
@@ -221,7 +224,7 @@ export async function viewDashboard(container) {
       const steps = (wosByOrder.get(order.id) || []).slice().sort((a, b) => (Number(b.sequence) || 0) - (Number(a.sequence) || 0));
       const finalWO = steps[0] || null;
       const est = finalWO ? estimateCompletion(finalWO, production, { today, fallbackRate: cap }) : null;
-      const pct = est ? Math.round(est.pct) : 0;
+      const pct = est ? Math.round(est.pct) : 0;   // hesapKatalog: riskFinalWoPct
       const delivery = order.requestedDeliveryDate ? parseISO(order.requestedDeliveryDate) : null;
       let reason = null;
       if (est && est.etaDate && delivery && est.etaDate > delivery) {
@@ -232,17 +235,20 @@ export async function viewDashboard(container) {
         if (remDays >= 0 && est.remaining / cap > remDays) reason = t('gb.riskCapacity');
       }
       if (!reason && shortProducts.has(F)) reason = t('gb.riskMaterial');
-      if (reason) risky.push({ order, F, pct, reason });
+      if (reason) risky.push({ order, F, pct, reason, est, finalWO });
     }
     risky.sort((a, b) => a.pct - b.pct);
     const riskyRows = risky.map(r => {
       const p = products.byId.get(r.F) || {};
+      const w = r.finalWO;
+      const rhk = (odak) => w ? hk('riskFinalWoPct', { done: r.est.produced, target: Number(w.targetQuantity) || 0, pct: r.pct, orderNo: r.order.orderNo || '',
+        label: 'İE-' + (r.order.orderNo ? r.order.orderNo + '-' + w.sequence : (w.woNo || w.id)) }, { odak }) : '';
       return `
         <div class="gb-risk-row">
           <a class="mono xlink" href="#orders?id=${r.order.id}">${esc(p.code || ('#' + r.F))}</a>
-          <span class="gb-bar"><i style="width:${Math.min(r.pct, 100)}%; background:var(--color-danger);"></i></span>
+          <span class="gb-bar"${rhk(false)}><i style="width:${Math.min(r.pct, 100)}%; background:var(--color-danger);"></i></span>
           <div class="gb-risk-reason">${esc((r.order.orderNo || '') + ' · ' + r.reason)}</div>
-          <div class="mono gb-risk-pct">%${r.pct}</div>
+          <div class="mono gb-risk-pct"${rhk(true)}>%${r.pct}</div>
         </div>`;
     }).join('');
 

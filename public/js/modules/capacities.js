@@ -16,6 +16,7 @@ import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
 import { collapsiblePanel } from '../core/collapsible.js';
 import { createCapacityHelpers, groupBySeq } from '../core/bottleneck.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const capApi = resource('capacities');
 const routesApi = resource('routes');
@@ -223,7 +224,7 @@ export async function viewCapacities(container, params) {
   }
 
   function machineCard(c, maxTotal) {
-    const share = c.total / maxTotal;
+    const share = c.total / maxTotal;   // hesapKatalog: machineRemainingShare
     const width = Math.max(share * 100, 2);
     const warn = share > 0.60;                              // yük payı eşiği — sarı, kritik yok
     const expanded = MACHINE_EXPANDED.has(c.wcId);
@@ -238,7 +239,7 @@ export async function viewCapacities(container, params) {
            <span class="cap-mstat-card-name" title="${esc(c.name)}">${esc(c.name)}</span>
            <span class="cap-mstat-card-ops">${esc(t('cap.machineOps', { n: c.list.length }))}</span>
          </div>
-         <div class="cap-mstat-bar"><i class="${warn ? 'warn' : ''}" style="width:${width}%"></i></div>
+         <div class="cap-mstat-bar"${hk('machineRemainingShare', { total: c.total, maxTotal, pct: Math.round(share * 100), n: c.list.length, name: c.name })}><i class="${warn ? 'warn' : ''}" style="width:${width}%"></i></div>
          <div class="cap-mstat-card-total mono">${esc(fmtTr(c.total))}</div>
        </div>
        <div class="cap-mstat-rows">

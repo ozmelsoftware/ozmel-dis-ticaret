@@ -17,6 +17,7 @@ import { t, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
 import { parseISO, startOfDay } from '../core/report.js';
 import { formatPhone } from '../core/phone.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const api = resource('tasks');
 const peopleApi = resource('task-people');
@@ -143,7 +144,7 @@ export async function viewTasks(container) {
     const head = cols.map((c, i) => `<th class="${i === 9 ? 'gt-num' : ''}">${esc(t(c))}</th>`).join('');
     const dash = t('common.dash');
     const bodyRows = sorted.map(g => {
-      const pct = g.completionRatio != null ? Math.round(g.completionRatio * 100) : 0;
+      const pct = g.completionRatio != null ? Math.round(g.completionRatio * 100) : 0;   // hesapKatalog: taskCompletion
       const kalan = g.status === 'Tamamlandı' || g.kalanGun == null ? dash
         : g.gecikti ? t('gt.overdueBy', { n: -g.kalanGun }) : t('gt.remainingDays', { n: g.kalanGun });
       return `
@@ -157,7 +158,7 @@ export async function viewTasks(container) {
           <td class="mono">${esc(g.dueDate ? fmtDateTR(g.dueDate) : dash)}</td>
           <td>${statusChip(g.status)}</td>
           <td>
-            <div class="gt-prog"><span class="gt-prog-bar"><i style="width:${pct}%;"></i></span><span class="mono gt-prog-pct">%${pct}</span></div>
+            <div class="gt-prog"${hk('taskCompletion', { raw: g.completionRatio ?? 0, pct })}><span class="gt-prog-bar"><i style="width:${pct}%;"></i></span><span class="mono gt-prog-pct">%${pct}</span></div>
           </td>
           <td class="gt-num"><span class="${g.gecikti ? 'gt-chip gt-chip-bad' : 'mono text-muted'}">${esc(kalan)}</span></td>
           <td class="text-muted gt-notes">${esc(g.notes || '')}</td>
