@@ -43,8 +43,10 @@ const SS = { filter: 'acik' };
 export async function viewSatisSiparisleri(container, params) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
   let products, ops, centers, orders, workOrders, production, routes, caps, wh, plans, statuses;
+  // Tüm siparişler (üretim dahil): sıradaki SP numarası bunlardan bulunur — yalnız satış
+  // siparişlerine bakılınca üretimdeki SP-…-0005 görülmüyor, aynı numara ikinci kez veriliyordu.
+  let allOrders;
   try {
-    let allOrders;
     [products, ops, centers, allOrders, workOrders, production, routes, caps, wh, plans, statuses] = await Promise.all([
       loadLookup('product-codes', mapProduct),
       loadLookup('operations', mapNamed),
@@ -567,7 +569,8 @@ export async function viewSatisSiparisleri(container, params) {
   }
 
   async function reload() {
-    orders = (await api.listAll()).data.filter(o => o.source === 'satis');
+    allOrders = (await api.listAll()).data;
+    orders = allOrders.filter(o => o.source === 'satis');
     render();
   }
 
@@ -698,7 +701,7 @@ export async function viewSatisSiparisleri(container, params) {
     const po = String(salesNo || '').trim();
     if (po) return `SP-${year}-${po}`;
     let max = 0;
-    for (const o of orders) {
+    for (const o of allOrders) {
       const m = String(o.orderNo || '').match(new RegExp('^SP-' + year + '-(\\d+)$'));
       if (m) max = Math.max(max, parseInt(m[1], 10));
     }
