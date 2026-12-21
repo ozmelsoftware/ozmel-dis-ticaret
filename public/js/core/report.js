@@ -6,6 +6,7 @@
 import { t, getLang } from './i18n.js';
 import { esc } from './states.js';
 import { fmtDateTR } from './format.js';
+import { icon } from './icons.js';
 
 export const DAY_NAMES = () => getLang() === 'en'
   ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -35,6 +36,15 @@ export function kpiCard({ title, value, cls = '', detail = '', style = '', attrs
     <div class="kpi-detail">${esc(detail)}</div></div>`;
 }
 
+// Gösterge şeridi (yeni tasarım) — etiket + değer (+ton: ok|wa|da|ac) + alt satır.
+// label/value/detail kaçırılır; attrs: kutuya eklenecek nitelikler (ör. hk()).
+export function kpiStrip(items) {
+  return `<div class="kstrip">${items.map(k => `<div class="kstrip-i"${k.attrs || ''}>
+    <span class="kstrip-l">${esc(k.label)}</span>
+    <span class="kstrip-v${k.tone ? ' r-' + k.tone : ''}">${esc(k.value)}</span>
+    ${k.detail ? `<span class="kstrip-d">${esc(k.detail)}</span>` : ''}</div>`).join('')}</div>`;
+}
+
 // Dönem şeridi — mod (günlük/haftalık/aylık) + çapa durumunu kapsar. Örneği MODÜL
 // düzeyinde bir kez oluşturun; ekrana dönünce seçili dönem korunur.
 export function createPeriodStrip(initialMod = 'gunluk') {
@@ -62,25 +72,28 @@ export function createPeriodStrip(initialMod = 'gunluk') {
     const d = parseISO(ds[0]); return `${MONTHS()[d.getMonth()]} ${d.getFullYear()}`;
   }
   function barHTML(ds) {
+    const today = fmtISO(new Date());
+    const now = ds.includes(today);
+    const modes = [['gunluk', t('ur.daily')], ['haftalik', t('ur.weekly')], ['aylik', t('ur.monthly')]];
+    const nowKey = MOD === 'gunluk' ? 'ur.isToday' : MOD === 'haftalik' ? 'ur.isThisWeek' : 'ur.isThisMonth';
     return `
-      <div class="ur-bar">
-        <div class="ur-modes">
-          <button type="button" class="ur-mode${MOD === 'gunluk' ? ' on' : ''}" data-mod="gunluk">${esc(t('ur.daily'))}</button>
-          <button type="button" class="ur-mode${MOD === 'haftalik' ? ' on' : ''}" data-mod="haftalik">${esc(t('ur.weekly'))}</button>
-          <button type="button" class="ur-mode${MOD === 'aylik' ? ' on' : ''}" data-mod="aylik">${esc(t('ur.monthly'))}</button>
-        </div>
+      <div class="toolbar ur-bar">
+        <div class="seg" role="radiogroup" aria-label="${esc(t('ur.periodAria'))}">${modes.map(([id, label]) =>
+          `<label class="seg-opt"><input type="radio" name="ur-mod" value="${id}"${MOD === id ? ' checked' : ''}>${esc(label)}</label>`).join('')}</div>
+        <span class="ur-sp"></span>
         <div class="ur-nav">
-          <button class="btn btn-ghost btn-sm" data-nav="prev">← ${esc(t('ur.prev'))}</button>
-          <span class="ur-period">${esc(title(ds))}</span>
-          <button class="btn btn-ghost btn-sm" data-nav="next">${esc(t('ur.next'))} →</button>
-          <button class="btn btn-ghost btn-sm" data-nav="today">${esc(t('ur.today'))}</button>
+          <button type="button" class="btn btn-secondary btn-sm btn-ico" data-nav="prev" aria-label="${esc(t('ur.prev'))}" title="${esc(t('ur.prev'))}">${icon('prev', 16)}</button>
+          <span class="ur-period mono">${esc(title(ds))}</span>
+          <button type="button" class="btn btn-secondary btn-sm btn-ico" data-nav="next" aria-label="${esc(t('ur.next'))}" title="${esc(t('ur.next'))}">${icon('next', 16)}</button>
         </div>
+        ${now ? `<span class="status-badge accent ur-now">${esc(t(nowKey))}</span>`
+          : `<button type="button" class="btn btn-ghost btn-sm" data-nav="today">${esc(t('ur.today'))}</button>`}
       </div>`;
   }
   // container.innerHTML barHTML(...) içerdikten sonra çağır; her yeniden çizimde tazele.
   function bind(container, onChange) {
-    container.querySelectorAll('.ur-mode').forEach(b =>
-      b.addEventListener('click', () => { MOD = b.dataset.mod; onChange(); }));
+    container.querySelectorAll('input[name="ur-mod"]').forEach(r =>
+      r.addEventListener('change', () => { MOD = r.value; onChange(); }));
     container.querySelector('[data-nav="prev"]')?.addEventListener('click', () => { shift(-1); onChange(); });
     container.querySelector('[data-nav="next"]')?.addEventListener('click', () => { shift(1); onChange(); });
     container.querySelector('[data-nav="today"]')?.addEventListener('click', () => { ANCHOR = null; onChange(); });

@@ -1065,24 +1065,52 @@ button.ug-chip-b { cursor: var(--imlec-el); }
   .ka-chk input { width: 20px; height: 20px; }
 }
 
-/* — üretim raporu (salt okunur pano) — */
-.ur-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.ur-modes { display: flex; gap: 4px; }
-.ur-mode { border: 1px solid var(--color-neutral-400); background: transparent; color: var(--color-neutral-700);
-  font: inherit; font-size: 13px; padding: 5px 14px; cursor: var(--imlec-el); }
-.ur-mode.on { background: var(--color-accent-900); border-color: var(--color-accent-900); color: #fff; }
-.ur-nav { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
-.ur-period { font-family: var(--font-heading); font-size: 15px; letter-spacing: 0.02em; }
+/* — Üretim Raporu (yeni tasarım, ekran 7): özet · gösterge şeridi · makine tablosu · katlanır ekler — */
+.kstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: var(--space-4);
+  background: var(--surface-card); border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.kstrip-i { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 20px; }
+.kstrip-i + .kstrip-i { border-left: 1px solid var(--line-soft); }
+.kstrip-l { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); }
+.kstrip-v { font-family: var(--font-heading); font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; }
+.kstrip-d { font-size: 12.5px; color: var(--color-muted); }
+.ur-sec { margin-bottom: var(--space-4); }
+.ur-sec-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 var(--space-2); }
+.ur-sec-h h3 { margin: 0; font-size: 16px; }
+.ur-sec-h span { font-size: 13px; color: var(--color-muted); }
+.ur-mt { min-width: 720px; }
+.ur-mt td { vertical-align: top; }
+.ur-mt tfoot th, .ur-mt tfoot td { border-top: 1px solid var(--line-soft); font-weight: 600; }
+.ur-pg { display: flex; align-items: center; gap: 10px; min-width: 170px; }
+.ur-pg .pbar { flex: 1; }
+.ur-more-s { font-weight: 400; color: var(--color-muted); }
+.ur-more-b { padding: 4px 8px 10px; }
+.ur-more .table-wrap { border: 0; box-shadow: none; background: transparent; }
+.mcard .ur-pg { min-width: 0; }
+@media (max-width: 900px) {
+  .kstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kstrip-i:nth-child(3) { border-left: 0; }
+  .kstrip-i:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
+}
+@media (max-width: 600px) {
+  .ur-bar .seg { display: flex; flex: 1 1 100%; }
+  .ur-bar .seg-opt { flex: 1 1 0; justify-content: center; min-height: 44px; }
+  .ur-sp { display: none; }
+  .ur-nav { flex: 1 1 auto; justify-content: space-between; }
+  .ur-period { min-width: 0; }
+  .kstrip-v { font-size: 22px; }
+  .kstrip-i { padding: 12px 14px; }
+}
+
+/* — üretim raporu / verimlilik: dönem şeridi (core/report.js barHTML; yeni tasarım ekran 7) — */
+.ur-bar { gap: 10px; margin-bottom: var(--space-4); }
+.ur-sp { flex: 1; }
+.ur-nav { display: inline-flex; align-items: center; gap: 8px; }
+.ur-period { min-width: 150px; font-size: 13.5px; text-align: center; }
 /* KPI değeri renk tonları (mevcut .kpi kartı üzerine) */
 .kpi-value.accent { color: var(--color-accent-500); }
 .kpi-value.success { color: var(--color-success); }
 .kpi-value.warning { color: var(--color-warning); }
 .kpi-value.danger { color: var(--color-danger); }
-/* uyarı satırları */
-.ur-warn { display: flex; gap: 8px; align-items: flex-start; padding: 9px 16px; font-size: 13px;
-  border-bottom: 1px solid var(--color-divider); }
-.ur-warn:last-child { border-bottom: none; }
-.ur-warn-ic { color: var(--color-warning); }
 /* tablolar: sayı kolonları sağa hizalı, mono */
 .ur-table th.num, .ur-table td.num { text-align: right; }
 .ur-table td.mono, .ur-table th.num { font-family: var(--font-mono); }
@@ -1090,7 +1118,8 @@ button.ug-chip-b { cursor: var(--imlec-el); }
 .ur-today-row td { background: var(--color-accent-100); }
 .ur-barcol { width: 200px; }
 .ur-bar-track { height: 8px; background: var(--color-neutral-200); overflow: hidden; }
-.ur-bar-track > i { display: block; height: 100%; }
+.ur-bar-track > i { display: block; height: 100%; background: var(--color-neutral-400); }
+.ur-bar-track > i.hot { background: var(--color-danger); }
 /* trend: çubuk = gerçek, dikey çizgi = plan */
 .ur-trend-track { position: relative; height: 10px; background: var(--color-neutral-100); }
 .ur-trend-track > i { display: block; height: 100%; background: var(--color-accent-400); }
@@ -2038,7 +2067,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .gb-kpi, .gt-kpi, .yr-kpi, .ss-kpi, .pano-kpi, .pano-card, .cap-mstat-card,
   .gsearch, .ss-modal, .uo-modal, .ss-badge, .stok-badge, .gt-chip, .gkr-chip,
   .flow, .flow a, .mflow, .how, .counter, .more, .rmenu, .rmenu-i, .summary-box, .alert,
-  .split-pick, .mcard { corner-shape: squircle; }
+  .split-pick, .mcard, .kstrip { corner-shape: squircle; }
 }
 
 @media (prefers-reduced-motion: reduce) {

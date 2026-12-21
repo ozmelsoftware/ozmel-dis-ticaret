@@ -658,6 +658,80 @@ anahtarlar yukarıdaki Kapasite Analizi tablosunda güncel. Kaldırılan anahtar
 | ka.exclSum | Hesaba katılmayan kayıtlar · {d} tarih, {n} kayıt | Excluded records · {d} dates, {n} records |
 | ka.excSave | Hariç tut | Exclude |
 
+### Üretim Raporu — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 7)
+
+Özet cümlesi + 4 gösterge (Planlanan, Üretilen, Fire oranı, Duruş) + uyarı satırları + makine tablosu
+(en geride olan üstte; Gerçekleşme çubuğu + rozet, "Giriş yok"). Duruş nedenleri, ürün bazında ve gün
+gün tablolar altta katlanır. Dönem şeridi (`core/report.js`, Verimlilik de kullanır) yeni görünümde:
+‹ › SVG oklar, "Bugün · gün sürüyor" rozeti ya da "Bugüne dön". Hesaplar değişmedi. Kaldırılan
+anahtarlar: `ur.subtitle`, `ur.kpiProduced`, `ur.kpiPlannedFoot`, `ur.kpiScrap`, `ur.kpiOverall`,
+`ur.kpiRecordsFoot`, `ur.kpiDowntime`, `ur.attention`. `ur.prev` / `ur.next` artık düğmenin erişilebilir
+adı (görünen ok SVG).
+
+Değeri değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ur.export | Dışa aktar | Export |
+| ur.today | Bugüne dön | Back to today |
+| ur.paretoTitle | Duruş nedenleri | Downtime reasons |
+| ur.paretoSub | en çok zaman kaybettiren üstte | biggest time loss first |
+| ur.machineTitle | Makine bazında | By machine |
+| ur.machineSub | en geride olan üstte | furthest behind first |
+| ur.productTitle | Ürün bazında | By product |
+| ur.trendTitle | Gün gün | Day by day |
+| ur.trendNote | dikey çizgi o günün planı | the vertical line is that day's plan |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ur.desc | Seçilen gün, hafta ya da ay için makine bazında plan ve gerçekleşen üretim, fire ve duruş. Salt okunur. | Planned and actual production, scrap and downtime by machine for the selected day, week or month. Read-only. |
+| ur.periodAria | Dönem | Period |
+| ur.isToday | Bugün · gün sürüyor | Today · day in progress |
+| ur.isThisWeek | Bu hafta · sürüyor | This week · in progress |
+| ur.isThisMonth | Bu ay · sürüyor | This month · in progress |
+| ur.sumToday | Bugünün özeti | Today's summary |
+| ur.sumDay | {date} özeti | Summary for {date} |
+| ur.sumWeek | Haftanın özeti | Week summary |
+| ur.sumMonth | Ayın özeti | Month summary |
+| ur.sumSoFar | {l} · şu ana kadar | {l} · so far |
+| ur.qty | {n} adet | {n} pcs |
+| ur.sumPlan | {m} makineye {plan} planlandı. | {plan} planned on {m} machines. |
+| ur.sumNoPlan | Bu dönem için Üretim Planı'nda iş yok. | No work in the Production Plan for this period. |
+| ur.sumAct | {m} makineden {actual} girildi. | {actual} entered from {m} machines. |
+| ur.sumActPct | {m} makineden {actual} girildi — planın {pct} kadarı. | {actual} entered from {m} machines — {pct} of plan. |
+| ur.sumNoAct | Henüz üretim girişi yok. | No production entered yet. |
+| ur.sumNoEntry | {n} makinede giriş yok. | {n} machines have no entries. |
+| ur.sumOngoingDay | Gün sürüyor: oran günün tüm planına göre, gün bitmeden düşük görünür. | The day is in progress: the rate is against the whole day's plan, so it looks low until the day ends. |
+| ur.sumOngoing | Dönem sürüyor: oran dönemin tüm planına göre, dönem bitmeden düşük görünür. | The period is in progress: the rate is against the whole period's plan, so it looks low until it ends. |
+| ur.kPlan | Planlanan | Planned |
+| ur.kPlanD | {n} makine · Üretim Planı'ndan | {n} machines · from Production Plan |
+| ur.kActual | Üretilen | Produced |
+| ur.kActualD | planın {pct} kadarı · {n} kayıt | {pct} of plan · {n} records |
+| ur.kActualNoPlan | {n} kayıt · plan yok | {n} records · no plan |
+| ur.kScrap | Fire oranı | Scrap rate |
+| ur.kDowntime | Duruş | Downtime |
+| ur.alNoEntry | {n} makinede bu dönemde giriş yok: | {n} machines have no entries in this period: |
+| ur.alNoEntryB | Planda işleri var; Üretim Girişi'nden girilmeli. | They have planned work; enter it in Production Entry. |
+| ur.goEntry | Üretim Girişi'ne git | Go to Production Entry |
+| ur.colPct | Gerçekleşme | Achievement |
+| ur.total | Toplam | Total |
+| ur.more | +{n} | +{n} |
+| ur.stOk | Hedefte | On target |
+| ur.stBehind | Geride | Behind |
+| ur.stFar | Çok geride | Far behind |
+| ur.stNoEntry | Giriş yok | No entry |
+| ur.howTitle | Bu rapor nasıl okunur? | How to read this report |
+| ur.howOk | %90 ve üstü | 90% and above |
+| ur.howBehind | %70–89 | 70–89% |
+| ur.howFar | %70 altı | below 70% |
+| ur.howNoEntry | planı var ama üretim girilmedi — veri eksik, kötü demek değil | has a plan but nothing was entered — missing data, not necessarily bad |
+| ur.howPctT | Gerçekleşme | Achievement |
+| ur.howPct | = üretilen ÷ planlanan. Plan, Üretim Planı'nda seçili dönemin bütün günlerine girilen hedeftir; gün ya da dönem bitmeden oran düşük görünür. Planı olmayan makinede oran yazılmaz. | = produced ÷ planned. The plan is the target entered in the Production Plan for every day of the selected period, so the rate looks low until the day or period ends. Machines without a plan show no rate. |
+| ur.howScrapT | Fire oranı | Scrap rate |
+| ur.howScrap | = fire ÷ (üretilen + fire); %2 ve altı yeşil, %5 üstü kırmızı. Duruş, kayıtlardaki duruş başlangıç–bitiş süresidir (molalar düşülür). | = scrap ÷ (produced + scrap); 2% or less is green, above 5% red. Downtime is the start–end time in the records (breaks deducted). |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

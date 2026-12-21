@@ -1,5 +1,10 @@
 # Claude Code brief — Genel Üretim Raporu (yeni ekran)
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`UretimRaporu.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 7. Özet cümlesi, gösterge şeridi, uyarı satırları, makine tablosu
+> (en geride üstte, "Giriş yok"); Pareto / ürün / gün gün tablolar altta katlanır. Dönem şeridinde
+> SVG oklar. Hesaplar (`compute`) DEĞİŞMEDİ.
+
 Tasarım kaynağı: `docs/tasarim/Genel-Uretim-Raporu.dc.html`
 Referans mantık: `docs/referans/v78.html` → `viewUretimRaporu()`
 

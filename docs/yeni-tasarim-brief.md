@@ -232,6 +232,13 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   örneği yerine çalışma saatlerinden gelen gerçek süre yazılır. Fark rozeti yuvarlanmış yüzdeden
   işaret alır (önce "+0%" çıkabiliyordu, şimdi "0%"); renk kuralı aynı (±%10 yeşil, düşük kırmızı,
   yüksek mavi), az veri satırında gri.
+- **Üretim Raporu:** tasarım gün sürerken karşılaştırmayı girilmiş vardiyanın hedefiyle yapıyor
+  ("Sabah hedefi" sütunu, "bu saatte beklenen %38", "giriş yapılanlarda %94"). Bugün böyle bir hesap
+  yok: gerçekleşme = üretilen ÷ seçili dönemin bütün planı (`periodAllPct`). Bu sütun ve sayılar
+  eklenmedi; özet cümlesi gün / dönem sürerken oranın düşük görüneceğini söylüyor. "Giriş yok"
+  yeni hesap değil: planı olan ama dönemde hiç üretim kaydı olmayan makine (kayıt sayımı). Fire
+  oranı bugünkü gibi tam sayı (%0,8 değil %1; denetimde ertelendi). Sıra "en geride olan üstte":
+  giriş yok → gerçekleşmesi düşük → planı olmayan (önce en çok duruşu olan üstteydi).
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -286,6 +293,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   tarihler satır satır ve "Hesaba geri kat" düğmeli; not süzgeci ve boş / mesai özeti de bu kutuda.
   "+ Tarih hariç tut" kutunun içinde tarih + açıklama formu açar. Arama yazarken süzer (önce Enter /
   alan dışına çıkınca). Telefonda kartlar (≤600 px).
+- **Üretim Raporu:** tasarımda olmayan duruş nedenleri (Pareto), ürün bazında ve gün gün tabloları
+  kaldırılmadı; makine tablosunun altında katlanır kutu (kapalı gelir; gün gün yalnız haftalık /
+  aylıkta). Uyarılar tasarımdaki rozetli satır yerine ortak uyarı satırı (⚠); bugünkü otomatik
+  uyarılar (genel gerçekleşme, fire, tek neden, neden girilmemiş, makine %70 altı) korunur, giriş yok
+  makinesinin "%0" uyarısı tekrar edilmez. "Giriş yok" uyarısında "Üretim Girişi'ne git" düğmesi.
+  Makine adının altında operasyon yok, plandaki ürün kodları var (plan kaydında operasyon tutulmuyor).
+  "Bugüne dön" düğmesi kaldı (bugünden başka döneme geçince rozetin yerinde). Dönem şeridi ortak
+  (`core/report.js`): Verimlilik de şimdiden yeni şeridi kullanıyor. Dışa aktar bugünkü gibi
+  "yakında" bildirimi. Telefonda makine kartları (≤600 px).
 
 ## Sıra ve teslim
 
