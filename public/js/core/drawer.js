@@ -148,6 +148,10 @@ export function openDrawer(opts) {
   }
 
   async function submit() {
+    // Kayıt/silme sürerken (düğme kilitli) gelen ikinci gönderim yok sayılır: Kaydet düğmesi
+    // <form> dışında olduğundan tek alanlı formlarda Enter tarayıcının örtük gönderimini
+    // tetikliyor, düğme kilitli olsa da ikinci istek gidiyordu.
+    if (saveBtn.disabled) return;
     clearErrors();
     saveBtn.disabled = true;
     saveBtn.textContent = t('action.saving');
