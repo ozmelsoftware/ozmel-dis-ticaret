@@ -197,8 +197,8 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   First Off kararı ve saatlik uygunsuz sayısı ayrı sütunlarda duruyor.
 - **Üretim Planı "Gün toplamı":** yeni bir toplam satırı (tasarımda var). Hesap: o gün planı olan
   makinelerin hedef toplamı + makine sayısı. Hedefi boş plan toplama 0 olarak girer ama makine sayısına
-  girer (ör. "0 · 1 makine"). Yeni plan eklerken adet hâlâ "kapasite" ile dolar (min(kapasite, kalan)
-  kararı `docs/hesap-denetimi.md`'de, sonraki işte).
+  girer (ör. "0 · 1 makine"). Yeni plan eklerken adet min(kapasite, iş emrinde kalan) ile dolar;
+  sunucu da kayıtta aynı tavanı uygular (migration 060, commit 92f665d, ayrı oturumdaki hesap işi).
 - **İş Emirleri sol liste çubuğu:** tasarımda çubuk adım sayısıyla dolu (8 / 10 adım → %80). Çubuk
   bugünkü formülde kaldı: bütün iş emirlerinde Σmin(üretilen, hedef) ÷ Σhedef (`orderQtyPct`).
   "x / y adım bitti" yazısı ayrıca gösteriliyor (hedefi tamamlanan adım). Bu yüzden ikisi farklı
