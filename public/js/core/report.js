@@ -55,7 +55,13 @@ export function createPeriodStrip(initialMod = 'gunluk') {
     const anchor = ANCHOR ? parseISO(ANCHOR) : startOfDay(new Date());
     if (MOD === 'gunluk') anchor.setDate(anchor.getDate() + dir);
     else if (MOD === 'haftalik') anchor.setDate(anchor.getDate() + dir * 7);
-    else anchor.setMonth(anchor.getMonth() + dir);
+    else {
+      // Gün korunur ama hedef ayın son gününe kırpılır: setMonth tek başına 31 Ocak + 1 ay = 3 Mart
+      // yapıyor (Şubat atlanıyordu; 31 Mart'tan geri 3 Mart'ta kalıyordu).
+      const day = anchor.getDate();
+      anchor.setDate(1); anchor.setMonth(anchor.getMonth() + dir);
+      anchor.setDate(Math.min(day, new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()));
+    }
     ANCHOR = fmtISO(anchor);
   }
   function title(ds) {
