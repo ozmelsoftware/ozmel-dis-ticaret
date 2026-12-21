@@ -198,6 +198,9 @@ export async function viewPurchaseRequests(container, params) {
       container.appendChild(howBox([listHow1(), esc(t('pr.how2'))], { title: t('pr.howTitle') }));
       return;
     }
+    // "Malzemesi seçilmemiş" süzgeci açıkken son malzemesiz isteğe malzeme atanınca süzgeç
+    // kendiliğinden kapanır: yoksa liste boş kalıyor, kapatacak düğme (uyarı satırı) da çizilmiyordu.
+    if (PR.noMat && !rows.some(r => !r.materialCodeId)) PR.noMat = false;
     const base = baseRows();
     const cnt = (k) => base.filter(r => kindOf(r) === k).length;
     container.appendChild(counterFilter({
