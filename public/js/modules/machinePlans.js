@@ -463,9 +463,15 @@ export async function viewMachinePlans(container) {
       hint.textContent = !sel.value ? '' : (cap == null ? t('mp.capNone') : t('mp.capHint', { n: fmtTr(cap) }));
       hint.classList.toggle('over', cap != null && qty.value.trim() !== '' && Number(qty.value) > cap);
     };
-    // Bugünkü kural: iş emri seçilince hedef = kapasite; plansız üründe önceki hedef korunur.
+    // İş emri seçilince hedef = MIN(kapasite, iş emrinde kalan) (21 Aralık, hesap-denetimi kararı);
+    // BE de kayıtta aynı tavanı uygular (migration 060). Plansız üründe önceki hedef korunur.
     sel.addEventListener('change', () => {
-      if (sel.value.startsWith('wo:')) { const cap = capOf(sel.value); qty.value = cap != null ? String(cap) : ''; }
+      if (sel.value.startsWith('wo:')) {
+        const cap = capOf(sel.value), wo = woById.get(Number(sel.value.slice(3)));
+        const kalan = wo ? Math.max(0, remaining(wo)) : null;
+        const h = cap == null ? (kalan || null) : (kalan != null && kalan > 0 ? Math.min(cap, kalan) : cap);
+        qty.value = h != null ? String(h) : '';
+      }
       else if (sel.value.startsWith('pr:') && plan?.targetQuantity != null) qty.value = String(plan.targetQuantity);
       updateHint();
     });

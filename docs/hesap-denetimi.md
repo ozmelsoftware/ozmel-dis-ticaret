@@ -11,6 +11,13 @@ Hiçbir şey çalıştırılmadı. Projeksiyon çekirdeği referansla 36 sipari�
 
 ## Kök neden (%17)
 
+> **Düzeltildi (21 Aralık, migration 060):** `machine_plans.capacity_target` ham hedefi saklar,
+> `target_quantity` = MIN(ham, iş emrinde gün başında kalan); kalan 0 ise MIN(ham, o gün üretilen).
+> Plan kaydında ve üretim değişince `MachinePlanRepository::recalcTargets` yeniden hesaplar.
+> Plan hedefini bölen olarak kullanan bütün ekranlar (Yönetim Raporu, Verimlilik, Üretim Raporu,
+> Üretim Panosu, Üretim Girişi başlığı) böylece düzeldi; Üretim Planı'nda iş emri seçilince
+> varsayılan hedef min(kapasite, kalan). Kutu metinleri güncellendi.
+
 `%17 = Gün toplamı ÷ Günlük hedef = 500 ÷ 2.950`. Günlük hedef =
 `machine_plans.target_quantity` (kapasiteden gelen ham değer) ve iş emrinde gün başında kalan
 miktarla sınırlanmıyor. 18 Aralık'ta vardiya hedefine bu sınır konmuştu, plan hedefine

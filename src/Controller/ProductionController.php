@@ -121,7 +121,10 @@ final class ProductionController
 
     private function recalc(int $workOrderId): void
     {
-        if ($workOrderId > 0) $this->repo->recalcTargets($workOrderId);
+        if ($workOrderId <= 0) return;
+        $this->repo->recalcTargets($workOrderId);
+        // Plan gunluk hedefi de bu is emrinin uretimine bagli (060): onceki gun uretimi degisince sonraki planlar
+        (new \App\Repository\MachinePlanRepository($this->ctx))->recalcTargets($workOrderId);
     }
 
     private function requireEditor(): void

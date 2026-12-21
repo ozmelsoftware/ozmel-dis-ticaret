@@ -53,7 +53,8 @@ final class MachinePlanController
             Response::invalid($v->errors());
         }
 
-        $id = $this->repo->create(MachinePlan::toColumns($input));
+        $id = $this->repo->create($this->columns($input));
+        $this->recalc($this->repo->find($id));
         Response::created(MachinePlan::fromRow($this->repo->find($id)));
     }
 
@@ -66,8 +67,9 @@ final class MachinePlanController
             Response::invalid($v->errors());
         }
 
+        $eski = $this->repo->find($id);
         try {
-            $this->repo->update($id, MachinePlan::toColumns($input), $input['updatedAt'] ?? null);
+            $this->repo->update($id, $this->columns($input), $input['updatedAt'] ?? null);
         } catch (RuntimeException $e) {
             if ($e->getMessage() === 'NOT_FOUND') {
                 Response::fail(404, 'Makine plani bulunamadi');
@@ -78,7 +80,26 @@ final class MachinePlanController
             throw $e;
         }
 
+        $this->recalc($this->repo->find($id));
         Response::ok(MachinePlan::fromRow($this->repo->find($id)));
+    }
+
+    /**
+     * Gelen targetQuantity = ham hedef (kapasiteden ya da elle) → capacity_target'a da yazilir;
+     * target_quantity ardindan recalcTargets ile is emrinde kalan miktara gore tavanlanir (21 Aralik, 060).
+     */
+    private function columns(array $input): array
+    {
+        $cols = MachinePlan::toColumns($input);
+        if (array_key_exists('target_quantity', $cols) && $this->repo->hasCapacityTarget()) {
+            $cols['capacity_target'] = $cols['target_quantity'];
+        }
+        return $cols;
+    }
+
+    private function recalc(?array $row): void
+    {
+        if ($row !== null && !empty($row['work_order_id'])) $this->repo->recalcTargets((int) $row['work_order_id']);
     }
 
     public function destroy(int $id): never
