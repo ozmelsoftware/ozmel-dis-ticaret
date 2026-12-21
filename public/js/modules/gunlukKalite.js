@@ -556,7 +556,7 @@ export async function viewGunlukKalite(container) {
         const values = {};
         for (const m of (rec.measurements || [])) values[m.pointId] = (m.values || []).map(v => v == null ? '' : v);
         foDraft = {
-          id: rec.id, checkTime: rec.checkTime || '', operatorName: rec.operatorName || '', woNo: rec.woNo || '',
+          id: rec.id, shift: rec.shift, checkTime: rec.checkTime || '', operatorName: rec.operatorName || '', woNo: rec.woNo || '',
           sampleCount: rec.sampleCount || SAMPLES, reasons: new Set(rec.reasons || []), note: rec.note || '', values,
         };
         foView = 'form'; render();
@@ -591,7 +591,9 @@ export async function viewGunlukKalite(container) {
     if (!canWrite) return;
     const pts = foPointsFor(product, operation);
     const payload = {
-      productCodeId: product, operationId: operation, date, shift,
+      // Liste günün bütün vardiyalarını gösterir: düzenlemede kaydın kendi vardiyası korunur,
+      // yeni kayıt üstte seçili vardiyaya yazılır.
+      productCodeId: product, operationId: operation, date, shift: foDraft.shift || shift,
       checkTime: foDraft.checkTime || null,
       operatorName: foDraft.operatorName || null,
       woNo: foDraft.woNo || null,
