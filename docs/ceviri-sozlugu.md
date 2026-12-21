@@ -1088,6 +1088,129 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Görev Takibi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 23)
+
+Liste: başlık + açıklama, "Günlük hatırlatmayı hazırla" + "+ Yeni Görev"; 4 sayaç-filtre (Açık,
+Geciken, Tamamlandı, Tümü); görünüm Liste · Kişiye göre · Pano · Kişiler; arama. Ayrıntı sayfası
+(`#tasks?id=`): çipler, gecikme uyarısı + "Yeni termin gir", İlerleme, Notlar ve geçmiş
+(`task_events`), Bilgiler. Sekmeler ve KPI kutuları kalktı. Kullanılan ortak anahtarlar:
+`gt.new`, `gt.overdueBy`, `gt.cardRateSub`, `gt.reminderSub`, `gt.peopleSub`, `gt.newPerson`,
+`gt.badgeOpen`, `gt.badgeOverdue`, `gt.copy*`, `gt.noReminders`, `gt.msg*`, `tsk.*` (çekmece),
+`tp.*`, `ts.*`, `prio.*`, `ss.cActions`.
+
+| Anahtar | TR | EN |
+|---|---|---|
+| gt.desc | Departman görevleri: kim sorumlu, termin ne, nerede kaldı. Geciken görevler en üstte. | Department tasks: who owns them, when they are due, where they stand. Overdue tasks first. |
+| gt.loadErr | Görevler yüklenemedi | Could not load tasks |
+| gt.reminderBtn | Günlük hatırlatmayı hazırla | Prepare daily reminder |
+| gt.cOpen | Açık | Open |
+| gt.cOpenD | Başlamadı ya da devam ediyor | Not started or in progress |
+| gt.cLate | Geciken | Overdue |
+| gt.cLateD | Termini geçmiş açık görev | Open tasks past their due date |
+| gt.cDone | Tamamlandı | Completed |
+| gt.cAll | Tümü | All |
+| gt.viewAria | Görünüm | View |
+| gt.vList | Liste | List |
+| gt.vPerson | Kişiye göre | By person |
+| gt.vBoard | Pano | Board |
+| gt.vPeople | Kişiler | People |
+| gt.searchPh | Görev, departman ya da kişi ara | Search task, department or person |
+| gt.searchPeoplePh | Kişi ara | Search people |
+| gt.sumN | {n} görev | {n} tasks |
+| gt.sumF | {total} görevden {n} tanesi gösteriliyor | Showing {n} of {total} tasks |
+| gt.emptyT | Henüz görev yok | No tasks yet |
+| gt.emptyB | "+ Yeni Görev" ile ilk görevi ekleyin. | Add the first task with "+ New Task". |
+| gt.emptyQ | Aramaya uyan kayıt yok. | No records match the search. |
+| gt.cNo | No | No |
+| gt.cTask | Görev | Task |
+| gt.cPrio | Öncelik | Priority |
+| gt.cDue | Termin | Due |
+| gt.cStatus | Durum | Status |
+| gt.helperOf | yardımcı {name} | helper {name} |
+| gt.notesN | {n} not | {n} notes |
+| gt.dueToday | Termin bugün | Due today |
+| gt.daysLeft | {n} gün kaldı | {n} days left |
+| gt.menuAria | {name} için işlemler | Actions for {name} |
+| gt.dMenuAria | Görev işlemleri | Task actions |
+| gt.open | Ayrıntıyı aç | Open details |
+| gt.markDone | Tamamlandı olarak işaretle | Mark as completed |
+| gt.reopen | Yeniden aç | Reopen |
+| gt.markedDone | Görev tamamlandı olarak işaretlendi | Task marked as completed |
+| gt.reopened | Görev yeniden açıldı | Task reopened |
+| gt.how1T | Sıralama: | Order: |
+| gt.how1 | Termini geçmiş açık görevler en üstte, sonra açık görevler termin sırasıyla, en sonda tamamlananlar. | Open tasks past their due date first, then open tasks by due date, completed tasks last. |
+| gt.how2T | İlerleme yüzdesi: | Progress percentage: |
+| gt.how2 | Hesaplanmaz; sorumlu kişi elle girer. Görevin ayrıntısında notlar ve kim neyi ne zaman değiştirdi görünür. | Not calculated; the owner enters it by hand. The task details show notes and who changed what and when. |
+| gt.pcPerson | Kişi | Person |
+| gt.pcTotal | Toplam | Total |
+| gt.pcHelper | Yardımcı olduğu | As helper |
+| gt.personSub | Sorumlu olunan görevler; geciken görevi olan en üstte | Tasks owned; people with overdue tasks first |
+| gt.noPersonTasks | Sorumlusu girilmiş görev yok. | No task has an owner yet. |
+| gt.bDist | Durum dağılımı | Status breakdown |
+| gt.bSoon | Yaklaşan ve geciken | Upcoming and overdue |
+| gt.bLate | Geciken görev | Overdue tasks |
+| gt.bLateD | Termini geçmiş, tamamlanmamış | Past due, not completed |
+| gt.bWeek | Bu hafta termini dolan | Due this week |
+| gt.bWeekD | Önümüzdeki 7 gün | Next 7 days |
+| gt.bRate | Tamamlanma oranı | Completion rate |
+| gt.kName | Ad soyad | Full name |
+| gt.kOpenN | Açık görev | Open tasks |
+| gt.openN | {n} açık | {n} open |
+| gt.rTitle | Günlük hatırlatma | Daily reminder |
+| gt.dNotFound | Görev bulunamadı | Task not found |
+| gt.dNotFoundB | Silinmiş ya da bağlantı yanlış olabilir. | It may have been deleted, or the link is wrong. |
+| gt.prioOf | {p} öncelik | {p} priority |
+| gt.deptOf | {d} departmanı | {d} department |
+| gt.primaryOf | sorumlu {name} | owner {name} |
+| gt.lateAlertB | Termin {date} idi, {n} gün geçti. | Due date was {date}; {n} days have passed. |
+| gt.lateAlert | Görev sürüyorsa yeni bir termin girin; artık gerekmiyorsa kapatın. Geciken görevler günlük hatırlatmada en üstte çıkar. | If the task is still running, enter a new due date; if it is no longer needed, close it. Overdue tasks come first in the daily reminder. |
+| gt.newDue | Yeni termin gir | Enter new due date |
+| gt.newDueTitle | Yeni termin | New due date |
+| gt.dueSaved | Termin güncellendi | Due date updated |
+| gt.pProgress | İlerleme | Progress |
+| gt.lastUpdate | son güncelleme {date} · {name} | last updated {date} · {name} |
+| gt.lastUpdateD | son güncelleme {date} | last updated {date} |
+| gt.progHint | Yüzdeyi sorumlu kişi elle girer. | The owner enters the percentage by hand. |
+| gt.progAria | İlerleme yüzdesi | Progress percentage |
+| gt.pNotes | Notlar ve geçmiş | Notes and history |
+| gt.notesSum | {n} not · {m} değişiklik | {n} notes · {m} changes |
+| gt.noteLbl | Not ekle | Add a note |
+| gt.notePh | Ne yapıldı, ne bekleniyor? | What was done, what is pending? |
+| gt.noteHint | Not, görevi açan herkese görünür. | Notes are visible to everyone who opens the task. |
+| gt.noteSave | Notu kaydet | Save note |
+| gt.noteSaved | Not kaydedildi | Note saved |
+| gt.noteAdded | not ekledi | added a note |
+| gt.unknownUser | Kullanıcı belirsiz | Unknown user |
+| gt.evCreated | Görevi oluşturdu | Created the task |
+| gt.fStatus | Durum | Status |
+| gt.fProgress | İlerleme | Progress |
+| gt.fDue | Termin | Due date |
+| gt.fPrio | Öncelik | Priority |
+| gt.fPrimary | Sorumlu | Owner |
+| gt.fSecondary | Yardımcı | Helper |
+| gt.fDept | Departman | Department |
+| gt.fSeq | Sıra no | Sequence no |
+| gt.fDesc | Görev tanımını değiştirdi | Changed the task description |
+| gt.fNotes | Önceki notları değiştirdi | Changed the earlier notes |
+| gt.oldNotes | Önceki notlar | Earlier notes |
+| gt.oldNotesSub | görev kaydındaki not alanı | notes field on the task record |
+| gt.oldNotesHelp | Yeni notları görevin ayrıntı sayfasından ekleyin; bu alan önceki notlar içindir. | Add new notes from the task details page; this field holds earlier notes. |
+| gt.histErr | Geçmiş yüklenemedi. | Could not load the history. |
+| gt.noHistory | Henüz not ya da değişiklik yok. | No notes or changes yet. |
+| gt.pInfo | Bilgiler | Details |
+| gt.kDept | Departman | Department |
+| gt.kPrimary | Sorumlu | Owner |
+| gt.kSecondary | Yardımcı | Helper |
+| gt.kPrio | Öncelik | Priority |
+| gt.kDue | Termin | Due date |
+| gt.kCreated | Oluşturan | Created by |
+| gt.dHow1T | İlerleme: | Progress: |
+| gt.dHow1 | Yüzde ve durum elle girilir; kaydırıcıyı bırakınca kaydedilir. Her değişiklik geçmişe kim ve ne zaman bilgisiyle yazılır. | Percentage and status are entered by hand; the slider saves when released. Every change is logged with who and when. |
+| gt.dHow2T | Gecikme: | Delay: |
+| gt.dHow2 | Termin bugünden önceyse ve görev tamamlanmadıysa görev gecikmiş sayılır; gün sayısı termin ile bugün arasındaki takvim günüdür. | A task counts as overdue when its due date is before today and it is not completed; the day count is calendar days between the due date and today. |
+
+Kaldırılan: `gt.subtitle`, `gt.kpiTotal`, `gt.kpiNotStarted`, `gt.kpiInProgress`, `gt.kpiDone`, `gt.kpiOverdue`, `gt.tabTasks`, `gt.tabPeopleSummary`, `gt.tabBoard`, `gt.tabReminder`, `gt.tabPeople`, `gt.listTitle`, `gt.listSub`, `gt.colSeq`, `gt.colTask`, `gt.colDept`, `gt.colPrimary`, `gt.colSecondary`, `gt.colPriority`, `gt.colDue`, `gt.colStatus`, `gt.colCompletion`, `gt.colRemaining`, `gt.colNotes`, `gt.remainingDays`, `gt.summaryTitle`, `gt.colPerson`, `gt.colTotalTasks`, `gt.colOpenTasks`, `gt.colCompleted`, `gt.colOverdue`, `gt.colHelper`, `gt.statusDist`, `gt.upcomingOverdue`, `gt.cardOverdue`, `gt.cardOverdueSub`, `gt.cardWeek`, `gt.cardWeekSub`, `gt.cardRate`, `gt.reminderTitle`, `gt.peopleTitle`, `gt.colName`, `gt.colEmail`, `gt.colPhone`, `gt.colOpen`, `tsk.title`, `tsk.subtitle`, `tsk.new`, `tsk.empty`, `tsk.subject`, `tsk.assignee`, `tsk.completion`, `tp.subtitle`, `tp.new`.
+
 ### Yönetim Raporu — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 22)
 
 Başlık + açıklama, Yazdır / PDF + Gönder; gün çubuğu (‹ tarih ›, gün adı, "Gün tamamlandı / Gün

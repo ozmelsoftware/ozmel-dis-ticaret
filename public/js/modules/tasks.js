@@ -1,247 +1,397 @@
-// Görev Takibi v2 — beş sekmeli çalışma alanı. Tasarım: Gorev-Takibi-v2.dc.html.
-// Sekmeler: Görevler · Kişi Özeti · Pano · Günlük Hatırlatma · Kişiler.
-// Kişiler sekmesi eski taskPeople.js'in yerini alır (o menü öğesi kaldırıldı).
+// Görev Takibi — yeni tasarım (docs/yeni-tasarim-brief.md ekran 23).
+//
+// Liste (#tasks): başlık + "Günlük hatırlatmayı hazırla" + "+ Yeni Görev"; 4 sayaç-filtre (Açık,
+// Geciken, Tamamlandı, Tümü); görünüm: Liste · Kişiye göre · Pano · Kişiler (+ hatırlatma, başlık
+// düğmesinden); arama. Liste sütunları: No · Görev (departman · sorumlu · yardımcı · n not) ·
+// Öncelik · Termin · Durum · ⋯. Satıra tıklayınca ayrıntı sayfası.
+// Ayrıntı (#tasks?id=N): çipler, gecikme uyarısı + "Yeni termin gir", İlerleme (elle girilen
+// yüzde + durum), Notlar ve geçmiş (task_events, migration 061 — GET tasks/{id}?op=gecmis,
+// POST tasks/{id}?op=not), Bilgiler.
 //
 // Sorumlular task_people'a FK (primaryAssigneeId / secondaryAssigneeId). Enum (durum/öncelik)
 // BE'de TR; ekranda ts.*/prio.* ile çevrilir. Türetilen: kalanGun = termin − bugün (yerel),
-// gecikti = durum≠Tamamlandı && kalanGun<0. Sekme durumu localStorage'da.
-// i18n: dil değişince VERİ ÇEKMEDEN yeniden çizilir (bindLang; veri closure'da).
+// gecikti = durum≠Tamamlandı && kalanGun<0. HESAP YOK: tamamlanma oranı elle girilir.
 
-import { resource } from '../core/api.js';
+import { resource, request } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
 import { FkSelect } from '../core/fkselect.js';
 import { toast } from '../core/toast.js';
-import { confirmDialog, errorState, esc } from '../core/states.js';
+import { confirmDialog, errorState, emptyState, esc } from '../core/states.js';
 import { loadLookup, TASK_STATUS_OPTIONS, TASK_PRIORITY_OPTIONS, withCurrent } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
 import { parseISO, startOfDay } from '../core/report.js';
 import { formatPhone } from '../core/phone.js';
+import { icon } from '../core/icons.js';
+import { pageHead, counterFilter, howBox, rowMenu, mobileCards, progressBar, alertRow } from '../core/ui.js';
 import { hk } from '../core/hesapKutusu.js';
 
 const api = resource('tasks');
 const peopleApi = resource('task-people');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
-
-const TAB_KEY = 'ozmel.gt.tab';
-const TABS = [
-  ['gorevler', 'gt.tabTasks'], ['kisiOzeti', 'gt.tabPeopleSummary'], ['pano', 'gt.tabBoard'],
-  ['hatirlatma', 'gt.tabReminder'], ['kisiler', 'gt.tabPeople'],
-];
 const DAY_MS = 86400000;
+const DONE = 'Tamamlandı';
+
+// Oturum boyu ekran durumu (ayrıntıdan dönünce korunur).
+const S = { filter: 'acik', view: 'liste', search: '' };
+const VIEWS = [['liste', 'gt.vList'], ['kisi', 'gt.vPerson'], ['pano', 'gt.vBoard'], ['kisiler', 'gt.vPeople']];
 
 // Enum gösterimi (BE TR): anahtar yoksa ham değer.
 const statusLabel = (v) => { if (!v) return t('common.dash'); const k = 'ts.' + v; const s = t(k); return s === k ? v : s; };
 const prioLabel = (v) => { if (!v) return t('common.dash'); const k = 'prio.' + v; const s = t(k); return s === k ? v : s; };
 const statusOptions = (cur) => withCurrent(TASK_STATUS_OPTIONS.map(o => ({ value: o.value, label: t('ts.' + o.value) })), cur);
 const prioOptions = (cur) => withCurrent(TASK_PRIORITY_OPTIONS.map(o => ({ value: o.value, label: t('prio.' + o.value) })), cur);
+const STATUS_TONE = { 'Başlamadı': 'neutral', 'Devam Ediyor': 'accent', 'Beklemede': 'warn', [DONE]: 'success' };
+const PRIO_CLS = { 'Yüksek': 'y', 'Orta': 'o', 'Düşük': 'd' };
+const statusBadge = (v) => `<span class="status-badge ${STATUS_TONE[v] || 'neutral'}">${esc(statusLabel(v))}</span>`;
+const prioPill = (v, key = '') => v
+  ? `<span class="gt-pr gt-pr-${PRIO_CLS[v] || 'd'}">${esc(key ? t(key, { p: prioLabel(v) }) : prioLabel(v))}</span>`
+  : `<span class="text-muted">${esc(t('common.dash'))}</span>`;
+const pctOf = (g) => g.completionRatio != null ? Math.round(g.completionRatio * 100) : 0;   // hesapKatalog: taskCompletion
 
-const statusChip = (v) => {
-  const cls = v === 'Tamamlandı' ? 'gt-chip-ok' : v === 'Devam Ediyor' ? 'gt-chip-warn' : 'gt-chip-neutral';
-  return `<span class="gt-chip ${cls}">${esc(statusLabel(v))}</span>`;
-};
-const prioChip = (v) => {
-  if (!v) return t('common.dash');
-  const cls = v === 'Yüksek' ? 'gt-chip-bad' : v === 'Orta' ? 'gt-chip-warn' : 'gt-chip-neutral';
-  return `<span class="gt-chip ${cls}">${esc(prioLabel(v))}</span>`;
-};
-
-export async function viewTasks(container) {
+export async function viewTasks(container, params = {}) {
+  const detailId = params.id && /^\d+$/.test(String(params.id)) ? Number(params.id) : null;
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
   let tasks, people;
+  let hist = null, histErr = null;   // ayrıntı: { events, meta }
   try {
-    people = await loadLookup('task-people', (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone }));
-    tasks = (await api.listAll()).data;
+    [people, tasks] = await Promise.all([
+      loadLookup('task-people', (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone })),
+      api.listAll().then(r => r.data),
+    ]);
   } catch (err) {
     container.innerHTML = '';
-    container.appendChild(errorState({ message: err.message, onRetry: () => viewTasks(container) }));
+    container.appendChild(errorState({ title: t('gt.loadErr'), message: err.message, err, onRetry: () => viewTasks(container, params) }));
     return;
   }
+  let reminders = [];   // hatırlatma kartlarının mesajları (kopyalama için)
 
-  let tab = localStorage.getItem(TAB_KEY) || 'gorevler';
-  if (!TABS.some(([id]) => id === tab)) tab = 'gorevler';
-  let reminders = [];   // Günlük Hatırlatma kartlarının mesajları (kopyalama için)
-
-  render();
-  bindLang(container, render);
+  // ---------------------------------------------------------------- ortak
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+  const dash = () => `<span class="text-muted">${esc(t('common.dash'))}</span>`;
+  const sub = (html, cls = '') => html ? `<span class="cell-sub${cls ? ' ' + cls : ''}">${html}</span>` : '';
+  const pName = (id) => id ? (people.byId.get(id)?.name || '#' + id) : '';
+  const byId = (id) => tasks.find(g => g.id === id);
 
   // Görevi türetilmiş alanlarla döndürür (termin, kalanGun, gecikti).
-  function computed() {
+  function derive(g) {
     const today = startOfDay(new Date());
-    return tasks.map(g => {
-      const due = g.dueDate ? parseISO(g.dueDate) : null;
-      const kalanGun = due ? Math.round((startOfDay(due) - today) / DAY_MS) : null;
-      const gecikti = g.status !== 'Tamamlandı' && kalanGun != null && kalanGun < 0;
-      return { ...g, due, kalanGun, gecikti };
-    });
+    const due = g.dueDate ? parseISO(g.dueDate) : null;
+    const kalanGun = due ? Math.round((startOfDay(due) - today) / DAY_MS) : null;
+    const gecikti = g.status !== DONE && kalanGun != null && kalanGun < 0;
+    return { ...g, due, kalanGun, gecikti };
   }
+  const computed = () => tasks.map(derive);
 
-  // Üç kademeli sıralama: geciken üstte · tamamlanmamış önce · termin sırası (termsiz sona).
+  // Üç kademeli sıralama: geciken üstte · tamamlanmamış önce · termin sırası (terminsiz sona).
   function sortTasks(rows) {
     return rows.slice().sort((a, b) => {
       if (a.gecikti !== b.gecikti) return a.gecikti ? -1 : 1;
-      const done = (r) => r.status === 'Tamamlandı' ? 1 : 0;
+      const done = (r) => r.status === DONE ? 1 : 0;
       if (done(a) !== done(b)) return done(a) - done(b);
       const ta = a.due ? a.due.getTime() : Infinity, tb = b.due ? b.due.getTime() : Infinity;
-      return ta - tb;
+      return ta - tb || (a.sequence ?? 1e9) - (b.sequence ?? 1e9);
     });
   }
+  const taskSub = (g) => [g.department, pName(g.primaryAssigneeId),
+    g.secondaryAssigneeId ? t('gt.helperOf', { name: pName(g.secondaryAssigneeId) }) : '',
+    g.noteCount ? t('gt.notesN', { n: g.noteCount }) : ''].filter(Boolean).join(' · ');
+  function dueHtml(g) {
+    if (!g.dueDate) return dash();
+    let note = '', cls = '';
+    if (g.gecikti) { note = t('gt.overdueBy', { n: -g.kalanGun }); cls = 'r-da'; }
+    else if (g.status !== DONE && g.kalanGun != null) note = g.kalanGun === 0 ? t('gt.dueToday') : t('gt.daysLeft', { n: g.kalanGun });
+    return `<span class="mono">${esc(fmtDateTR(g.dueDate))}</span>` + sub(esc(note), cls);
+  }
+  function statusHtml(g) {
+    const pct = pctOf(g);
+    const bar = g.status !== DONE && pct > 0
+      ? `<span class="gt-prog"${hk('taskCompletion', { raw: g.completionRatio ?? 0, pct })}>${progressBar(pct)}<span class="mono">%${pct}</span></span>` : '';
+    return `<div class="gt-st">${statusBadge(g.status)}${bar}</div>`;
+  }
+  const seqHtml = (g) => g.sequence != null ? `<span class="mono text-muted">${esc(String(g.sequence))}</span>` : '';
 
+  // ---------------------------------------------------------------- yazma
+  async function reloadTasks() {
+    try { tasks = (await api.listAll()).data; } catch (err) { toast(err.message, 'danger'); }
+  }
+  async function loadHist() {
+    try {
+      const r = await request('/tasks/' + detailId + '?op=gecmis');
+      hist = { events: r.data || [], meta: r.meta || {} }; histErr = null;
+    } catch (err) { hist = null; histErr = err; }
+  }
+  async function refresh() {
+    await reloadTasks();
+    if (detailId) await loadHist();
+    render();
+  }
+  async function patch(g, data, okKey) {
+    try {
+      await api.update(g.id, { ...data, updatedAt: g.updatedAt });
+      toast(t(okKey), 'success');
+    } catch (err) { toast(err.message, 'danger'); }
+    await refresh();
+  }
+  const markDone = (g) => patch(g, { status: DONE, completionRatio: 1 }, 'gt.markedDone');
+  const reopen = (g) => patch(g, { status: 'Devam Ediyor' }, 'gt.reopened');
+
+  async function removeTask(g) {
+    const ok = await confirmDialog({ title: t('tsk.deleteTitle'), body: t('tsk.deleteBody'), confirmLabel: t('action.delete'), danger: true });
+    if (!ok) return;
+    try { await api.remove(g.id); toast(t('tsk.deleted'), 'success'); }
+    catch (err) { toast(err.message, 'danger'); return; }
+    await reloadTasks();
+    if (detailId) location.hash = '#tasks'; else render();
+  }
+  function taskMenu(g, inDetail = false) {
+    if (!canWrite) return [];
+    const items = [];
+    if (!inDetail) items.push({ label: t('gt.open'), onClick: () => { location.hash = '#tasks?id=' + g.id; } });
+    if (!inDetail) items.push({ label: t('action.edit'), onClick: () => openTaskForm(g) });
+    if (!inDetail && g.status !== DONE) items.push({ label: t('gt.markDone'), onClick: () => markDone(g) });
+    if (g.status === DONE) items.push({ label: t('gt.reopen'), onClick: () => reopen(g) });
+    items.push({ label: t('action.delete'), danger: true, onClick: () => removeTask(g) });
+    return items;
+  }
+
+  // ---------------------------------------------------------------- çizim
   function render() {
+    container.innerHTML = '';
+    if (detailId) renderDetail(); else renderList();
+  }
+
+  function renderList() {
     const rows = computed();
-    const total = rows.length;
-    const notStarted = rows.filter(g => g.status === 'Başlamadı').length;
-    const inProgress = rows.filter(g => g.status === 'Devam Ediyor').length;
-    const onHold = rows.filter(g => g.status === 'Beklemede').length;
-    const done = rows.filter(g => g.status === 'Tamamlandı').length;
-    const overdue = rows.filter(g => g.gecikti);
-
-    const kpis = [
-      { label: t('gt.kpiTotal'), value: fmtTr(total), top: 'var(--color-accent-500)', color: 'var(--color-text)' },
-      { label: t('gt.kpiNotStarted'), value: fmtTr(notStarted), top: 'var(--color-neutral-500)', color: 'var(--color-text)' },
-      { label: t('gt.kpiInProgress'), value: fmtTr(inProgress), top: 'var(--color-warning)', color: 'var(--color-text)' },
-      { label: t('gt.kpiDone'), value: fmtTr(done), top: 'var(--color-success)', color: 'var(--color-text)' },
-      { label: t('gt.kpiOverdue'), value: fmtTr(overdue.length), top: overdue.length ? 'var(--color-danger)' : 'var(--color-success)', color: overdue.length ? 'var(--color-danger)' : 'var(--color-text)' },
-    ];
-
-    let body = '';
-    if (tab === 'gorevler') body = tabTasks(rows);
-    else if (tab === 'kisiOzeti') body = tabPeopleSummary(rows);
-    else if (tab === 'pano') body = tabBoard(rows, { total, notStarted, inProgress, onHold, done, overdue });
-    else if (tab === 'hatirlatma') body = tabReminder(rows);
-    else if (tab === 'kisiler') body = tabPeople(rows);
-
-    container.innerHTML = `
-      <div class="module-head">
-        <div>
-          <h2>${esc(t('menu.tasks'))}</h2>
-          <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('gt.subtitle'))}</div>
-        </div>
-        <button class="btn btn-primary" id="gt-add"${canWrite ? '' : ` disabled title="${esc(t('common.readonlyHint'))}"`}>${esc(t('gt.new'))}</button>
-      </div>
-      <div class="gt-kpis">
-        ${kpis.map(k => `<div class="gt-kpi" style="border-top-color:${k.top};">
-          <div class="gt-kpi-label">${esc(k.label)}</div>
-          <div class="gt-kpi-value" style="color:${k.color};">${esc(k.value)}</div></div>`).join('')}
-      </div>
-      <div class="gt-tabs">
-        ${TABS.map(([id, lbl]) => `<button type="button" class="gt-tab${id === tab ? ' on' : ''}" data-tab="${id}">${esc(t(lbl))}</button>`).join('')}
-      </div>
-      <div class="gt-tabbody">${body}</div>`;
-
-    container.querySelector('#gt-add').addEventListener('click', () => { if (canWrite) openTaskForm(null); });
-    container.querySelectorAll('.gt-tab').forEach(b => b.addEventListener('click', () => {
-      tab = b.dataset.tab; localStorage.setItem(TAB_KEY, tab); render();
+    const counts = {
+      acik: rows.filter(g => g.status !== DONE).length,
+      gecikti: rows.filter(g => g.gecikti).length,
+      tamam: rows.filter(g => g.status === DONE).length,
+      tum: rows.length,
+    };
+    const acts = [];
+    const remBtn = el('button', 'btn gt-remb' + (S.view === 'hatirlatma' ? ' on' : ''), esc(t('gt.reminderBtn')));
+    remBtn.type = 'button';
+    remBtn.id = 'gt-rem';
+    remBtn.setAttribute('aria-pressed', S.view === 'hatirlatma' ? 'true' : 'false');
+    remBtn.addEventListener('click', () => { S.view = S.view === 'hatirlatma' ? 'liste' : 'hatirlatma'; S.search = ''; render(); });
+    acts.push(remBtn);
+    if (canWrite) {
+      const add = el('button', 'btn btn-primary', esc(t('gt.new')));
+      add.type = 'button';
+      add.id = 'gt-add';
+      add.addEventListener('click', () => openTaskForm(null));
+      acts.push(add);
+    }
+    container.appendChild(pageHead({ title: t('menu.tasks'), desc: t('gt.desc'), actions: acts }));
+    container.appendChild(counterFilter({
+      items: [
+        { id: 'acik', n: counts.acik, label: t('gt.cOpen'), desc: t('gt.cOpenD') },
+        { id: 'gecikti', n: counts.gecikti, label: t('gt.cLate'), desc: t('gt.cLateD'), tone: counts.gecikti ? 'da' : '' },
+        { id: 'tamam', n: counts.tamam, label: t('gt.cDone'), tone: 'ok' },
+        { id: 'tum', n: counts.tum, label: t('gt.cAll') },
+      ],
+      active: S.view === 'liste' ? S.filter : '',
+      onChange: (id) => { S.filter = id; S.view = 'liste'; render(); },
     }));
-    bindTab();
+
+    const tools = el('div', 'toolbar ss-tools gt-tools');
+    const seg = el('div', 'seg');
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', t('gt.viewAria'));
+    seg.innerHTML = VIEWS.map(([v, k]) =>
+      `<label class="seg-opt"><input type="radio" name="gt-view" value="${v}"${S.view === v ? ' checked' : ''}>${esc(t(k))}</label>`).join('');
+    seg.addEventListener('change', (e) => { S.view = e.target.value; S.search = ''; render(); });
+    tools.appendChild(seg);
+    tools.appendChild(el('span', 'ur-sp'));
+    if (S.view === 'liste' || S.view === 'kisiler') {
+      const ph = t(S.view === 'liste' ? 'gt.searchPh' : 'gt.searchPeoplePh');
+      const box = el('div', 'search', `<input class="input" type="search" id="gt-search" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(S.search)}">`);
+      tools.appendChild(box);
+    }
+    container.appendChild(tools);
+    const body = el('div', 'gt-body');
+    container.appendChild(body);
+    const paint = () => {
+      body.innerHTML = '';
+      if (S.view === 'liste') body.appendChild(viewList(rows));
+      else if (S.view === 'kisi') body.appendChild(viewPerson(rows));
+      else if (S.view === 'pano') body.appendChild(viewBoard(rows, counts));
+      else if (S.view === 'kisiler') body.appendChild(viewPeople(rows));
+      else body.appendChild(viewReminder(rows));
+    };
+    tools.querySelector('#gt-search')?.addEventListener('input', (e) => { S.search = e.target.value; paint(); });
+    paint();
+    if (S.view === 'liste') container.appendChild(howBox([
+      `<b>${esc(t('gt.how1T'))}</b> ${esc(t('gt.how1'))}`,
+      `<b>${esc(t('gt.how2T'))}</b> ${esc(t('gt.how2'))}`,
+    ]));
   }
 
-  // ---- Sekme 1: Görev Listesi ----
-  function tabTasks(rows) {
-    const sorted = sortTasks(rows);
-    const cols = ['gt.colSeq', 'gt.colTask', 'gt.colDept', 'gt.colPrimary', 'gt.colSecondary', 'gt.colPriority',
-      'gt.colDue', 'gt.colStatus', 'gt.colCompletion', 'gt.colRemaining', 'gt.colNotes'];
-    const head = cols.map((c, i) => `<th class="${i === 9 ? 'gt-num' : ''}">${esc(t(c))}</th>`).join('');
-    const dash = t('common.dash');
-    const bodyRows = sorted.map(g => {
-      const pct = g.completionRatio != null ? Math.round(g.completionRatio * 100) : 0;   // hesapKatalog: taskCompletion
-      const kalan = g.status === 'Tamamlandı' || g.kalanGun == null ? dash
-        : g.gecikti ? t('gt.overdueBy', { n: -g.kalanGun }) : t('gt.remainingDays', { n: g.kalanGun });
-      return `
-        <tr class="${g.gecikti ? 'gt-row-late' : ''}${canWrite ? ' gt-row-click' : ''}"${canWrite ? ` data-task="${g.id}"` : ''}>
-          <td class="mono text-muted">${esc(g.sequence ?? dash)}</td>
-          <td>${esc(g.description || dash)}</td>
-          <td class="text-muted">${esc(g.department || dash)}</td>
-          <td class="mono">${esc(g.primaryAssigneeId ? people.label(g.primaryAssigneeId) : dash)}</td>
-          <td class="mono text-muted">${esc(g.secondaryAssigneeId ? people.label(g.secondaryAssigneeId) : dash)}</td>
-          <td>${prioChip(g.priority)}</td>
-          <td class="mono">${esc(g.dueDate ? fmtDateTR(g.dueDate) : dash)}</td>
-          <td>${statusChip(g.status)}</td>
-          <td>
-            <div class="gt-prog"${hk('taskCompletion', { raw: g.completionRatio ?? 0, pct })}><span class="gt-prog-bar"><i style="width:${pct}%;"></i></span><span class="mono gt-prog-pct">%${pct}</span></div>
-          </td>
-          <td class="gt-num"><span class="${g.gecikti ? 'gt-chip gt-chip-bad' : 'mono text-muted'}">${esc(kalan)}</span></td>
-          <td class="text-muted gt-notes">${esc(g.notes || '')}</td>
-        </tr>`;
-    }).join('');
-    return panel(t('gt.listTitle'), t('gt.listSub'), `
-      <div class="gt-tablewrap"><table class="gt-table gt-tasks">
-        <thead><tr>${head}</tr></thead>
-        <tbody>${bodyRows || emptyRow(cols.length, t('tsk.empty'))}</tbody>
-      </table></div>`);
+  const norm = (s) => String(s ?? '').toLocaleLowerCase('tr');
+  function viewList(rows) {
+    const f = S.filter;
+    const all = sortTasks(rows.filter(g => f === 'tum' ? true : f === 'tamam' ? g.status === DONE : f === 'gecikti' ? g.gecikti : g.status !== DONE));
+    const q = norm(S.search).trim();
+    const list = q ? all.filter(g => [g.description, g.department, pName(g.primaryAssigneeId), pName(g.secondaryAssigneeId), g.sequence]
+      .some(v => norm(v).includes(q))) : all;
+    const wrap = el('div');
+    if (!tasks.length) {
+      wrap.appendChild(emptyState({ title: t('gt.emptyT'), message: t('gt.emptyB'),
+        actionLabel: canWrite ? t('gt.new') : '', onAction: canWrite ? () => openTaskForm(null) : null }));
+      return wrap;
+    }
+    wrap.appendChild(el('p', 'ss-sum gt-sum', esc(q ? t('gt.sumF', { n: list.length, total: all.length }) : t('gt.sumN', { n: list.length }))));
+    if (!list.length) { wrap.appendChild(el('p', 'text-muted gt-none', esc(t('gt.emptyQ')))); return wrap; }
+    const box = el('div', 'has-cards');
+    const tw = el('div', 'table-wrap');
+    tw.innerHTML = `<table class="table gt-t">
+      <thead><tr><th scope="col" class="gt-no">${esc(t('gt.cNo'))}</th><th scope="col">${esc(t('gt.cTask'))}</th>
+        <th scope="col">${esc(t('gt.cPrio'))}</th><th scope="col">${esc(t('gt.cDue'))}</th><th scope="col">${esc(t('gt.cStatus'))}</th>
+        ${canWrite ? `<th scope="col" class="actions" aria-label="${esc(t('ss.cActions'))}"></th>` : ''}</tr></thead>
+      <tbody>${list.map(g => `<tr class="row-click" data-id="${g.id}">
+        <td class="gt-no">${seqHtml(g)}</td>
+        <td><a class="gt-l" href="#tasks?id=${g.id}">${esc(g.description || t('common.dash'))}</a>${sub(esc(taskSub(g)))}</td>
+        <td>${prioPill(g.priority)}</td><td>${dueHtml(g)}</td><td>${statusHtml(g)}</td>
+        ${canWrite ? '<td class="actions"></td>' : ''}</tr>`).join('')}</tbody></table>`;
+    if (canWrite) tw.querySelectorAll('tr[data-id]').forEach(tr => {
+      const g = list.find(x => x.id === Number(tr.dataset.id));
+      tr.querySelector('.actions').appendChild(rowMenu(taskMenu(g), { label: t('gt.menuAria', { name: '#' + (g.sequence ?? g.id) }) }));
+    });
+    tw.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (!tr || e.target.closest('a, button, .more, [data-hk]') || String(window.getSelection?.() || '')) return;
+      location.hash = '#tasks?id=' + tr.dataset.id;
+    });
+    box.appendChild(tw);
+    box.appendChild(mobileCards(list, {
+      rowId: (g) => g.id,
+      title: (g) => `${g.sequence != null ? `<span class="mono text-muted gt-mno">${esc(String(g.sequence))}</span>` : ''}${esc(g.description || t('common.dash'))}`,
+      sub: (g) => esc(taskSub(g)),
+      fields: [
+        { label: () => t('gt.cPrio'), html: (g) => prioPill(g.priority) },
+        { label: () => t('gt.cStatus'), html: (g) => statusHtml(g) },
+        { label: () => t('gt.cDue'), html: (g) => dueHtml(g), wide: true },
+      ],
+      menu: canWrite ? (g) => taskMenu(g) : null,
+      onOpen: (g) => { location.hash = '#tasks?id=' + g.id; },
+    }));
+    wrap.appendChild(box);
+    return wrap;
   }
 
-  // ---- Sekme 2: Kişi Özeti ----
-  function tabPeopleSummary(rows) {
+  function panel(titleKey, subText, inner, headExtra = null) {
+    const s = el('section', 'dt-pn');
+    s.innerHTML = `<div class="dt-pn-h"><h3>${esc(t(titleKey))}</h3>${subText ? `<span class="text-muted">${esc(subText)}</span>` : ''}</div>`;
+    if (headExtra) { s.firstChild.appendChild(el('span', 'ur-sp')); s.firstChild.appendChild(headExtra); }
+    if (typeof inner === 'string') s.appendChild(el('div', '', inner)); else s.appendChild(inner);
+    return s;
+  }
+
+  // Kişiye göre: sorumlu olduğu görev sayıları (eski "Kişi Özeti").
+  function viewPerson(rows) {
     const ids = [...new Set(rows.map(g => g.primaryAssigneeId).filter(v => v != null))];
-    const summary = ids.map(id => {
+    const sum = ids.map(id => {
       const mine = rows.filter(g => g.primaryAssigneeId === id);
-      const overdue = mine.filter(g => g.gecikti).length;
-      return {
-        id, name: people.label(id),
-        total: mine.length,
-        open: mine.filter(g => g.status !== 'Tamamlandı').length,
-        done: mine.filter(g => g.status === 'Tamamlandı').length,
-        overdue,
-        helper: rows.filter(g => g.secondaryAssigneeId === id).length,
-      };
-    }).sort((a, b) => b.overdue - a.overdue || b.total - a.total);
-    const bodyRows = summary.map(k => `
-      <tr>
-        <td class="gt-strong">${esc(k.name)}</td>
-        <td class="gt-num mono">${esc(fmtTr(k.total))}</td>
-        <td class="gt-num mono">${esc(fmtTr(k.open))}</td>
-        <td class="gt-num mono">${esc(fmtTr(k.done))}</td>
-        <td class="gt-num">${k.overdue ? `<span class="gt-chip gt-chip-bad">${esc(fmtTr(k.overdue))}</span>` : `<span class="mono text-muted">0</span>`}</td>
-        <td class="gt-num mono text-muted">${esc(fmtTr(k.helper))}</td>
-      </tr>`).join('');
-    const head = ['gt.colPerson', 'gt.colTotalTasks', 'gt.colOpenTasks', 'gt.colCompleted', 'gt.colOverdue', 'gt.colHelper']
-      .map((c, i) => `<th class="${i === 0 ? '' : 'gt-num'}">${esc(t(c))}</th>`).join('');
-    return panel(t('gt.summaryTitle'), '', `
-      <div class="gt-tablewrap"><table class="gt-table">
-        <thead><tr>${head}</tr></thead>
-        <tbody>${bodyRows || emptyRow(6, t('common.dash'))}</tbody>
-      </table></div>`);
+      return { id, name: pName(id), total: mine.length, open: mine.filter(g => g.status !== DONE).length,
+        done: mine.filter(g => g.status === DONE).length, late: mine.filter(g => g.gecikti).length,
+        helper: rows.filter(g => g.secondaryAssigneeId === id).length };
+    }).sort((a, b) => b.late - a.late || b.open - a.open || a.name.localeCompare(b.name, 'tr'));
+    if (!sum.length) return panel('gt.vPerson', '', `<p class="text-muted gt-none gt-pad">${esc(t('gt.noPersonTasks'))}</p>`);
+    const n = (v) => `<span class="mono">${esc(fmtTr(v))}</span>`;
+    const tw = el('div', 'table-wrap');
+    tw.innerHTML = `<table class="table gt-pt"><thead><tr>
+      <th scope="col">${esc(t('gt.pcPerson'))}</th><th scope="col" class="num">${esc(t('gt.cOpen'))}</th>
+      <th scope="col" class="num">${esc(t('gt.cLate'))}</th><th scope="col" class="num">${esc(t('gt.cDone'))}</th>
+      <th scope="col" class="num">${esc(t('gt.pcTotal'))}</th><th scope="col" class="num">${esc(t('gt.pcHelper'))}</th></tr></thead>
+      <tbody>${sum.map(k => `<tr><td class="prc-b">${esc(k.name)}</td><td class="num">${n(k.open)}</td>
+        <td class="num">${k.late ? `<b class="mono r-da">${esc(fmtTr(k.late))}</b>` : n(0)}</td><td class="num">${n(k.done)}</td>
+        <td class="num">${n(k.total)}</td><td class="num">${n(k.helper)}</td></tr>`).join('')}</tbody></table>`;
+    const box = el('div', 'has-cards');
+    box.appendChild(tw);
+    box.appendChild(mobileCards(sum, {
+      rowId: (k) => k.id, title: (k) => esc(k.name),
+      aside: (k) => k.late ? `<b class="mono r-da">${esc(t('gt.badgeOverdue', { n: k.late }))}</b>` : '',
+      fields: [
+        { label: () => t('gt.cOpen'), html: (k) => n(k.open) },
+        { label: () => t('gt.cDone'), html: (k) => n(k.done) },
+        { label: () => t('gt.pcTotal'), html: (k) => n(k.total) },
+        { label: () => t('gt.pcHelper'), html: (k) => n(k.helper) },
+      ],
+    }));
+    return panel('gt.vPerson', t('gt.personSub'), box);
   }
 
-  // ---- Sekme 3: Pano ----
-  function tabBoard(rows, s) {
-    const dist = [
-      ['Başlamadı', s.notStarted], ['Devam Ediyor', s.inProgress], ['Beklemede', s.onHold], ['Tamamlandı', s.done],
-    ];
+  // Pano: durum dağılımı + yaklaşan/geciken (bugünkü sayımlar).
+  function viewBoard(rows, c) {
+    const dist = ['Başlamadı', 'Devam Ediyor', 'Beklemede', DONE].map(st => [st, rows.filter(g => g.status === st).length]);
     const maxD = Math.max(1, ...dist.map(d => d[1]));
-    const distHTML = dist.map(([st, n]) => {
-      const color = st === 'Tamamlandı' ? 'var(--color-success)' : st === 'Devam Ediyor' ? 'var(--color-warning)' : 'var(--color-accent-500)';
-      return `<div class="gt-dist-row">
-        <div class="gt-dist-label">${esc(statusLabel(st))}</div>
-        <span class="gt-bar"><i style="width:${(n / maxD * 100).toFixed(1)}%; background:${color};"></i></span>
-        <div class="mono gt-dist-n">${esc(fmtTr(n))}</div></div>`;
-    }).join('');
-
-    const week = rows.filter(g => g.status !== 'Tamamlandı' && g.kalanGun != null && g.kalanGun >= 0 && g.kalanGun <= 7).length;
-    const rate = s.total ? Math.round(s.done / s.total * 100) : 0;
-    const cards = [
-      { label: t('gt.cardOverdue'), value: fmtTr(s.overdue.length), sub: t('gt.cardOverdueSub'), color: s.overdue.length ? 'var(--color-danger)' : 'var(--color-success)' },
-      { label: t('gt.cardWeek'), value: fmtTr(week), sub: t('gt.cardWeekSub'), color: 'var(--color-warning)' },
-      { label: t('gt.cardRate'), value: '%' + rate, sub: t('gt.cardRateSub', { done: fmtTr(s.done), total: fmtTr(s.total) }), color: 'var(--color-success)' },
-    ];
-    const cardsHTML = cards.map(c => `
-      <div class="gt-sumcard">
-        <div><div class="gt-sumcard-label">${esc(c.label)}</div><div class="gt-sumcard-sub">${esc(c.sub)}</div></div>
-        <div class="gt-sumcard-val" style="color:${c.color};">${esc(c.value)}</div>
-      </div>`).join('');
-
-    return `<div class="gt-board">
-      ${panel(t('gt.statusDist'), '', `<div class="gt-dist">${distHTML}</div>`)}
-      ${panel(t('gt.upcomingOverdue'), '', `<div class="gt-sumcards">${cardsHTML}</div>`)}
-    </div>`;
+    const tone = { [DONE]: 'ok', 'Devam Ediyor': '', 'Beklemede': 'wa', 'Başlamadı': '' };
+    const distHtml = `<div class="gt-dist">${dist.map(([st, k]) => `<div class="gt-dist-r"><span>${esc(statusLabel(st))}</span>
+      ${progressBar(k / maxD * 100, { tone: tone[st] })}<span class="mono">${esc(fmtTr(k))}</span></div>`).join('')}</div>`;
+    const week = rows.filter(g => g.status !== DONE && g.kalanGun != null && g.kalanGun >= 0 && g.kalanGun <= 7).length;
+    const rate = c.tum ? Math.round(c.tamam / c.tum * 100) : 0;
+    const card = (lbl, d, v, cls = '') => `<div class="gt-sc"><div><div class="gt-sc-l">${esc(lbl)}</div><div class="text-muted">${esc(d)}</div></div><div class="gt-sc-v mono ${cls}">${esc(v)}</div></div>`;
+    const cards = `<div class="gt-scs">${card(t('gt.bLate'), t('gt.bLateD'), fmtTr(c.gecikti), c.gecikti ? 'r-da' : '')}
+      ${card(t('gt.bWeek'), t('gt.bWeekD'), fmtTr(week), week ? 'r-wa' : '')}
+      ${card(t('gt.bRate'), t('gt.cardRateSub', { done: fmtTr(c.tamam), total: fmtTr(c.tum) }), '%' + rate, 'r-ok')}</div>`;
+    const grid = el('div', 'dt-two gt-board');
+    grid.appendChild(panel('gt.bDist', '', distHtml));
+    grid.appendChild(panel('gt.bSoon', '', cards));
+    return grid;
   }
 
-  // ---- Sekme 4: Günlük Hatırlatma ----
-  function tabReminder(rows) {
+  // Kişiler: görev atanabilecek kişiler (eski taskPeople.js).
+  function viewPeople(rows) {
+    const q = norm(S.search).trim();
+    const list = people.rows.filter(p => !q || [p.name, p.email, p.phone].some(v => norm(v).includes(q)));
+    const openOf = (id) => rows.filter(g => g.primaryAssigneeId === id && g.status !== DONE).length;
+    let add = null;
+    if (canWrite) {
+      add = el('button', 'btn btn-sm', esc(t('gt.newPerson')));
+      add.type = 'button';
+      add.id = 'gt-add-person';
+      add.addEventListener('click', () => openPersonForm(null));
+    }
+    if (!people.rows.length) return panel('gt.vPeople', t('gt.peopleSub'), `<p class="text-muted gt-none gt-pad">${esc(t('tp.empty'))}</p>`, add);
+    if (!list.length) return panel('gt.vPeople', t('gt.peopleSub'), `<p class="text-muted gt-none gt-pad">${esc(t('gt.emptyQ'))}</p>`, add);
+    const menu = (p) => canWrite ? [
+      { label: t('action.edit'), onClick: () => openPersonForm(p) },
+      { label: t('action.delete'), danger: true, onClick: () => removePerson(p) },
+    ] : [];
+    const mail = (p) => p.email ? `<a class="prc-rl" href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : dash();
+    const tel = (p) => p.phone ? `<span class="mono">${esc(formatPhone(p.phone))}</span>` : dash();
+    const box = el('div', 'has-cards');
+    const tw = el('div', 'table-wrap');
+    tw.innerHTML = `<table class="table gt-ppl"><thead><tr><th scope="col">${esc(t('gt.kName'))}</th><th scope="col">${esc(t('field.email'))}</th>
+      <th scope="col">${esc(t('field.phone'))}</th><th scope="col" class="num">${esc(t('gt.kOpenN'))}</th>
+      ${canWrite ? `<th scope="col" class="actions" aria-label="${esc(t('ss.cActions'))}"></th>` : ''}</tr></thead>
+      <tbody>${list.map(p => `<tr data-id="${p.id}"><td class="prc-b">${esc(p.name || '')}</td><td>${mail(p)}</td><td>${tel(p)}</td>
+        <td class="num mono">${esc(fmtTr(openOf(p.id)))}</td>${canWrite ? '<td class="actions"></td>' : ''}</tr>`).join('')}</tbody></table>`;
+    if (canWrite) tw.querySelectorAll('tr[data-id]').forEach(tr => {
+      const p = list.find(x => x.id === Number(tr.dataset.id));
+      tr.querySelector('.actions').appendChild(rowMenu(menu(p), { label: t('gt.menuAria', { name: p.name }) }));
+    });
+    box.appendChild(tw);
+    box.appendChild(mobileCards(list, {
+      rowId: (p) => p.id, title: (p) => esc(p.name || ''),
+      aside: (p) => `<span class="mono">${esc(t('gt.openN', { n: openOf(p.id) }))}</span>`,
+      fields: [{ label: () => t('field.email'), html: mail, wide: true }, { label: () => t('field.phone'), html: tel, wide: true }],
+      menu: canWrite ? menu : null,
+    }));
+    return panel('gt.vPeople', t('gt.peopleSub'), box, add);
+  }
+
+  // Günlük hatırlatma: sorumlu başına açık görevler, kopyalanacak mesaj.
+  function viewReminder(rows) {
     const ids = [...new Set(rows.map(g => g.primaryAssigneeId).filter(v => v != null))];
     reminders = ids.map(id => {
-      const open = rows.filter(g => g.primaryAssigneeId === id && g.status !== 'Tamamlandı')
+      const open = rows.filter(g => g.primaryAssigneeId === id && g.status !== DONE)
         .sort((a, b) => (a.due ? a.due.getTime() : Infinity) - (b.due ? b.due.getTime() : Infinity));
       if (!open.length) return null;
       const p = people.byId.get(id) || {};
@@ -255,71 +405,201 @@ export async function viewTasks(container) {
       const msg = t('gt.msgGreeting', { name: p.name || '' }) + '\n' + lines.join('\n');
       return { id, name: p.name || '', phone: p.phone ? formatPhone(p.phone) : '', openCount: open.length, late, msg };
     }).filter(Boolean);
-
-    const badge = (r) => t('gt.badgeOpen', { n: r.openCount }) + (r.late ? ' · ' + t('gt.badgeOverdue', { n: r.late }) : '');
-    const cards = reminders.map((r, i) => `
-      <div class="gt-rem">
-        <div class="gt-rem-head">
-          <span class="gt-strong">${esc(r.name)}</span>
-          <span class="mono text-muted" style="font-size:12.5px;">${esc(r.phone)}</span>
-          <span class="gt-chip ${r.late ? 'gt-chip-bad' : 'gt-chip-neutral'}" style="margin-left:auto;">${esc(badge(r))}</span>
-          <button class="btn btn-secondary btn-sm gt-copy" data-i="${i}">${esc(t('gt.copy'))}</button>
-        </div>
-        <pre class="gt-rem-msg">${esc(r.msg)}</pre>
-      </div>`).join('');
-    return panel(t('gt.reminderTitle'), t('gt.reminderSub'),
-      cards ? `<div class="gt-rems">${cards}</div>` : `<div class="text-muted" style="padding:8px 0;">${esc(t('gt.noReminders'))}</div>`);
+    const inner = el('div', 'gt-rems');
+    if (!reminders.length) inner.innerHTML = `<p class="text-muted gt-none">${esc(t('gt.noReminders'))}</p>`;
+    reminders.forEach((r, i) => {
+      const c = el('div', 'gt-rem', `<div class="gt-rem-h"><span class="prc-b">${esc(r.name)}</span>
+        ${r.phone ? `<span class="mono text-muted">${esc(r.phone)}</span>` : ''}
+        <span class="status-badge ${r.late ? 'danger' : 'neutral'}">${esc(t('gt.badgeOpen', { n: r.openCount }) + (r.late ? ' · ' + t('gt.badgeOverdue', { n: r.late }) : ''))}</span>
+        <span class="ur-sp"></span><button type="button" class="btn btn-sm gt-copy" data-i="${i}">${esc(t('gt.copy'))}</button></div>
+        <pre class="gt-rem-msg">${esc(r.msg)}</pre>`);
+      inner.appendChild(c);
+    });
+    inner.addEventListener('click', async (e) => {
+      const b = e.target.closest('.gt-copy');
+      const r = b && reminders[Number(b.dataset.i)];
+      if (!r) return;
+      try { await navigator.clipboard.writeText(r.msg); toast(t('gt.copied'), 'success'); }
+      catch { toast(t('gt.copyFail'), 'danger'); }
+    });
+    return panel('gt.rTitle', t('gt.reminderSub'), inner);
   }
 
-  // ---- Sekme 5: Kişiler (eski taskPeople.js) ----
-  function tabPeople(rows) {
-    const dash = t('common.dash');
-    const openOf = (id) => rows.filter(g => g.primaryAssigneeId === id && g.status !== 'Tamamlandı').length;
-    const bodyRows = people.rows.map(p => `
-      <tr>
-        <td class="gt-strong">${esc(p.name || '')}</td>
-        <td class="mono">${p.email ? `<a class="xlink" href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : dash}</td>
-        <td class="mono">${esc(p.phone ? formatPhone(p.phone) : dash)}</td>
-        <td class="gt-num mono">${esc(fmtTr(openOf(p.id)))}</td>
-        ${canWrite ? `<td class="gt-num"><div class="gt-acts">
-          <button class="btn btn-ghost btn-sm" data-pedit="${p.id}">${esc(t('action.edit'))}</button>
-          <button class="btn btn-danger btn-sm" data-pdel="${p.id}">${esc(t('action.delete'))}</button></div></td>` : ''}
-      </tr>`).join('');
-    const head = `<th>${esc(t('gt.colName'))}</th><th>${esc(t('gt.colEmail'))}</th><th>${esc(t('gt.colPhone'))}</th><th class="gt-num">${esc(t('gt.colOpen'))}</th>${canWrite ? '<th class="gt-num"></th>' : ''}`;
-    const addBtn = canWrite ? `<button class="btn btn-secondary btn-sm" id="gt-add-person">${esc(t('gt.newPerson'))}</button>` : '';
-    return panel(t('gt.peopleTitle'), t('gt.peopleSub'), `
-      <div class="gt-tablewrap"><table class="gt-table">
-        <thead><tr>${head}</tr></thead>
-        <tbody>${bodyRows || emptyRow(canWrite ? 5 : 4, t('tp.empty'))}</tbody>
-      </table></div>`, addBtn);
+  // ---------------------------------------------------------------- ayrıntı sayfası
+  const dt = (iso) => iso ? `${fmtDateTR(String(iso).slice(0, 10))} ${String(iso).slice(11, 16)}` : '';
+  function renderDetail() {
+    const back = el('a', 'dt-back', `${icon('prev', 14)}<span>${esc(t('menu.tasks'))}</span>`);
+    back.href = '#tasks';
+    container.appendChild(back);
+    const raw = byId(detailId);
+    if (!raw) {
+      container.appendChild(emptyState({ title: t('gt.dNotFound'), message: t('gt.dNotFoundB'),
+        actionLabel: t('menu.tasks'), onAction: () => { location.hash = '#tasks'; } }));
+      return;
+    }
+    const g = derive(raw);
+    const meta = hist?.meta || {};
+
+    // Başlık
+    const head = el('div', 'module-head page-head dt-head');
+    const left = el('div', 'page-head-text');
+    left.appendChild(el('div', 'dt-chips',
+      `<span class="mono text-muted">#${esc(String(g.sequence ?? g.id))}</span>${g.priority ? prioPill(g.priority, 'gt.prioOf') : ''}${statusBadge(g.status)}`
+      + (g.gecikti ? `<span class="status-badge danger">${esc(t('gt.overdueBy', { n: -g.kalanGun }))}</span>` : '')));
+    left.appendChild(el('h2', 'dt-h', esc(g.description || t('common.dash'))));
+    const desc = [g.department ? t('gt.deptOf', { d: g.department }) : '', g.primaryAssigneeId ? t('gt.primaryOf', { name: pName(g.primaryAssigneeId) }) : '',
+      g.secondaryAssigneeId ? t('gt.helperOf', { name: pName(g.secondaryAssigneeId) }) : ''].filter(Boolean).join(' · ');
+    if (desc) left.appendChild(el('p', 'page-desc', esc(desc)));
+    head.appendChild(left);
+    if (canWrite) {
+      const acts = el('div', 'page-acts');
+      acts.appendChild(rowMenu(taskMenu(g, true), { label: t('gt.dMenuAria') }));
+      const ed = el('button', 'btn', esc(t('action.edit')));
+      ed.type = 'button';
+      ed.id = 'gt-edit';
+      ed.addEventListener('click', () => openTaskForm(raw));
+      acts.appendChild(ed);
+      if (g.status !== DONE) {
+        const dn = el('button', 'btn btn-primary', esc(t('gt.markDone')));
+        dn.type = 'button';
+        dn.id = 'gt-done';
+        dn.addEventListener('click', () => markDone(raw));
+        acts.appendChild(dn);
+      }
+      head.appendChild(acts);
+    }
+    container.appendChild(head);
+
+    if (g.gecikti) {
+      container.appendChild(alertRow({ tone: 'da',
+        html: `<b>${esc(t('gt.lateAlertB', { date: fmtDateTR(g.dueDate), n: -g.kalanGun }))}</b> ${esc(t('gt.lateAlert'))}`,
+        action: canWrite ? { label: t('gt.newDue'), onClick: () => openDueForm(raw) } : null }));
+    }
+
+    const grid = el('div', 'gt-dg');
+    const col = el('div', 'gt-col');
+    col.appendChild(progressPanel(g, raw, meta));
+    col.appendChild(historyPanel(g));
+    const aside = el('aside', 'gt-col');
+    aside.appendChild(infoPanel(g, meta));
+    aside.appendChild(howBox([
+      `<b>${esc(t('gt.dHow1T'))}</b> ${esc(t('gt.dHow1'))}`,
+      `<b>${esc(t('gt.dHow2T'))}</b> ${esc(t('gt.dHow2'))}`,
+    ]));
+    grid.appendChild(col);
+    grid.appendChild(aside);
+    container.appendChild(grid);
   }
 
-  // Sekmeye özel olay bağlama (her render'da).
-  function bindTab() {
-    if (tab === 'gorevler' && canWrite) {
-      container.querySelectorAll('.gt-row-click').forEach(tr => tr.addEventListener('click', () => {
-        const g = tasks.find(x => x.id === Number(tr.dataset.task)); if (g) openTaskForm(g);
-      }));
+  function progressPanel(g, raw, meta) {
+    const pct = pctOf(g);
+    const upd = meta.updatedAt ? (meta.updatedBy ? t('gt.lastUpdate', { date: fmtDateTR(String(meta.updatedAt).slice(0, 10)), name: meta.updatedBy })
+      : t('gt.lastUpdateD', { date: fmtDateTR(String(meta.updatedAt).slice(0, 10)) })) : '';
+    const b = el('div', 'dt-pn-b gt-prg');
+    b.innerHTML = `<div class="gt-big"><span class="gt-big-n mono"${hk('taskCompletion', { raw: g.completionRatio ?? 0, pct })}>%${pct}</span>
+        <span class="text-muted">${esc(t('gt.progHint'))}</span></div>
+      ${canWrite
+        ? `<input type="range" class="gt-rg" id="gt-range" min="0" max="100" step="5" value="${pct}" aria-label="${esc(t('gt.progAria'))}">`
+        : progressBar(pct, { tone: g.status === DONE ? 'ok' : '' })}
+      <div class="gt-stw"><span class="text-muted">${esc(t('field.status'))}</span>
+      ${canWrite ? `<div class="seg gt-seg" role="radiogroup" aria-label="${esc(t('field.status'))}">${TASK_STATUS_OPTIONS.map(o =>
+        `<label class="seg-opt"><input type="radio" name="gt-status" value="${esc(o.value)}"${g.status === o.value ? ' checked' : ''}>${esc(statusLabel(o.value))}</label>`).join('')}</div>`
+        : statusBadge(g.status)}</div>`;
+    const rg = b.querySelector('#gt-range');
+    if (rg) {
+      const big = b.querySelector('.gt-big-n');
+      rg.addEventListener('input', () => { big.textContent = '%' + rg.value; });
+      rg.addEventListener('change', () => {
+        const v = Number(rg.value);
+        if (v !== pct) patch(raw, { completionRatio: v / 100 }, 'toast.saved');
+      });
     }
-    if (tab === 'hatirlatma') {
-      container.querySelectorAll('.gt-copy').forEach(b => b.addEventListener('click', async () => {
-        const r = reminders[Number(b.dataset.i)]; if (!r) return;
-        try { await navigator.clipboard.writeText(r.msg); toast(t('gt.copied'), 'success'); }
-        catch { toast(t('gt.copyFail'), 'danger'); }
-      }));
-    }
-    if (tab === 'kisiler' && canWrite) {
-      container.querySelector('#gt-add-person')?.addEventListener('click', () => openPersonForm(null));
-      container.querySelectorAll('[data-pedit]').forEach(b => b.addEventListener('click', () => {
-        const p = people.rows.find(x => x.id === Number(b.dataset.pedit)); if (p) openPersonForm(p);
-      }));
-      container.querySelectorAll('[data-pdel]').forEach(b => b.addEventListener('click', () => {
-        const p = people.rows.find(x => x.id === Number(b.dataset.pdel)); if (p) removePerson(p);
-      }));
-    }
+    b.querySelector('.gt-seg')?.addEventListener('change', (e) => {
+      if (e.target.value && e.target.value !== g.status) patch(raw, { status: e.target.value }, 'toast.saved');
+    });
+    return panel('gt.pProgress', upd, b);
   }
 
-  // ---- Görev drawer (ekle/düzenle) ----
+  // Geçmiş satırı: alan değişikliği "Alan eski → yeni".
+  function changeHtml(e) {
+    const v = (x, f) => x == null || x === '' ? t('common.dash') : f(x);
+    const pair = (lbl, a, b, mono = false) => `${esc(t(lbl))} <span class="${mono ? 'mono ' : ''}text-muted">${esc(a)}</span> → <b class="${mono ? 'mono' : ''}">${esc(b)}</b>`;
+    const pct = (x) => '%' + Math.round(Number(x) * 100);
+    const date = (x) => fmtDateTR(x);
+    const per = (x) => pName(Number(x));
+    switch (e.field) {
+      case 'status': return pair('gt.fStatus', v(e.oldValue, statusLabel), v(e.newValue, statusLabel));
+      case 'completionRatio': return pair('gt.fProgress', v(e.oldValue, pct), v(e.newValue, pct), true);
+      case 'dueDate': return pair('gt.fDue', v(e.oldValue, date), v(e.newValue, date), true);
+      case 'priority': return pair('gt.fPrio', v(e.oldValue, prioLabel), v(e.newValue, prioLabel));
+      case 'primaryAssigneeId': return pair('gt.fPrimary', v(e.oldValue, per), v(e.newValue, per));
+      case 'secondaryAssigneeId': return pair('gt.fSecondary', v(e.oldValue, per), v(e.newValue, per));
+      case 'department': return pair('gt.fDept', v(e.oldValue, String), v(e.newValue, String));
+      case 'sequence': return pair('gt.fSeq', v(e.oldValue, String), v(e.newValue, String), true);
+      case 'description': return esc(t('gt.fDesc')) + (e.newValue ? `<p class="gt-tl-old">${esc(e.newValue)}</p>` : '');
+      case 'notes': return esc(t('gt.fNotes'));
+      default: return esc(e.field || '');
+    }
+  }
+  function historyPanel(g) {
+    const evs = hist?.events || [];
+    const nNote = evs.filter(e => e.kind === 'not').length, nCh = evs.length - nNote;
+    const wrap = el('div');
+    if (canWrite) {
+      const f = el('div', 'dt-pn-b gt-nf');
+      f.innerHTML = `<label class="field-label" for="gt-note">${esc(t('gt.noteLbl'))}</label>
+        <textarea class="input gt-note" id="gt-note" rows="3" maxlength="5000" placeholder="${esc(t('gt.notePh'))}"></textarea>
+        <div class="gt-nf-r"><span class="text-muted">${esc(t('gt.noteHint'))}</span><span class="ur-sp"></span>
+        <button type="button" class="btn btn-primary btn-sm" id="gt-note-save" disabled>${esc(t('gt.noteSave'))}</button></div>`;
+      const ta = f.querySelector('#gt-note'), sb = f.querySelector('#gt-note-save');
+      ta.addEventListener('input', () => { sb.disabled = !ta.value.trim(); });
+      sb.addEventListener('click', async () => {
+        const body = ta.value.trim();
+        if (!body) return;
+        sb.disabled = true;
+        try {
+          await request('/tasks/' + g.id + '?op=not', { method: 'POST', body: { body } });
+          toast(t('gt.noteSaved'), 'success');
+        } catch (err) { toast(err.message, 'danger'); sb.disabled = false; return; }
+        await refresh();
+      });
+      wrap.appendChild(f);
+    }
+    const b = el('div', 'dt-pn-b gt-tlw');
+    const who = (e) => esc(e.userName || t('gt.unknownUser'));
+    const items = evs.map(e => {
+      if (e.kind === 'not') return `<li><span class="gt-ic nt">${icon('note', 15)}</span><div>
+        <div class="gt-who"><b>${who(e)}</b> ${esc(t('gt.noteAdded'))} · ${esc(dt(e.createdAt))}</div><p class="gt-tl-p">${esc(e.body || '')}</p></div></li>`;
+      if (e.kind === 'olusturdu') return `<li><span class="gt-ic">${icon('plus', 15)}</span><div>
+        <div class="gt-who"><b>${who(e)}</b> · ${esc(dt(e.createdAt))}</div>
+        <div class="gt-ch">${esc(t('gt.evCreated'))}${e.newValue ? ` · ${esc(t('gt.fDue').toLocaleLowerCase('tr'))} <span class="mono">${esc(fmtDateTR(e.newValue))}</span>` : ''}</div></div></li>`;
+      return `<li><span class="gt-ic">${icon('edit', 15)}</span><div><div class="gt-who"><b>${who(e)}</b> · ${esc(dt(e.createdAt))}</div>
+        <div class="gt-ch">${changeHtml(e)}</div></div></li>`;
+    });
+    if (g.notes) items.push(`<li class="gt-old"><span class="gt-ic nt">${icon('note', 15)}</span><div>
+      <div class="gt-who"><b>${esc(t('gt.oldNotes'))}</b> · ${esc(t('gt.oldNotesSub'))}</div><p class="gt-tl-p">${esc(g.notes)}</p></div></li>`);
+    if (histErr) b.innerHTML = `<p class="text-muted gt-none">${esc(t('gt.histErr'))} ${esc(histErr.message || '')}</p>`;
+    if (items.length) b.innerHTML += `<ol class="gt-tln">${items.join('')}</ol>`;
+    else if (!histErr) b.innerHTML = `<p class="text-muted gt-none">${esc(t('gt.noHistory'))}</p>`;
+    wrap.appendChild(b);
+    return panel('gt.pNotes', hist ? t('gt.notesSum', { n: nNote, m: nCh }) : '', wrap);
+  }
+
+  function infoPanel(g, meta) {
+    const av = (id) => id ? `<span class="gt-avw"><span class="gt-av" aria-hidden="true">${esc((pName(id) || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>${esc(pName(id))}</span>` : dash();
+    const rows = [
+      ['gt.kDept', g.department ? esc(g.department) : dash()],
+      ['gt.kPrimary', av(g.primaryAssigneeId)],
+      ['gt.kSecondary', av(g.secondaryAssigneeId)],
+      ['gt.kPrio', prioPill(g.priority)],
+      ['gt.kDue', dueHtml(g)],
+      ['gt.kCreated', meta.createdAt ? (meta.createdBy ? esc(meta.createdBy) : '') + sub(esc(fmtDateTR(String(meta.createdAt).slice(0, 10))), meta.createdBy ? '' : 'gt-cs') : dash()],
+    ];
+    const b = el('div', 'dt-pn-b', `<dl class="gt-kv">${rows.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${v}</dd>`).join('')}</dl>`);
+    return panel('gt.pInfo', '', b);
+  }
+
+  // ---------------------------------------------------------------- çekmeceler
   function openTaskForm(row) {
     const editing = !!row;
     const primaryFk = new FkSelect({ source: people.source, rows: people.rows, value: row?.primaryAssigneeId ?? null, placeholder: t('tsk.selectPerson') });
@@ -340,28 +620,28 @@ export async function viewTasks(container) {
         { name: 'dueDate', label: () => t('field.dueDate'), type: 'date' },
         { name: 'status', label: () => t('field.status'), type: 'select', options: statusOptions(row?.status) },
         { name: 'completionRatio', label: () => t('tsk.completionRatio'), type: 'number', step: 'any', help: () => t('tsk.completionHelp') },
-        { name: 'notes', label: () => t('tsk.notes'), type: 'textarea' },
+        { name: 'notes', label: () => t('tsk.notes'), type: 'textarea', help: () => t('gt.oldNotesHelp') },
       ],
       onSubmit: async (v) => (editing ? await api.update(row.id, v) : await api.create(v)).data,
-      onSaved: async () => { toast(t(editing ? 'tsk.updated' : 'tsk.added'), 'success'); tasks = (await api.listAll()).data; render(); },
-      // Silme yalnız düzenlemede — drawer içinde, onay isteyerek (satırda ayrı sil sütunu yok).
-      ...(editing ? {
-        onDelete: async () => {
-          const ok = await confirmDialog({ title: t('tsk.deleteTitle'), body: t('tsk.deleteBody'), confirmLabel: t('action.delete'), danger: true });
-          if (!ok) return false;
-          try {
-            await api.remove(row.id);
-            toast(t('tsk.deleted'), 'success');
-            tasks = (await api.listAll()).data;
-            render();
-            return true;
-          } catch (err) { toast(err.message, 'danger'); return false; }
-        },
-      } : {}),
+      onSaved: async (saved) => {
+        toast(t(editing ? 'tsk.updated' : 'tsk.added'), 'success');
+        if (!editing && saved?.id) { await reloadTasks(); location.hash = '#tasks?id=' + saved.id; return; }
+        await refresh();
+      },
     });
   }
 
-  // ---- Kişi drawer (taskPeople'dan taşındı) ----
+  function openDueForm(row) {
+    openDrawer({
+      title: () => t('gt.newDueTitle'),
+      submitLabel: () => t('action.save'),
+      values: { dueDate: row.dueDate || '' },
+      fields: [{ name: 'dueDate', label: () => t('field.dueDate'), type: 'date', required: true }],
+      onSubmit: async (v) => (await api.update(row.id, { dueDate: v.dueDate, updatedAt: row.updatedAt })).data,
+      onSaved: async () => { toast(t('gt.dueSaved'), 'success'); await refresh(); },
+    });
+  }
+
   function openPersonForm(row) {
     const editing = !!row;
     openDrawer({
@@ -386,22 +666,13 @@ export async function viewTasks(container) {
   }
 
   async function reloadPeople() {
-    people = await loadLookup('task-people', (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone }));
+    try { people = await loadLookup('task-people', (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone })); }
+    catch (err) { toast(err.message, 'danger'); }
     render();
   }
-}
 
-// --- küçük yardımcılar ---
-function panel(title, sub, inner, headExtra = '') {
-  return `<div class="panel gt-panel">
-    <div class="gt-panel-head">
-      <span class="gt-panel-title">${esc(title)}</span>
-      ${sub ? `<span class="gt-panel-sub">${esc(sub)}</span>` : ''}
-      ${headExtra ? `<span style="margin-left:auto;">${headExtra}</span>` : ''}
-    </div>
-    ${inner}
-  </div>`;
-}
-function emptyRow(cols, msg) {
-  return `<tr><td colspan="${cols}" class="text-muted" style="padding:20px 14px; text-align:center;">${esc(msg)}</td></tr>`;
+  // İlk çizim en sonda (TDZ: yukarıdaki tanımlar hazır olsun).
+  if (detailId && byId(detailId)) await loadHist();
+  render();
+  bindLang(container, render);
 }

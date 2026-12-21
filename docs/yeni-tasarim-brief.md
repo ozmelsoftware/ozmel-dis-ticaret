@@ -320,6 +320,14 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   bölümündeki sınıflama Stok Durumu ile aynı (`_stokSonuc.js` ortak dosya); "gecikme" günü
   bugün yerine raporun günü ile hesaplanır. Eski "Ortalama ilerleme" kutusu (orderAvgPct)
   kalktı; sunucu bu sayıyı e-posta için hesaplamaya devam ediyor.
+- **Görev Takibi:** hesap değişmedi. İlerleme yüzdesi elle girilen tamamlanma oranı (×100);
+  gecikme = durum Tamamlandı değil ve termin bugünden önce, gün sayısı yerel takvim günü farkı.
+  Sıralama bugünkü gibi (geciken üstte, sonra açık görevler termin sırasıyla, en sonda
+  tamamlananlar; terminsizler kendi grubunun sonunda). Sayaçlar: Açık = durumu Tamamlandı
+  olmayan (Beklemede dahil, tasarımın "Başlamadı ya da devam ediyor" açıklaması bunu tam
+  söylemiyor); Geciken; Tamamlandı; Tümü. Pano ve Kişiye göre sayıları eski Pano ve Kişi Özeti
+  sekmeleriyle aynı. "Tamamlandı olarak işaretle" durumu Tamamlandı ve tamamlanma oranını 1
+  (%100) yapar.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -522,6 +530,26 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   "ve n tanesi daha". Özet cümleleri sayı eki kullanmıyor ("hedefin %68'i" yerine "hedefe göre
   %68"). Bağlantılar "tümü Satış Raporları ekranında" biçiminde. Yazdırmada gün çubuğu, başlık
   düğmeleri ve "nasıl okunur" gizli.
+- **Görev Takibi:** Beş sekme ve beş KPI kutusu kalktı. Liste: 4 sayaç-filtre (Açık, Geciken,
+  Tamamlandı, Tümü) + görünüm seçici Liste · Kişiye göre · Pano · Kişiler + arama (Liste ve
+  Kişiler'de). "Günlük hatırlatmayı hazırla" eski Günlük Hatırlatma sekmesini açar (aynı
+  kopyalanacak mesajlar; tekrar basınca listeye döner). Tablo: No · Görev (departman · sorumlu ·
+  yardımcı · n not) · Öncelik · Termin (altında "n gün gecikti" / "n gün kaldı" / "Termin
+  bugün") · Durum (rozet; açık ve %0'dan büyükse çubuk + %) · ⋯ (Ayrıntıyı aç, Düzenle,
+  Tamamlandı olarak işaretle / Yeniden aç, Sil). Sayfalama ("8 açık görevden 6'sı · devamı")
+  yok, hepsi listelenir; üstte "n görev" ya da aramada "N görevden n tanesi gösteriliyor".
+  "Neler değişti?" kutusu yerine "Bu ekran nasıl okunur?". Ayrıntı sayfası yeni (`#tasks?id=`):
+  çipler (#no, öncelik, durum, gecikme), başlık, departman · sorumlu · yardımcı; Düzenle,
+  Tamamlandı olarak işaretle, ⋯ (Sil; tamamlandıysa Yeniden aç). Gecikmişse kırmızı uyarı +
+  "Yeni termin gir" (yalnız termin soran çekmece). İlerleme: büyük %, kaydırıcı (5'er adım,
+  bırakınca kaydeder), durum seçici dört seçenekli (tasarımda üç; Beklemede bugün de var).
+  Notlar ve geçmiş: not ekle (yalnız düzenleyici; "bildirim gider" cümlesi yok), zaman
+  çizelgesi (not, alan değişikliği "Alan eski → yeni", oluşturma), en altta "Önceki notlar"
+  (eski Notlar alanı). Bilgiler: Departman, Sorumlu, Yardımcı, Öncelik, Termin, Oluşturan
+  (eski görevlerde oluşturma geçmişi yok; Oluşturan `created_by`'dan gelir, boşsa yalnız
+  tarih). "Günlük hatırlatmada göster" anahtarı yok (karar). Düzenle çekmecesindeki Notlar
+  alanı kaldı, yardım yazısı "yeni notları ayrıntı sayfasından ekleyin" diyor. Telefonda
+  liste ve Kişiye göre / Kişiler kart; ayrıntıda iki sütun alt alta, durum seçici 2×2.
 
 ## Sıra ve teslim
 
