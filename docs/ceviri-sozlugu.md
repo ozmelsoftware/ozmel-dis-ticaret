@@ -381,31 +381,27 @@ baktığında tanıdık kelimeleri görmeli.
 
 | Anahtar | Türkçe | English |
 |---|---|---|
-| wo.tabOrder / wo.tabList / wo.tabDowntime | Sipariş Bazlı / Liste / Duruşlar | By Order / List / Downtime |
-| wo.subtitleV2 | {orders} sipariş · {wos} iş emri · operasyon zincirinde nerede kaldığını görün | {orders} orders · {wos} work orders · see where each stands in the operation chain |
+| wo.tabOrder / wo.tabList / wo.tabDowntime | Siparişe göre / Tüm iş emirleri / Duruş kayıtları | By order / All work orders / Downtime records |
 | wo.stActive / wo.stDone / wo.stStopped | Üretimde / Tamamlandı / Durduruldu | In Production / Completed / Stopped |
-| wo.stWaiting / wo.stRisk / wo.stNotStarted | İş Emri Bekliyor / Termin Riski / Başlamadı | Awaiting Work Order / Deadline Risk / Not Started |
+| wo.stNotStarted | Başlamadı | Not Started |
 | **Sekme 1 (Sipariş Bazlı)** | | |
-| wo.searchOrders | Ürün kodu, ürün adı, sipariş no | Product code, product name, order no |
+| wo.searchOrders | Ürün kodu, sipariş no… | Product code, order no… |
 | wo.allBtn | Tümü | All |
-| wo.dateNoteFiltered | {n} sipariş · {date} günü planlanmış | {n} orders · planned on {date} |
-| wo.dateNoteAll | {n} sipariş · plan tarihi seçerek daraltabilirsiniz | {n} orders · pick a plan date to narrow down |
 | wo.searchEmpty | Arama sonucu bulunamadı. | No results found. |
 | wo.orderMeta | {qty} adet · teslim {date} | {qty} pcs · due {date} |
-| wo.meta | {orderNo} · {qty} adet · {n} operasyon | {orderNo} · {qty} pcs · {n} operations |
 | wo.noWoTitle | İş emri henüz açılmadı | No work order opened yet |
 | wo.noWoBody | Üretim Siparişleri modülünden "İş Emri Aç" ile başlatabilirsiniz. | You can start it from the Production Orders module with "Open Work Order". |
 | wo.goOrders | Üretim Siparişleri'ne git | Go to Production Orders |
 | wo.delayDays | {n} gün gecikme | {n} days late |
 | wo.recordsTitle | ÜRETİM KAYITLARI | PRODUCTION RECORDS |
-| wo.addProduction | + Üretim Girişi | + Production Entry |
+| wo.addProduction | Üretim Girişi (önünde + simgesi) | Production Entry (with + icon) |
 | wo.etaEstimate | Tahmini bitiş {date} | Est. finish {date} |
 | wo.etaMeets / wo.etaMisses | termine yetişir / termine yetişmiyor | meets deadline / misses deadline |
 | wo.etaNone | Tahmini bitiş hesaplanamıyor | Estimated finish cannot be computed |
 | wo.etaDone | Tamamlandı | Completed |
 | wo.noRecords | Bu adım için henüz üretim kaydı yok. | No production records for this step yet. |
-| wo.colDate / wo.colShift / wo.colOperator | TARİH / VARDİYA / OPERATÖR | DATE / SHIFT / OPERATOR |
-| wo.colProduced / wo.colScrap / wo.colDowntime / wo.colNote | ÜRETİLEN / FİRE / DURUŞ / NOT | PRODUCED / SCRAP / DOWNTIME / NOTE |
+| wo.colDate / wo.colOperator | TARİH / OPERATÖR | DATE / OPERATOR |
+| wo.colProduced / wo.colDowntime / wo.colNote | ÜRETİLEN / DURUŞ / NOT | PRODUCED / DOWNTIME / NOTE |
 | **Sekme 2 (Liste)** | | |
 | wo.searchList | İş emri, ürün, makine… | Work order, product, machine… |
 | wo.fAll / wo.fActive / wo.fDone | Tümü / Aktif / Tamamlandı | All / Active / Completed |
@@ -417,11 +413,9 @@ baktığında tanıdık kelimeleri görmeli.
 | wo.grpUnplannedDesc | Henüz plana girmemiş | Not yet in a plan |
 | wo.recordCount | {n} kayıt | {n} records |
 | wo.planAdd | Plana Ekle | Add to Plan |
-| wo.colWoNo / wo.colOrder / wo.colProduct | İŞ EMRİ NO / SİPARİŞ / ÜRÜN | WORK ORDER NO / ORDER / PRODUCT |
-| wo.colOperation / wo.colMachine / wo.colTarget | OPERASYON / MAKİNE / HEDEF | OPERATION / MACHINE / TARGET |
-| wo.colRemaining / wo.colPct / wo.colStatus / wo.colEta | KALAN / % / DURUM / TAHMİNİ BİTİŞ | REMAINING / % / STATUS / EST. FINISH |
+| wo.colProduct / wo.colOperation / wo.colMachine | ÜRÜN / OPERASYON / MAKİNE | PRODUCT / OPERATION / MACHINE |
+| wo.colStatus / wo.colEta | DURUM / TAHMİNİ BİTİŞ | STATUS / EST. FINISH |
 | **Sekme 3 (Duruşlar)** | | |
-| wo.dtTitle | DURUŞLAR | DOWNTIME |
 | wo.dtMissing | {n} nedeni eksik | {n} missing reason |
 | wo.dtDesc | Duruşu olan üretim kayıtlarını gösterir — nedeni girmek için Düzenle'ye tıklayın. | Shows production records with downtime — click Edit to enter the reason. |
 | wo.colWo / wo.colDuration / wo.colReason | İŞ EMRİ / SÜRE / NEDEN | WORK ORDER / DURATION / REASON |
@@ -443,6 +437,46 @@ baktığında tanıdık kelimeleri görmeli.
 | wo.deleteAllTitle | Siparişin iş emirleri silinsin mi? | Delete this order's work orders? |
 | wo.deleteAllBody | Bu siparişin {n} iş emri ve BAĞLI {p} üretim kaydı kalıcı olarak silinecek. | This order's {n} work orders and {p} LINKED production records will be permanently deleted. |
 | wo.deleteAllDone | {n} iş emri silindi | {n} work orders deleted |
+
+### İş Emirleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 3)
+
+Görünüm seçimi başlıkta (Siparişe göre / Tüm iş emirleri / Duruş kayıtları). Siparişe göre: solda
+sipariş listesi (arama, Devam eden / Biten / Hepsi, plan tarihi), sağda aşama + özet cümlesi + adım
+tablosu; satıra tıklayınca ayrıntı. Hesaplar değişmedi. Kaldırılan anahtarlar: `wo.subtitleV2`,
+`wo.dateNoteFiltered`, `wo.dateNoteAll`, `wo.meta`, `wo.colShift`, `wo.colScrap`, `wo.colActions`,
+`wo.colWoNo`, `wo.colOrder`, `wo.colTarget`, `wo.colRemaining`, `wo.colPct`, `wo.dtTitle`,
+`wo.stWaiting`, `wo.stRisk`. "8 / 10 adım bitti" gibi Türkçe sayı ekleri (8'i, 3'ü) kullanılmaz:
+"{n} adımdan {d} tanesi bitti".
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| wo.desc | Bir siparişin her operasyonu bir iş emridir. Soldan siparişi seçin; sağda adım adım nerede kaldığını görün. | Each operation of an order is a work order. Pick an order on the left; see step by step where it stands on the right. |
+| wo.flowHint | Buradasınız: siparişin operasyon adımları | You are here: the order's operation steps |
+| wo.viewAria | Görünüm | View |
+| wo.searchOrdersAria / wo.oFilterAria | Siparişlerde ara / Sipariş durumu | Search orders / Order status |
+| wo.ofActive / wo.ofDone / wo.ofAll | Devam eden / Biten / Hepsi | In progress / Finished / All |
+| wo.noWoShort | iş emri yok | no work orders |
+| wo.stepsDone | {d} / {n} adım bitti | {d} / {n} steps done |
+| wo.lateDone / wo.lateDays / wo.onTime | bitti / {n} gün geç / zamanında | finished / {n} days late / on time |
+| wo.noOrderSel | Soldan bir sipariş seçin | Pick an order on the left |
+| wo.qtyN / wo.dueOn | {n} adet / teslim {date} | {n} pcs / due {date} |
+| wo.missingAlert / wo.addMissingShort | Rotada olup iş emri açılmamış {n} adım var. / Eksikleri ekle | {n} route steps have no work order yet. / Add missing |
+| wo.dupAlert | {n} adımda mükerrer iş emri var. | {n} steps have duplicate work orders. |
+| wo.sentSteps | {n} adımdan {d} tanesi bitti. | {d} of {n} steps done. |
+| wo.sentCurPre / wo.sentQty | Şu an {i}. adım / {done} / {target} adet. | Now at step {i} / {done} / {target} pcs. |
+| wo.sentEta / wo.sentLate / wo.sentOnTime | Tahmini bitiş / teslim {due} olduğu için / teslim {due}, zamanında. | Estimated finish / due {due}, so / due {due}, on time. |
+| wo.sentNoEta | Tahmini bitiş henüz hesaplanamıyor (üretim kaydı yok). | Estimated finish cannot be calculated yet (no production records). |
+| wo.howRoute | Bir ürün sırayla bu adımlardan geçer (sıra {link}'dan gelir). Bir adım ancak önceki adımdan parça geldikçe ilerleyebilir. | A product goes through these steps in order (the order comes from {link}). A step can only progress as parts arrive from the previous one. |
+| wo.howStatus | Bitti = hedef adet üretildi · Devam ediyor = üretim girişi var · Sırada = henüz giriş yok. Satıra tıklayınca iş emri numarası, plan günleri ve üretim kayıtları açılır. | Done = target quantity produced · In progress = production entered · Queued = no entry yet. Click a row to see the work order number, planned days and production records. |
+| wo.howBar | Soldaki çubuk, siparişin bütün adımlarında üretilen adedin toplam hedefe oranıdır (adım başına hedefi aşan kısım sayılmaz). Altındaki "8 / 10 adım bitti" hedefi tamamlanan adım sayısıdır. | The bar on the left is the quantity produced across all steps of the order divided by the total target (output above a step's target is not counted). "8 / 10 steps done" below it is the number of steps that reached their target. |
+| wo.howEta | Tahmini bitiş, son adımın son 7 üretim kaydının ortalama hızıyla kalan adetten hesaplanır; teslim tarihini geçerse kırmızı "gün geç" yazar. | Estimated finish uses the average rate of the last 7 production records of the final step and the remaining quantity; if it passes the due date, a red "days late" is shown. |
+| wo.colStep / wo.colOpMachine / wo.colProgress / wo.colQty | Adım / Operasyon · makine / İlerleme / Adet | Step / Operation · machine / Progress / Qty |
+| wo.stepDone / wo.stepActive / wo.stepQueued | Bitti / Devam ediyor / Sırada | Done / In progress / Queued |
+| wo.todayPlanned | bugün planlı | planned today |
+| wo.planDays / wo.noPlanDays | Plan günleri: {d} / Makine planında günü yok | Planned days: {d} / No days in the machine plan |
+| wo.scrapN | fire {n} | scrap {n} |
+| wo.searchListAria / wo.listFilterAria | İş emirlerinde ara / İş emri durumu | Search work orders / Work order status |
+| wo.qtyLeft | {done} / {target} · kalan {left} | {done} / {target} · {left} left |
 
 ### Parti C (Üretim Girişi / Ürün Ağaçları) — alanlar, vardiya, modül metinleri
 
@@ -1081,7 +1115,6 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 |---|---|---|
 | ug.woProgress | İŞ EMRİ İLERLEMESİ | WORK ORDER PROGRESS |
 | ug.woProgressText | Üretilen {done} / {target} · Kalan {left} adet | Produced {done} / {target} · {left} pcs left |
-| wo.colActions | (boş — düğme sütunu) | (empty — button column) |
 
 ### Yönetim Raporu (17 Aralık)
 
@@ -1427,6 +1460,7 @@ administrator creates users and resets passwords."; `submit` TR → "Giriş yap"
 | `ui.how` | Bu ekran nasıl okunur? | How to read this screen |
 | `ui.more` | Diğer işlemler | More actions |
 | `ui.pick` | Başka kayıt seç | Choose another record |
+| `ui.pct` | %{n} | {n}% |
 | `ui.selectedOf` | Seçili · {n} kayıttan | Selected · of {n} records |
 | `ui.stepOf` | {title} · adım {i} / {n} | {title} · step {i} / {n} |
 | `ui.showAll` | Tümünde göster | Show all |

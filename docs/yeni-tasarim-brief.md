@@ -121,6 +121,9 @@ sarı = dikkat, kırmızı = gecikti/sorun, gri = başlamadı / giriş yok. Gri 
 - Gri alt satır için ortak sınıf: `.cell-sub`.
 - Günlük Kalite'nin "Kontrol sırası" şeridi (sekmeler arası) üç akışa dahil değil; o ekranın
   adımında eklenecek.
+- Ekran 3'te eklenen: `progressBar(pct, {tone, attrs})` — ince ilerleme çubuğu (`.pbar`, HTML
+  dizgesi; yüzdeyi çağıran hesaplar). `splitLayout` sağ kolonu `flex: 1 1 0` oldu (geniş tablo sol
+  listeyi daraltıyordu).
 
 ### Simge düğmeleri (21.12, kullanıcı geri bildirimi)
 
@@ -196,6 +199,14 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   makinelerin hedef toplamı + makine sayısı. Hedefi boş plan toplama 0 olarak girer ama makine sayısına
   girer (ör. "0 · 1 makine"). Yeni plan eklerken adet hâlâ "kapasite" ile dolar (min(kapasite, kalan)
   kararı `docs/hesap-denetimi.md`'de, sonraki işte).
+- **İş Emirleri sol liste çubuğu:** tasarımda çubuk adım sayısıyla dolu (8 / 10 adım → %80). Çubuk
+  bugünkü formülde kaldı: bütün iş emirlerinde Σmin(üretilen, hedef) ÷ Σhedef (`orderQtyPct`).
+  "x / y adım bitti" yazısı ayrıca gösteriliyor (hedefi tamamlanan adım). Bu yüzden ikisi farklı
+  olabilir (deneme verisinde 4 / 6 adım bitmişken çubuk %73); "Bu ekran nasıl okunur?" bunu anlatıyor. Karar
+  (biten adım / toplam adım) `docs/hesap-denetimi.md`'de, sonraki işte.
+- **İş Emirleri tahmini bitiş:** tasarımın açıklaması "makine planı varsa ona, yoksa son 7 günün
+  hızına" diyor; bugünkü hesap son adımın son 7 üretim kaydının ortalaması (plan kullanılmıyor).
+  Açıklama metni bugünkü hesabı anlatıyor. Karar (gün bazlı + iş günü) sonraki işte.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -211,6 +222,17 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   kullanıcı başına saklanır. Hafta sonu hücrelerinde de "+" var (tasarımda boş; bugün hafta sonu plan
   girilebiliyor). Telefonda "Bu hafta" rozeti gizli (hafta yazısı tek satıra sığsın; bugün gün seçicide
   belli). Operasyona göre gruplama aç/kapa olarak kaldı.
+- **İş Emirleri:** "Plan tarihi" süzgeci sol listede kaldı (tasarımda yok; müşteri isteği "tarih
+  filtresi"). Bakım araçları (rotaya göre eksik adım ekle, mükerrer adımları birleştir) ⋯ menüsünde
+  ve ayrıca kartta sarı uyarı satırı olarak (tasarımda yalnız ⋯). Adımın kendi tahmini bitişi
+  teslimi geçerse durum sütununda "N gün gecikme" alt satırı var (tasarımda yok; bugün vardı).
+  Satır ayrıntısı (tasarımda tarif edilip çizilmemiş): iş emri no, makine, plan günleri (ilk 6 +
+  kalan sayısı), bölünmüş adımda A/B çubukları, tahmini bitiş rozeti, üretim kayıtları (Tarih·vardiya,
+  Operatör, Üretilen·fire, Duruş, Not, Sil), "Üretim Girişi" düğmesi. Açılışta ayrıntı kapalı
+  (önceden şu anki adım açık geliyordu); `#work-orders?id=` ile gelinen adım açık. Tüm iş emirleri
+  ve Duruş kayıtları görünümleri tasarımda çizilmemiş: aynı dille yeniden düzenlendi, 12 sütun →
+  6 (İş emri·sipariş, Ürün·operasyon, Makine, İlerleme·kalan, Durum·tahmini bitiş, Plana ekle).
+  Telefonda adımlar, iş emirleri, duruşlar ve üretim kayıtları kart.
 
 ## Sıra ve teslim
 

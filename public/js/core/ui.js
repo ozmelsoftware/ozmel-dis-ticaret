@@ -7,6 +7,7 @@
 //   howBox        "Bu ekran nasıl okunur?" katlanır açıklama
 //   counterFilter sayaç kartı = filtre sekmesi
 //   stageBar      5 parçalı sipariş aşaması
+//   progressBar   ince ilerleme çubuğu (HTML dizgesi)
 //   rowMenu       satır "⋯" menüsü (klavye + Esc)
 //   summaryBox    rapor özeti cümlesi
 //   alertRow      sarı / kırmızı / mavi uyarı satırı
@@ -203,6 +204,18 @@ export function stageBar(stage, { sub = '' } = {}) {
   box.innerHTML = `<span class="stage-b" aria-hidden="true">${bars}</span>` +
     `<span class="stage-l">${esc(label)}${sub ? ` <span class="text-muted">· ${esc(sub)}</span>` : ''}</span>`;
   return box;
+}
+
+/**
+ * İnce ilerleme çubuğu — HTML dizgesi (tablo / liste şablonlarına gömülür). Yüzdeyi ÇAĞIRAN
+ * hesaplar; burada yalnız çizim için 0–100'e kıstırılır.
+ * @param {number} pct
+ * @param {{ tone?:''|'ok'|'wa'|'da', attrs?:string }} o  attrs: hazır nitelik dizgesi (ör. hk(...))
+ */
+export function progressBar(pct, { tone = '', attrs = '' } = {}) {
+  const w = Math.max(0, Math.min(100, Number(pct) || 0));
+  return `<span class="pbar${tone ? ' ' + tone : ''}" role="img" aria-label="${esc(t('ui.pct', { n: Math.round(w) }))}"${attrs}>` +
+    `<i style="width:${w}%"></i></span>`;
 }
 
 /** Bugünkü veriden aşama: sevk → 5, bitti → 4, üretim başladı → 3, iş emri var → 2, yoksa 1. */

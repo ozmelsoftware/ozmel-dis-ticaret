@@ -1,5 +1,11 @@
 # Claude Code brief — İş Emirleri v2 (ekranın yeniden yazımı)
 
+> **21.12.2026:** ekranın görünümü Claude Design tuvaline (`IsEmirleri.dc.html` /
+> `Mobil-IsEmirleri.dc.html`) geçti — bkz. `docs/yeni-tasarim-brief.md` ekran 3. Sekme adları
+> "Siparişe göre / Tüm iş emirleri / Duruş kayıtları" oldu; sol liste, adım tablosu ve satır
+> ayrıntısı yeni düzende. Aşağıdaki hesap ve davranış kuralları (ilerleme, durum, tahmini bitiş,
+> bakım araçları, focusId) DEĞİŞMEDİ; görünüm tarifleri (ızgara, renkler, inline düzen) eskidir.
+
 Tasarım kaynağı: `tasarim/Is-Emirleri-v2.dc.html`
 Referans mantık: `docs/referans/index.html` → `viewWorkOrders()`,
 `viewWorkOrdersSiparisBazli()`, `viewWorkOrdersListe()`, `viewDurusKayitlari()`

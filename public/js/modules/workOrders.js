@@ -1,20 +1,23 @@
-// İş Emirleri — v2 (yeniden yazım). Tasarım: tasarim/Is-Emirleri-v2.dc.html.
-// Referans: v78 viewWorkOrders / viewWorkOrdersSiparisBazli / viewWorkOrdersListe /
-// viewDurusKayitlari. Spec: docs/is-emirleri-brief.md. Tutarlılık raporu madde 2.
+// İş Emirleri — yeni tasarım (21 Aralık, docs/yeni-tasarim-brief.md ekran 3; tasarım: Claude
+// Design "İş Emirleri"). Referans: v78 viewWorkOrders / viewWorkOrdersSiparisBazli /
+// viewWorkOrdersListe / viewDurusKayitlari. Spec: docs/is-emirleri-brief.md.
 //
-// Üç sekme: Sipariş Bazlı (operasyon zinciri) · Liste · Duruşlar. Sekme seçimi
-// localStorage'da. Bu dosya ADIM ADIM yazılıyor — şu an SEKME 1 (Sipariş Bazlı) tam;
-// Liste ve Duruşlar sonraki commit'lerde. Hesaplar mevcut core fonksiyonlarıyla:
-// eta.js (estimateCompletion), capacity.js (downtimeMinutes), format.js.
+// Üç görünüm (başlıktaki sekme, seçim localStorage'da):
+//   Siparişe göre   solda sipariş listesi, sağda seçili siparişin adım tablosu; satıra
+//                   tıklayınca iş emri no, plan günleri ve üretim kayıtları açılır.
+//   Tüm iş emirleri planlı / plansız iki grup.
+//   Duruş kayıtları nedeni eksik duruşları tamamlama aracı.
+// HESAPLAR DEĞİŞMEDİ (kullanıcı kararı: önce yalnız tasarım): eta.js (estimateCompletion),
+// capacity.js (downtimeMinutes, shiftTarget), sipariş/adım/iş emri yüzdeleri aynı formülle.
 //
-// i18n: özel görünüm (DataTable yok) — makine/ürün/operasyon adları sunucudan geldiği
-// gibi basılır (çevrilmez), etiketler t() ile. focusId (#work-orders?id=<işEmriId>)
-// korunur: gelen id bir iş emriyse siparişi seçilir, o adım açılır.
+// i18n: makine/ürün/operasyon adları sunucudan geldiği gibi basılır (çevrilmez), etiketler
+// t() ile. focusId (#work-orders?id=<işEmriId>) korunur: gelen id bir iş emriyse siparişi
+// seçilir, o adımın ayrıntısı açılır.
 
 import { resource, request, ValidationError } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
 import { toast } from '../core/toast.js';
-import { errorState, esc, confirmDialog } from '../core/states.js';
+import { errorState, emptyState, esc, confirmDialog } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed, withCurrent } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDateTR, fmtDuration } from '../core/format.js';
@@ -22,13 +25,16 @@ import { startOfDay, parseISO } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
 import { downtimeMinutes, shiftTarget } from '../core/capacity.js';
 import { hk } from '../core/hesapKutusu.js';
+import { pageHead, flowStrip, howBox, stageBar, stageOf, rowMenu, alertRow, splitLayout, mobileCards, progressBar } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 
 const TAB_LS = 'ozmel.wo.tab';
+// Sabitler MODÜL SEVİYESİNDE — render() ilk çağrıda bunları kullanır; fonksiyon içinde
+// sonradan tanımlanırsa TDZ hatası verir (node --check yakalamaz).
 const TABS = [['siparis', 'wo.tabOrder'], ['liste', 'wo.tabList'], ['durus', 'wo.tabDowntime']];
-// Sekme 2 (Liste) durum filtresi seçenekleri. MODÜL SEVİYESİNDE — render() ilk çağrıda
-// (localStorage'daki sekme 'liste' ise) renderListTab'ı çalıştırır; fonksiyon içinde
-// tanımlanırsa kullanımdan önce erişilir ve TDZ hatası verir (node --check yakalamaz).
+const O_FILTERS = [['devam', 'wo.ofActive'], ['biten', 'wo.ofDone'], ['hepsi', 'wo.ofAll']];
 const LIST_FILTERS = [['hepsi', 'wo.fAll'], ['aktif', 'wo.fActive'], ['tamam', 'wo.fDone']];
+const PLAN_DAYS_SHOWN = 6;
 const DAY_MS = 86400000;
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY_MS);
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
@@ -55,6 +61,7 @@ export async function viewWorkOrders(container, params) {
   }
 
   const today = startOfDay(new Date());
+  const todayIso = fmtISOLocal(today);
 
   // --- türetmeler (bakım araçları veriyi değiştirince computeDerived ile yeniden kurulur) ---
   const woByOrder = new Map();        // orderId -> [wo]
@@ -134,64 +141,77 @@ export async function viewWorkOrders(container, params) {
     return { wos, hedef, uretilen, pct, tamamMi, due, eta, riskli, status };
   }
 
-  // --- görünüm durumu ---
+  // --- görünüm durumu (ilk render()'dan ÖNCE tanımlı olmalı) ---
   let tab = readTab();
   let secili = null;                  // seçili sipariş id
   let arama = '';
+  let oFiltre = 'devam';              // devam | biten | hepsi (sol liste)
   let planTarihi = '';                // sol kolon plan tarihi filtresi
-  const acikAdim = new Map();         // 'orderId|sequence' -> açık mı (elle override)
-  // Sekme 2 (Liste) durumu
+  const acikAdim = new Map();         // 'orderId|sequence' -> ayrıntı açık mı
+  let orderUI = null;                 // { list, detail, split, steps } — Siparişe göre görünümü
+  // Tüm iş emirleri
   let listeArama = '';
   let listeFiltre = 'hepsi';          // hepsi | aktif | tamam
   let listeTarihi = '';
-  // Sekme 3 (Duruşlar) durumu
+  // Duruş kayıtları
   let durusTarihi = '';
 
-  // focusId: gelen id bir iş emriyse → siparişini seç, sekmeyi Sipariş Bazlı yap, adımı aç.
+  // focusId: gelen id bir iş emriyse → siparişini seç, görünümü Siparişe göre yap, adımı aç.
   if (params?.id != null) {
     const w = workOrders.find(x => String(x.id) === String(params.id));
     if (w && w.orderId != null) {
       tab = 'siparis'; secili = w.orderId;
       acikAdim.set(w.orderId + '|' + (w.sequence ?? 0), true);
+      const st = summaries.get(w.orderId)?.status;
+      if (st === 'done' || st === 'stopped') oFiltre = 'hepsi';
     }
   }
 
   render();
-  bindLang(container, render);
+  bindLang(container, () => render());
 
   // ---------- kabuk ----------
-  function render() {
-    const woCount = workOrders.length;
-    // .page-fill: kabuk modül alanını kalan yüksekliğe sabitler (app.css); burada height:100% ile onu doldururuz
-    // (kaydırma panellerin/sekmenin kendi içinde). Yatay/dikey ek padding EKLENMEZ.
-    container.innerHTML = `
-      <div class="page-fill" style="height:100%; display:flex; flex-direction:column; min-height:0;">
-        <div style="flex:none; display:flex; align-items:flex-end; gap:20px; flex-wrap:wrap; padding-bottom:14px;">
-          <div style="min-width:0;">
-            <h2 style="margin:0;">${esc(t('menu.work-orders'))}</h2>
-            <div style="font-size:13.5px; color:var(--color-neutral-600); margin-top:5px;">${esc(t('wo.subtitleV2', { orders: orders.length, wos: woCount }))}</div>
-          </div>
-          <div id="wo-tabs" style="margin-left:auto; flex:none; display:flex; border:1px solid var(--color-neutral-400);">
-            ${TABS.map(([id, key], i) => {
-              const on = id === tab;
-              return `<button type="button" class="wo-tab" data-tab="${id}" style="height:40px; padding:0 20px; font-size:14.5px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:var(--imlec-el); background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t(key))}</button>`;
-            }).join('')}
-          </div>
-        </div>
-        <div id="wo-body" style="flex:1; min-height:0;"></div>
-      </div>`;
-
-    container.querySelectorAll('.wo-tab').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.tab === tab) return;
-      tab = b.dataset.tab; writeTab(tab); render();
-    }));
-
-    if (tab === 'siparis') renderOrderTab();
-    else if (tab === 'liste') renderListTab();
-    else renderDowntimeTab();
+  // focusSel: yeniden çizimden sonra odağın döneceği öğe (klavyeyle gezen kaybolmasın).
+  function render(focusSel) {
+    closeOrderUI();
+    container.innerHTML = '';
+    const root = el('div', 'wo-root');
+    root.appendChild(pageHead({ title: t('menu.work-orders'), desc: t('wo.desc'), actions: [tabSeg()] }));
+    root.appendChild(flowStrip('production', { current: 3, hint: esc(t('wo.flowHint')) }));
+    const body = el('div', 'wo-body');
+    root.appendChild(body);
+    container.appendChild(root);
+    if (tab === 'siparis') renderOrderTab(body);
+    else if (tab === 'liste') renderListTab(body);
+    else renderDowntimeTab(body);
+    if (focusSel) container.querySelector(focusSel)?.focus({ preventScroll: true });
   }
 
-  // ---------- SEKME 3: Duruşlar ----------
+  function tabSeg() {
+    const seg = el('div', 'seg');
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', t('wo.viewAria'));
+    seg.innerHTML = TABS.map(([id, key]) =>
+      `<label class="seg-opt"><input type="radio" name="wo-tab" value="${id}"${id === tab ? ' checked' : ''}>${esc(t(key))}</label>`).join('');
+    seg.addEventListener('change', (e) => {
+      if (e.target.name !== 'wo-tab') return;
+      tab = e.target.value; writeTab(tab); render('input[name="wo-tab"]:checked');
+    });
+    return seg;
+  }
+
+  // Ortak süzgeç satırı parçaları
+  function segHtml(name, aria, items, active) {
+    return `<div class="seg" role="radiogroup" aria-label="${esc(aria)}">${items.map(([id, label]) =>
+      `<label class="seg-opt"><input type="radio" name="${name}" value="${id}"${id === active ? ' checked' : ''}>${label}</label>`).join('')}</div>`;
+  }
+  function dateHtml(id, value) {
+    return `<div class="wo-pdate"><label for="${id}">${esc(t('wo.planDateLabel'))}</label>
+      <input type="date" class="input" id="${id}" value="${esc(value)}">
+      ${value ? `<button type="button" class="btn btn-ghost btn-sm" data-clear="${id}">${esc(t('wo.allBtn'))}</button>` : ''}</div>`;
+  }
+
+  // ---------- SEKME 3: Duruş kayıtları ----------
   // Duruşu olan üretim kayıtları (downtime_start + downtime_end dolu). Bir veri temizleme
   // aracı: nedeni girilmemiş duruşları bulup Düzenle ile tamamlamak için.
   function downtimeRows() {
@@ -203,83 +223,83 @@ export async function viewWorkOrders(container, params) {
     return rows;
   }
 
-  function renderDowntimeTab() {
-    const host = container.querySelector('#wo-body');
-    host.classList.remove('wo-order-grid'); // Siparis sekmesinin birakmis olabilecegi duzen
-    host.style.cssText = 'flex:1; min-height:0; overflow-y:auto;';
-    host.innerHTML = `
-      <div style="background:#fff; border:1px solid var(--color-neutral-400);">
-        <div style="padding:13px 18px 12px; border-bottom:1px solid var(--color-neutral-300); display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-          <span style="font-family:var(--font-heading); font-size:19px; font-weight:600;">${esc(t('wo.dtTitle'))}</span>
-          <span id="wo-dtcount" style="flex:none; padding:2px 8px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-neutral-400); background:var(--color-neutral-100); color:var(--color-neutral-700);"></span>
-          <span id="wo-dtmissing" style="flex:none; padding:2px 8px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-danger); background:var(--color-danger-fill); color:var(--color-danger); display:none;"></span>
-          <div style="margin-left:auto; flex:none; display:flex; align-items:center; gap:8px;">
-            <input type="date" id="wo-dtdate" value="${esc(durusTarihi)}" style="box-sizing:border-box; height:38px; padding:0 10px; font-family:'IBM Plex Mono',monospace; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-            <button type="button" id="wo-dtall" style="height:38px; padding:0 12px; font-size:13.5px; background:transparent; border:1px solid var(--color-neutral-400); cursor:var(--imlec-el);">${esc(t('wo.allBtn'))}</button>
-          </div>
-        </div>
-        <div style="padding:10px 18px 0; font-size:12.5px; color:var(--color-neutral-600);">${esc(t('wo.dtDesc'))}</div>
-        <div id="wo-dtbody" style="margin-top:10px;"></div>
-      </div>`;
-
-    host.querySelector('#wo-dtdate').addEventListener('change', (e) => { durusTarihi = e.target.value; renderDowntimeBody(); });
-    host.querySelector('#wo-dtall').addEventListener('click', () => { durusTarihi = ''; renderDowntimeBody(); });
+  function renderDowntimeTab(host) {
+    const tools = el('div', 'wo-tools');
+    tools.innerHTML = `
+      <div class="wo-pdate"><label for="wo-dtdate">${esc(t('field.date'))}</label>
+        <input type="date" class="input" id="wo-dtdate" value="${esc(durusTarihi)}">
+        ${durusTarihi ? `<button type="button" class="btn btn-ghost btn-sm" data-clear="wo-dtdate">${esc(t('wo.allBtn'))}</button>` : ''}</div>
+      <span class="status-badge neutral" id="wo-dtcount"></span>
+      <span class="status-badge danger" id="wo-dtmissing" hidden></span>`;
+    host.appendChild(tools);
+    host.appendChild(el('p', 'wo-note', esc(t('wo.dtDesc'))));
+    const body = el('div', 'wo-dtbody');
+    body.id = 'wo-dtbody';
+    host.appendChild(body);
+    tools.querySelector('#wo-dtdate').addEventListener('change', (e) => { durusTarihi = e.target.value; render('#wo-dtdate'); });
+    tools.querySelector('[data-clear]')?.addEventListener('click', () => { durusTarihi = ''; render('#wo-dtdate'); });
     renderDowntimeBody();
   }
 
   function renderDowntimeBody() {
     const rows = downtimeRows();
     const missing = rows.filter(r => !r.downtimeReasonId).length;
-
     const countEl = container.querySelector('#wo-dtcount');
     if (countEl) countEl.textContent = t('wo.recordCount', { n: rows.length });
     const missEl = container.querySelector('#wo-dtmissing');
-    if (missEl) { missEl.style.display = missing ? '' : 'none'; missEl.textContent = t('wo.dtMissing', { n: missing }); }
+    if (missEl) { missEl.hidden = !missing; missEl.textContent = t('wo.dtMissing', { n: missing }); }
 
     const body = container.querySelector('#wo-dtbody');
+    body.innerHTML = '';
     if (rows.length === 0) {
-      body.innerHTML = `<div style="padding:40px 24px; text-align:center; font-size:14px; color:var(--color-neutral-600);">${esc(durusTarihi ? t('wo.dtEmptyDate') : t('wo.dtEmpty'))}</div>`;
+      body.appendChild(emptyState({ title: durusTarihi ? t('wo.dtEmptyDate') : t('wo.dtEmpty') }));
       return;
     }
-    const cols = [
-      ['wo.colDate', 'left', '110px'], ['wo.colWo', 'left', '120px'], ['wo.colProduct', 'left', '110px'],
-      ['wo.colOperation', 'left', '160px'], ['wo.colShift', 'left', '140px'], ['wo.colDuration', 'right', '110px'],
-      ['wo.colReason', 'left', 'auto'], ['', 'right', '110px'],
-    ];
-    body.innerHTML = `<div style="overflow-x:auto;">
-      <table style="width:100%; min-width:1060px; border-collapse:collapse; font-size:14px;">
-        <thead><tr style="background:var(--color-neutral-100);">
-          ${cols.map(([k, hz, w]) => `<th style="text-align:${hz}; padding:8px 12px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.12em; color:var(--color-neutral-700); font-weight:500; border-bottom:1px solid var(--color-neutral-300); width:${w}; white-space:nowrap;">${k ? esc(t(k)) : ''}</th>`).join('')}
-        </tr></thead>
-        <tbody>${rows.map(dtRowHtml).join('')}</tbody>
-      </table></div>`;
-    body.querySelectorAll('.wo-dtedit').forEach(b => b.addEventListener('click', () => {
-      const r = production.find(x => String(x.id) === b.dataset.id);
+    const info = (r) => {
+      const w = woById.get(r.workOrderId);
+      return {
+        w, code: w ? (products.byId.get(w.productCodeId)?.code || '—') : '—',
+        op: w && w.operationId ? ops.label(w.operationId) : '—',
+        shift: r.shift ? t('shift.' + r.shift) : '—',
+        dt: downtimeMinutes(r.downtimeStart, r.downtimeEnd, wh),
+      };
+    };
+    const reasonHtml = (r) => r.downtimeReasonId
+      ? esc(reasonName(r.downtimeReasonId))
+      : `<span class="status-badge danger">${esc(t('wo.reasonMissing'))}</span>`;
+    const box = el('div', 'has-cards');
+    const wrap = el('div', 'table-wrap');
+    wrap.innerHTML = `<table class="table wo-dtt">
+      <thead><tr>
+        <th scope="col">${esc(t('wo.colDate'))}</th><th scope="col">${esc(t('wo.colWo'))}</th>
+        <th scope="col">${esc(t('wo.colOperation'))}</th><th scope="col" class="num">${esc(t('wo.colDuration'))}</th>
+        <th scope="col">${esc(t('wo.colReason'))}</th>${canWrite ? '<th scope="col" class="actions"></th>' : ''}
+      </tr></thead>
+      <tbody>${rows.map(r => {
+        const x = info(r);
+        return `<tr class="${r.downtimeReasonId ? '' : 'wo-miss'}">
+          <td class="mono">${esc(fmtDateTR(r.date) || '—')}</td>
+          <td><span class="mono">${esc(x.w ? woLabelFull(x.w) : '#' + r.workOrderId)}</span><span class="cell-sub mono">${esc(x.code)}</span></td>
+          <td>${esc(x.op)}<span class="cell-sub">${esc(x.shift)}</span></td>
+          <td class="num mono">${x.dt > 0 ? esc(fmtDuration(x.dt)) : '—'}</td>
+          <td>${reasonHtml(r)}</td>
+          ${canWrite ? `<td class="actions"><button type="button" class="btn btn-sm" data-dt="${esc(String(r.id))}">${esc(t('wo.edit'))}</button></td>` : ''}
+        </tr>`;
+      }).join('')}</tbody></table>`;
+    box.appendChild(wrap);
+    box.appendChild(mobileCards(rows, {
+      title: (r) => `<span class="mono">${esc(fmtDateTR(r.date) || '—')}</span> · ${esc(info(r).op)}`,
+      sub: (r) => { const x = info(r); return esc([x.w ? woLabelFull(x.w) : '#' + r.workOrderId, x.code, x.shift].join(' · ')); },
+      aside: (r) => { const x = info(r); return `<span class="mono">${x.dt > 0 ? esc(fmtDuration(x.dt)) : '—'}</span>`; },
+      fields: [{ label: () => t('wo.colReason'), html: reasonHtml, wide: true }],
+      menu: canWrite ? (r) => [{ label: t('wo.edit'), onClick: () => openDowntimeEdit(r) }] : null,
+      onOpen: canWrite ? (r) => openDowntimeEdit(r) : null,
+    }));
+    body.appendChild(box);
+    body.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => {
+      const r = production.find(x => String(x.id) === b.dataset.dt);
       if (r) openDowntimeEdit(r);
     }));
-  }
-
-  function dtRowHtml(r) {
-    const w = woById.get(r.workOrderId);
-    const p = w ? products.byId.get(w.productCodeId) : null;
-    const dt = downtimeMinutes(r.downtimeStart, r.downtimeEnd, wh);
-    const hasReason = !!r.downtimeReasonId;
-    const rowBg = hasReason ? '#fff' : 'var(--color-danger-fill)';
-    const td = (hz, extra = '') => `padding:9px 12px; text-align:${hz}; border-bottom:1px solid var(--color-neutral-200);${extra}`;
-    const mono = "font-family:'IBM Plex Mono',monospace;";
-    const nedenCell = hasReason
-      ? `<span style="font-size:13.5px;">${esc(reasonName(r.downtimeReasonId))}</span>`
-      : `<span style="display:inline-block; padding:2px 8px; font-size:12.5px; border:1px solid var(--color-danger); background:var(--color-danger-fill); color:var(--color-danger); white-space:nowrap;">${esc(t('wo.reasonMissing'))}</span>`;
-    return `<tr style="background:${rowBg};">
-      <td style="${td('left', mono + 'font-size:13px;')}">${esc(fmtDateTR(r.date) || '—')}</td>
-      <td style="${td('left', mono + 'font-size:13px;')}">${esc(w ? woLabelFull(w) : '#' + r.workOrderId)}</td>
-      <td style="${td('left', mono + 'font-size:13px;')}">${esc(p?.code || '—')}</td>
-      <td style="${td('left', 'white-space:nowrap;')}">${esc(w && w.operationId ? ops.label(w.operationId) : '—')}</td>
-      <td style="${td('left', 'white-space:nowrap;')}">${esc(r.shift ? t('shift.' + r.shift) : '—')}</td>
-      <td style="${td('right', mono + 'font-size:13.5px; font-weight:500; white-space:nowrap;')}">${dt > 0 ? esc(fmtDuration(dt)) : '—'}</td>
-      <td style="${td('left')}">${nedenCell}</td>
-      <td style="${td('right', 'white-space:nowrap;')}">${canWrite ? `<button type="button" class="wo-dtedit" data-id="${esc(String(r.id))}" style="height:30px; padding:0 12px; font-size:13px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-text);">${esc(t('wo.edit'))}</button>` : ''}</td>
-    </tr>`;
   }
 
   // Yerinde düzenleme: nedeni (ve gerekirse saatleri/notu) tamamla, üretim kaydını güncelle.
@@ -322,34 +342,29 @@ export async function viewWorkOrders(container, params) {
     });
   }
 
-  // ---------- SEKME 1: Sipariş Bazlı ----------
-  function renderOrderTab() {
-    const host = container.querySelector('#wo-body');
-    // Duzen sinifa tasindi (satir ici stil medya sorgusuyla ezilemiyordu): .wo-order-grid
-    // masaustunde iki sutun, ≤900px'te tek sutun (siparis listesi ustte, iş emirleri altta).
-    host.style.cssText = ''; // diger sekmelerin biraktigi satir ici stili temizle
-    host.classList.add('wo-order-grid');
-    host.innerHTML = `
-      <div style="background:#fff; border:1px solid var(--color-neutral-400); display:flex; flex-direction:column; min-height:0;">
-        <div style="flex:none; padding:10px 12px; border-bottom:1px solid var(--color-neutral-300); background:var(--color-neutral-100);">
-          <input type="text" id="wo-search" value="${esc(arama)}" placeholder="${esc(t('wo.searchOrders'))}" style="width:100%; box-sizing:border-box; height:38px; padding:0 10px; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-          <div style="display:flex; gap:6px; align-items:center; margin-top:8px;">
-            <input type="date" id="wo-plandate" value="${esc(planTarihi)}" style="flex:1; min-width:0; box-sizing:border-box; height:36px; padding:0 8px; font-family:'IBM Plex Mono',monospace; font-size:13px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-            <button type="button" id="wo-planall" style="flex:none; height:36px; padding:0 10px; font-size:13px; background:transparent; border:1px solid var(--color-neutral-400); cursor:var(--imlec-el);">${esc(t('wo.allBtn'))}</button>
-          </div>
-          <div id="wo-datenote" style="font-size:12px; color:var(--color-neutral-600); margin-top:6px;"></div>
-        </div>
-        <div id="wo-orderlist" style="flex:1; overflow-y:auto; min-height:0;"></div>
-      </div>
-      <div id="wo-right" style="background:#fff; border:1px solid var(--color-neutral-400); display:flex; flex-direction:column; min-height:0; min-width:0;"></div>`;
+  // ---------- SEKME 1: Siparişe göre ----------
+  function closeOrderUI() { orderUI = null; }
 
-    const search = host.querySelector('#wo-search');
+  function renderOrderTab(host) {
+    const nDevam = orders.filter(o => !['done', 'stopped'].includes(summaries.get(o.id).status)).length;
+    const tools = el('div', 'wo-otools');
+    tools.innerHTML = `
+      <input type="search" class="input" id="wo-search" value="${esc(arama)}" placeholder="${esc(t('wo.searchOrders'))}" aria-label="${esc(t('wo.searchOrdersAria'))}">
+      ${segHtml('wo-of', t('wo.oFilterAria'), O_FILTERS.map(([id, key]) =>
+        [id, esc(t(key)) + (id === 'devam' ? ` <span class="seg-n">(${nDevam})</span>` : '')]), oFiltre)}
+      ${dateHtml('wo-plandate', planTarihi)}`;
+    const list = el('div', 'wo-olist');
+    const detail = el('div', 'wo-det');
+    const split = splitLayout({ list, detail, aside: tools });
+    host.appendChild(split.root);
+    orderUI = { list, detail, split };
+
+    const search = tools.querySelector('#wo-search');
     search.addEventListener('input', () => { arama = search.value; renderOrderList(); });
-    host.querySelector('#wo-plandate').addEventListener('change', (e) => { planTarihi = e.target.value; renderOrderList(); });
-    host.querySelector('#wo-planall').addEventListener('click', () => { planTarihi = ''; render(); });
-
+    tools.querySelector('.seg').addEventListener('change', (e) => { oFiltre = e.target.value; renderOrderList(); });
+    tools.querySelector('#wo-plandate').addEventListener('change', (e) => { planTarihi = e.target.value; render('#wo-plandate'); });
+    tools.querySelector('[data-clear]')?.addEventListener('click', () => { planTarihi = ''; render('#wo-plandate'); });
     renderOrderList();
-    renderRightPanel();
   }
 
   function filteredOrders() {
@@ -361,6 +376,9 @@ export async function viewWorkOrders(container, params) {
         const wos = woByOrder.get(o.id) || [];
         if (!wos.some(w => planDatesByWo.get(w.id)?.has(planTarihi))) return false;
       }
+      const st = summaries.get(o.id).status;
+      if (oFiltre === 'devam' && (st === 'done' || st === 'stopped')) return false;
+      if (oFiltre === 'biten' && st !== 'done') return false;
       return true;
     });
     const rank = (o) => { const s = summaries.get(o.id).status; return s === 'done' ? 2 : s === 'stopped' ? 1 : 0; };
@@ -369,107 +387,148 @@ export async function viewWorkOrders(container, params) {
   }
 
   function renderOrderList() {
-    const list = filteredOrders();
+    if (!orderUI) return;
+    const { list: host, split } = orderUI;
+    const rows = filteredOrders();
     // seçili sipariş süzgeçle uyumlu değilse ilk satıra düş
-    if (!secili || !list.some(o => o.id === secili)) secili = list[0]?.id ?? null;
-
-    const note = container.querySelector('#wo-datenote');
-    if (note) note.textContent = planTarihi
-      ? t('wo.dateNoteFiltered', { n: list.length, date: fmtDateTR(planTarihi) })
-      : t('wo.dateNoteAll', { n: list.length });
-
-    const host = container.querySelector('#wo-orderlist');
-    if (list.length === 0) {
-      host.innerHTML = `<div style="padding:28px 16px; text-align:center; font-size:13.5px; color:var(--color-neutral-600);">${esc(t('wo.searchEmpty'))}</div>`;
-      renderRightPanel();
-      return;
-    }
-    host.innerHTML = list.map(o => {
-      const z = summaries.get(o.id);
-      const p = products.byId.get(o.productCodeId);
-      const on = o.id === secili;
-      const [dc, df] = statusStyle(z.status);
-      const barColor = z.riskli ? 'var(--color-danger)' : 'var(--color-success)';
-      return `<button type="button" class="wo-orow" data-id="${o.id}" style="width:100%; display:block; text-align:left; padding:12px 14px; border:0; border-bottom:1px solid var(--color-neutral-200); border-left:3px solid ${on ? 'var(--color-accent)' : 'transparent'}; background:${on ? 'var(--color-accent-100)' : '#fff'}; cursor:var(--imlec-el);">
-        <div style="display:flex; align-items:baseline; gap:8px;">
-          <span style="font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:500; color:var(--color-accent-800);">${esc(p?.code || '—')}</span>
-          <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(o.orderNo)}</span>
-        </div>
-        <div style="font-size:12.5px; color:var(--color-neutral-700); margin-top:3px;">${esc(t('wo.orderMeta', { qty: fmtTr(o.targetQuantity), date: fmtDateTR(o.requestedDeliveryDate) || '—' }))}</div>
-        <div style="display:flex; align-items:center; gap:8px; margin-top:7px;"${hk('orderQtyPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, n: z.wos.length, orderNo: o.orderNo }, { odak: false })}>
-          <span style="display:block; flex:1; height:8px; background:var(--color-neutral-200); position:relative; min-width:60px;">
-            <i style="position:absolute; left:0; top:0; bottom:0; width:${z.pct}%; background:${barColor};"></i>
-          </span>
-          <span style="flex:none; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-700);">%${z.pct}</span>
-        </div>
-        <span style="display:inline-block; margin-top:7px; padding:2px 8px; font-size:12px; border:1px solid ${dc}; background:${df}; color:${dc};">${esc(statusLabel(z.status))}</span>
-      </button>`;
-    }).join('');
-    host.querySelectorAll('.wo-orow').forEach(b => b.addEventListener('click', () => {
+    if (!secili || !rows.some(o => o.id === secili)) secili = rows[0]?.id ?? null;
+    host.innerHTML = rows.length ? rows.map(orderItemHtml).join('') : `<div class="wo-oempty">${esc(t('wo.searchEmpty'))}</div>`;
+    host.querySelectorAll('.wo-oitem').forEach(b => b.addEventListener('click', () => {
       const id = Number(b.dataset.id);
+      split.close();
       if (id === secili) return;
       secili = id;
-      host.querySelectorAll('.wo-orow').forEach(x => {
-        const sel = Number(x.dataset.id) === secili;
-        x.style.borderLeftColor = sel ? 'var(--color-accent)' : 'transparent';
-        x.style.background = sel ? 'var(--color-accent-100)' : '#fff';
+      host.querySelectorAll('.wo-oitem').forEach(x => {
+        const on = Number(x.dataset.id) === secili;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-current', on ? 'true' : 'false');
       });
+      setPicker(rows.length);
       renderRightPanel();
     }));
+    setPicker(rows.length);
     renderRightPanel();
+  }
+  function setPicker(total) {
+    const o = secili != null ? orderById.get(secili) : null;
+    const p = o ? products.byId.get(o.productCodeId) : null;
+    orderUI.split.setPicker(o ? [p?.code, o.orderNo].filter(Boolean).join(' · ') : '', total);
+  }
+
+  function orderItemHtml(o) {
+    const z = summaries.get(o.id);
+    const p = products.byId.get(o.productCodeId);
+    const steps = stepsOf(o);
+    const doneN = steps.filter(stepDone).length;
+    const on = o.id === secili;
+    const stepTxt = !steps.length ? t('wo.noWoShort')
+      : (doneN || z.uretilen > 0) ? t('wo.stepsDone', { d: doneN, n: steps.length }) : t('wo.stNotStarted');
+    const late = lateInfo(z);
+    return `<button type="button" class="wo-oitem${on ? ' on' : ''}" data-id="${o.id}" aria-current="${on}">
+      <span class="wo-oi-t"><b class="mono">${esc(p?.code || '—')}</b> <span>${esc(p?.name || '')}</span></span>
+      <span class="wo-oi-m">${esc(o.orderNo + ' · ' + t('wo.orderMeta', { qty: fmtTr(o.targetQuantity), date: fmtDateTR(o.requestedDeliveryDate) || '—' }))}</span>
+      ${progressBar(z.pct, { tone: z.tamamMi ? 'ok' : '',
+        attrs: hk('orderQtyPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, n: z.wos.length, orderNo: o.orderNo }, { odak: false }) })}
+      <span class="wo-oi-f"><span>${esc(stepTxt)}</span>${late ? `<span class="${late.cls}">${esc(late.text)}</span>` : ''}</span>
+    </button>`;
+  }
+
+  // Termin durumu (bugünkü özetten: son adımın tahmini bitişi vs teslim)
+  function lateInfo(z) {
+    if (z.status === 'done') return { cls: 'r-ok', text: t('wo.lateDone') };
+    if (z.status === 'stopped') return { cls: 'text-muted', text: t('wo.stStopped') };
+    if (!z.wos.length || !z.eta || !z.due) return null;
+    const n = daysBetween(z.due, z.eta);
+    return n > 0 ? { cls: 'r-da', text: t('wo.lateDays', { n }) } : { cls: '', text: t('wo.onTime') };
   }
 
   function renderRightPanel() {
-    const host = container.querySelector('#wo-right');
-    if (!host) return;
+    if (!orderUI) return;
+    const host = orderUI.detail;
+    host.innerHTML = '';
     const o = secili != null ? orderById.get(secili) : null;
-    if (!o) { host.innerHTML = ''; return; }
+    if (!o) { host.appendChild(emptyState({ title: t('wo.noOrderSel') })); return; }
     const p = products.byId.get(o.productCodeId);
+    const z = summaries.get(o.id);
     const steps = stepsOf(o);
 
-    // Bakım araçları (yalnız iş emri varken ve düzenleme yetkisiyle): eksik adım ekle,
-    // mükerrer birleştir, tüm iş emirlerini sil. Planlamacının veri düzeltme araçları.
-    const missing = missingSteps(o);
-    const dups = duplicateGroups(o);
-    const maintBtns = (canWrite && steps.length) ? [
-      missing.length ? `<button type="button" class="wo-m-missing" style="height:32px; padding:0 10px; font-size:12px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-accent-500); color:var(--color-accent-800);">${esc(t('wo.addMissing', { n: missing.length }))}</button>` : '',
-      dups.length ? `<button type="button" class="wo-m-merge" style="height:32px; padding:0 10px; font-size:12px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-warning); color:var(--color-warning);">${esc(t('wo.mergeDup', { n: dups.length }))}</button>` : '',
-      `<button type="button" class="wo-m-delete" style="height:32px; padding:0 10px; font-size:12px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-neutral-700);">${esc(t('wo.deleteWos'))}</button>`,
-    ].filter(Boolean).join('') : '';
-
-    const headHtml = `
-      <div style="flex:none; padding:13px 18px 12px; border-bottom:1px solid var(--color-neutral-300); display:flex; align-items:flex-start; gap:14px; flex-wrap:wrap;">
-        <div style="min-width:0;">
-          <div style="font-family:var(--font-heading); font-size:23px; font-weight:600; line-height:1.15;">${esc([p?.code, p?.name].filter(Boolean).join(' — '))}</div>
-          <div style="font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--color-neutral-600); margin-top:3px;">${esc(t('wo.meta', { orderNo: o.orderNo, qty: fmtTr(o.targetQuantity), n: steps.length }))}</div>
-        </div>
-        ${maintBtns ? `<div style="margin-left:auto; flex:1 1 100%; display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">${maintBtns}</div>` : ''}
+    const card = el('section', 'wo-card');
+    card.setAttribute('aria-label', [p?.code, o.orderNo].filter(Boolean).join(' · '));
+    const head = el('div', 'wo-card-h');
+    head.innerHTML = `<div class="wo-card-tt">
+        <h3><span class="mono">${esc(p?.code || '—')}</span>${p?.name ? ' — ' + esc(p.name) : ''}</h3>
+        <span class="wo-card-m mono">${esc([o.orderNo, o.customer, t('wo.qtyN', { n: fmtTr(o.targetQuantity) }),
+          o.requestedDeliveryDate ? t('wo.dueOn', { date: fmtDateTR(o.requestedDeliveryDate) }) : null].filter(Boolean).join(' · '))}</span>
       </div>`;
+    const items = maintItems(o, steps);
+    if (items.length) head.appendChild(rowMenu(items, { label: t('ui.more') }));
+    card.appendChild(head);
 
     if (steps.length === 0) {
-      host.innerHTML = headHtml + `
-        <div style="flex:1; overflow-y:auto; min-height:0; padding:8px 18px 22px;">
-          <div style="padding:56px 24px; text-align:center;">
-            <div style="font-family:var(--font-heading); font-size:24px; font-weight:600;">${esc(t('wo.noWoTitle'))}</div>
-            <p style="margin:8px auto 0; max-width:46ch; font-size:14px; line-height:1.6; color:var(--color-neutral-700);">${esc(t('wo.noWoBody'))}</p>
-            <button type="button" id="wo-goorders" style="margin-top:18px; height:42px; padding:0 18px; font-size:14.5px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:var(--imlec-el);">${esc(t('wo.goOrders'))}</button>
-          </div>
-        </div>`;
-      host.querySelector('#wo-goorders')?.addEventListener('click', () => { location.hash = '#orders'; });
+      card.appendChild(emptyState({
+        title: t('wo.noWoTitle'), message: t('wo.noWoBody'),
+        actionLabel: t('wo.goOrders'), onAction: () => { location.hash = '#orders'; },
+      }));
+      host.appendChild(card);
       return;
     }
 
-    const firstOpen = steps.find(s => s.done < s.target) || null;
-    const body = document.createElement('div');
-    body.style.cssText = 'flex:1; overflow-y:auto; min-height:0; padding:8px 18px 22px;';
-    steps.forEach((s, i) => body.appendChild(buildStep(o, s, i, steps.length, firstOpen)));
+    const band = el('div', 'wo-band');
+    band.appendChild(stageBar(stageOf({ finished: z.tamamMi, started: z.uretilen > 0, hasWorkOrders: true })));
+    band.appendChild(el('p', 'wo-sent', summarySentence(z, steps)));
+    card.appendChild(band);
 
-    host.innerHTML = headHtml;
-    host.appendChild(body);
+    // Veri bakımı uyarıları (araçlar ⋯ menüsünde de var)
+    if (canWrite) {
+      const missing = missingSteps(o), dups = duplicateGroups(o);
+      if (missing.length) card.appendChild(alertRow({ tone: 'wa', html: esc(t('wo.missingAlert', { n: missing.length })),
+        action: { label: t('wo.addMissingShort'), onClick: () => addMissingSteps(o) } }));
+      if (dups.length) card.appendChild(alertRow({ tone: 'wa', html: esc(t('wo.dupAlert', { n: dups.length })),
+        action: { label: t('wo.mergeConfirmBtn'), onClick: () => mergeDuplicates(o) } }));
+    }
 
-    host.querySelector('.wo-m-missing')?.addEventListener('click', () => addMissingSteps(o));
-    host.querySelector('.wo-m-merge')?.addEventListener('click', () => mergeDuplicates(o));
-    host.querySelector('.wo-m-delete')?.addEventListener('click', () => deleteWorkOrders(o));
+    card.appendChild(stepsSection(o, steps));
+    host.appendChild(card);
+    host.appendChild(howBox([
+      esc(t('wo.howRoute')).replace('{link}', `<a href="#routes">${esc(t('menu.routes'))}</a>`),
+      esc(t('wo.howStatus')),
+      esc(t('wo.howBar')),
+      esc(t('wo.howEta')),
+    ]));
+  }
+
+  function maintItems(o, steps) {
+    if (!canWrite || !steps.length) return [];
+    const missing = missingSteps(o), dups = duplicateGroups(o);
+    const items = [];
+    if (missing.length) items.push({ label: t('wo.addMissing', { n: missing.length }), onClick: () => addMissingSteps(o) });
+    if (dups.length) items.push({ label: t('wo.mergeDup', { n: dups.length }), onClick: () => mergeDuplicates(o) });
+    items.push({ label: t('wo.deleteWos'), danger: true, onClick: () => deleteWorkOrders(o) });
+    return items;
+  }
+
+  // "10 adımdan 8 tanesi bitti. Şu an 9. adım Poşetleme: 300 / 1.000 adet. Tahmini bitiş … — … 8 gün geç."
+  function summarySentence(z, steps) {
+    const doneN = steps.filter(stepDone).length;
+    let h = `<b>${esc(t('wo.sentSteps', { d: doneN, n: steps.length }))}</b>`;
+    const cur = steps.find(s => !stepDone(s));
+    if (cur) {
+      h += ` ${esc(t('wo.sentCurPre', { i: String(cur.sequence) }))} <b>${esc(ops.label(cur.group[0].operationId) || '—')}</b>: `
+        + esc(t('wo.sentQty', { done: fmtTr(cur.done), target: fmtTr(cur.target) }));
+    }
+    if (!z.tamamMi) {
+      if (z.eta) {
+        h += ` ${esc(t('wo.sentEta'))} <b>${esc(fmtDateTR(fmtISOLocal(z.eta)))}</b>`;
+        if (z.due) {
+          const n = daysBetween(z.due, z.eta);
+          const dueTxt = fmtDateTR(fmtISOLocal(z.due));
+          h += n > 0
+            ? ` — ${esc(t('wo.sentLate', { due: dueTxt }))} <b class="r-da">${esc(t('wo.lateDays', { n }))}</b>.`
+            : ` — ${esc(t('wo.sentOnTime', { due: dueTxt }))}`;
+        } else h += '.';
+      } else h += ' ' + esc(t('wo.sentNoEta'));
+    }
+    return h;
   }
 
   // ---------- Bakım araçları ----------
@@ -578,13 +637,13 @@ export async function viewWorkOrders(container, params) {
     } catch (err) { toast((err && err.message) || t('err.GENERIC'), 'danger'); await reloadAll(); }
   }
 
-  function buildStep(o, s, i, total, firstOpen) {
+  // ---------- Siparişe göre: adım tablosu ----------
+  // Adımın görünüm bilgisi. Yüzde / ETA / gecikme ESKİ adım satırıyla aynı hesap.
+  function stepInfo(o, s) {
     const pct = s.target > 0 ? Math.min(100, Math.round(s.done / s.target * 100)) : 0;   // hesapKatalog: stepPct
-    const tamam = s.target > 0 && s.done >= s.target;
+    const tamam = stepDone(s);
     const devam = !tamam && s.done > 0;
-    const rep = s.group[0];
     const due = o.requestedDeliveryDate ? parseISO(o.requestedDeliveryDate) : null;
-
     // adım ETA'sı: adımdaki iş emirlerinin en geç tahmini bitişi
     let eta = null, allComplete = true;
     for (const w of s.group) {
@@ -593,145 +652,177 @@ export async function viewWorkOrders(container, params) {
       if (e.etaDate && (!eta || e.etaDate > eta)) eta = e.etaDate;
     }
     const gecikmeGun = (!tamam && eta && due && eta > due) ? daysBetween(due, eta) : 0;
-    const gecikme = gecikmeGun > 0;
-
-    const key = o.id + '|' + s.sequence;
-    const acik = acikAdim.has(key) ? acikAdim.get(key) : (firstOpen && firstOpen.sequence === s.sequence);
-    const [pc] = pctStyle(pct, gecikme);
-
-    const isaret = tamam ? '✓' : String(s.sequence);
-    const isaretZemin = tamam ? 'var(--color-success)' : devam ? 'var(--color-accent)' : '#fff';
-    const isaretRenk = (tamam || devam) ? '#fff' : 'var(--color-neutral-700)';
-    const isaretCerceve = gecikme ? 'var(--color-danger)' : tamam ? 'var(--color-success)' : devam ? 'var(--color-accent-700)' : 'var(--color-neutral-400)';
-    const cizgi = i === total - 1 ? 'transparent' : 'var(--color-neutral-300)';
-
+    const rep = s.group[0];
     const machines = [...new Set(s.group.map(w => centers.label(w.workCenterId)).filter(Boolean))].join(' / ');
-    const opName = ops.label(rep.operationId) || '—';
-    const woLabel = (w) => 'İE-' + w.woNo + (w.splitLabel ? '/' + w.splitLabel : '');
-    const adimHk = { done: s.done, target: s.target, pct, n: s.group.length, labels: s.group.map(woLabel).join(', '), seq: s.sequence };
+    const plannedToday = s.group.some(w => planDatesByWo.get(w.id)?.has(todayIso));
+    const hkVars = { done: s.done, target: s.target, pct, n: s.group.length, labels: s.group.map(woLabelFull).join(', '), seq: s.sequence };
+    return {
+      pct, tamam, devam, due, eta, allComplete, gecikmeGun, machines, plannedToday, hkVars,
+      opName: ops.label(rep.operationId) || '—',
+      sub: [machines || '—', plannedToday ? t('wo.todayPlanned') : ''].filter(Boolean).join(' · '),
+    };
+  }
+  function stepBadge(x) {
+    const b = x.tamam ? ['success', 'wo.stepDone'] : x.devam ? ['accent', 'wo.stepActive'] : ['neutral', 'wo.stepQueued'];
+    return `<span class="status-badge ${b[0]}">${esc(t(b[1]))}</span>`
+      + (x.gecikmeGun > 0 ? `<span class="cell-sub r-da">${esc(t('wo.delayDays', { n: x.gecikmeGun }))}</span>` : '');
+  }
+  function stepBar(x) { return progressBar(x.pct, { tone: x.tamam ? 'ok' : '', attrs: hk('stepPct', x.hkVars) }); }
+  function stepQty(s) { return `${esc(fmtTr(s.done))} / ${esc(fmtTr(s.target))}`; }
 
-    const row = document.createElement('div');
-    row.style.cssText = 'display:grid; grid-template-columns:34px minmax(0, 1fr); gap:12px;';
-    row.innerHTML = `
-      <div style="display:flex; flex-direction:column; align-items:center; padding-top:14px;">
-        <div style="width:28px; height:28px; flex:none; display:grid; place-items:center; font-family:'IBM Plex Mono',monospace; font-size:12.5px; font-weight:500; border:1px solid ${isaretCerceve}; background:${isaretZemin}; color:${isaretRenk};">${esc(isaret)}</div>
-        <div style="flex:1; width:1px; background:${cizgi}; min-height:14px;"></div>
-      </div>
-      <div style="min-width:0; border-bottom:1px solid var(--color-neutral-200); padding-bottom:12px;">
-        <button type="button" class="wo-step-toggle" style="width:100%; text-align:left; background:transparent; border:0; padding:12px 0 0; cursor:var(--imlec-el); display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
-          <span style="font-family:var(--font-heading); font-size:19px; font-weight:600;">${esc(opName)}</span>
-          <span style="font-size:13px; color:var(--color-neutral-600);">${esc(machines)}</span>
-          ${gecikme ? `<span style="flex:none; padding:2px 8px; font-size:12px; border:1px solid var(--color-danger); background:var(--color-danger-fill); color:var(--color-danger); white-space:nowrap;">⚠ ${esc(t('wo.delayDays', { n: gecikmeGun }))}</span>` : ''}
-          <span style="margin-left:auto; flex:none; display:flex; align-items:baseline; gap:12px;">
-            <span style="font-family:'IBM Plex Mono',monospace; font-size:14px;">${esc(fmtTr(s.done))} / ${esc(fmtTr(s.target))}</span>
-            <span style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:500; width:52px; text-align:right; color:${pc};"${hk('stepPct', adimHk, { odak: false })}>%${pct}</span>
-          </span>
-        </button>
-        <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
-          <span style="display:block; flex:1; height:8px; background:var(--color-neutral-200); position:relative; min-width:80px;"${hk('stepPct', adimHk)}>
-            <i style="position:absolute; left:0; top:0; bottom:0; width:${pct}%; background:${pc};"></i>
-          </span>
-          <span style="flex:none; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(s.split ? '' : woLabel(rep))}</span>
-        </div>
-        ${s.split ? buildSplit(s, woLabel) : ''}
-        <div class="wo-step-detail" style="${acik ? '' : 'display:none;'}"></div>
-      </div>`;
+  // Masaüstü tablo + telefon kartları; aç/kapa yalnız bu bölümü yeniden çizer.
+  function stepsSection(o, steps) {
+    const box = el('div', 'has-cards wo-steps-box');
+    const draw = (focus) => {
+      box.innerHTML = '';
+      const cur = steps.find(s => !stepDone(s)) || null;
+      const infos = new Map(steps.map(s => [s.sequence, stepInfo(o, s)]));
+      const isOpen = (s) => !!acikAdim.get(o.id + '|' + s.sequence);
 
-    const detail = row.querySelector('.wo-step-detail');
-    if (acik) detail.appendChild(buildDetail(o, s, { eta, allComplete, due }));
-    row.querySelector('.wo-step-toggle').addEventListener('click', () => {
-      const now = !(acikAdim.has(key) ? acikAdim.get(key) : (firstOpen && firstOpen.sequence === s.sequence));
-      acikAdim.set(key, now);
-      if (now && !detail.hasChildNodes()) detail.appendChild(buildDetail(o, s, { eta, allComplete, due }));
-      detail.style.display = now ? '' : 'none';
-    });
-    return row;
+      const wrap = el('div', 'table-wrap wo-steps-wrap');
+      wrap.innerHTML = `<table class="table wo-steps">
+        <thead><tr>
+          <th scope="col">${esc(t('wo.colStep'))}</th><th scope="col">${esc(t('wo.colOpMachine'))}</th>
+          <th scope="col">${esc(t('wo.colProgress'))}</th><th scope="col" class="num">${esc(t('wo.colQty'))}</th>
+          <th scope="col">${esc(t('wo.colStatus'))}</th>
+        </tr></thead>
+        <tbody>${steps.map(s => {
+          const x = infos.get(s.sequence);
+          const open = isOpen(s);
+          return `<tr class="wo-srow${cur && cur.sequence === s.sequence ? ' is-active' : ''}" data-seq="${s.sequence}">
+              <td class="mono wo-sn">${esc(String(s.sequence))}</td>
+              <td><button type="button" class="wo-sbtn" aria-expanded="${open}">${esc(x.opName)}</button><span class="cell-sub">${esc(x.sub)}</span></td>
+              <td>${stepBar(x)}</td>
+              <td class="num mono">${stepQty(s)}</td>
+              <td>${stepBadge(x)}</td>
+            </tr>${open ? `<tr class="wo-sx" data-seq="${s.sequence}"><td colspan="5"></td></tr>` : ''}`;
+        }).join('')}</tbody></table>`;
+      wrap.querySelectorAll('tr.wo-sx').forEach(tr => {
+        const s = steps.find(z => String(z.sequence) === tr.dataset.seq);
+        tr.firstElementChild.appendChild(buildDetail(o, s, infos.get(s.sequence)));
+      });
+      wrap.querySelector('tbody').addEventListener('click', (e) => {
+        const tr = e.target.closest('tr.wo-srow');
+        if (!tr || e.target.closest('[data-hk]')) return;
+        toggle(tr.dataset.seq, 't');
+      });
+      box.appendChild(wrap);
+
+      const cards = mobileCards(steps, {
+        rowId: (s) => s.sequence,
+        activeId: cur ? String(cur.sequence) : '',
+        title: (s) => `<span class="mono wo-cn">${esc(String(s.sequence))}</span><button type="button" class="wo-sbtn" aria-expanded="${isOpen(s)}">${esc(infos.get(s.sequence).opName)}</button>`,
+        sub: (s) => esc(infos.get(s.sequence).sub),
+        fields: [
+          { label: () => t('wo.colProgress'), html: (s) => stepBar(infos.get(s.sequence)), wide: true },
+          { label: () => t('wo.colQty'), html: (s) => `<span class="mono">${stepQty(s)}</span>` },
+          { label: () => t('wo.colStatus'), html: (s) => stepBadge(infos.get(s.sequence)) },
+        ],
+        onOpen: (s) => toggle(String(s.sequence), 'c'),
+      });
+      cards.querySelectorAll('.wo-sbtn').forEach(b => b.addEventListener('click', () => toggle(b.closest('.mcard').dataset.id, 'c')));
+      for (const s of steps) {
+        if (!isOpen(s)) continue;
+        const card = cards.querySelector(`.mcard[data-id="${s.sequence}"]`);
+        const x = el('div', 'mcard-x');
+        x.appendChild(buildDetail(o, s, infos.get(s.sequence)));
+        card?.appendChild(x);
+      }
+      box.appendChild(cards);
+
+      if (focus) box.querySelector(`${focus.where === 'c' ? `.mcard[data-id="${focus.seq}"]` : `tr.wo-srow[data-seq="${focus.seq}"]`} .wo-sbtn`)?.focus({ preventScroll: true });
+    };
+    const toggle = (seq, where) => {
+      const key = o.id + '|' + seq;
+      acikAdim.set(key, !acikAdim.get(key));
+      draw({ seq, where });
+    };
+    draw(null);
+    return box;
   }
 
-  function buildSplit(s, woLabel) {
-    return `<div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">` +
-      s.group.map(w => {
-        const tgt = Number(w.targetQuantity) || 0;
-        const done = produced(w);
+  // Adım ayrıntısı: iş emri no + makine + plan günleri (bölünmüş adımda A/B ilerlemesi),
+  // tahmini bitiş, üretim kayıtları, üretim girişi ekle / kayıt sil.
+  function buildDetail(o, s, x) {
+    const wrap = el('div', 'wo-sd');
+    const woLines = s.group.map(w => {
+      const tgt = Number(w.targetQuantity) || 0;
+      const done = produced(w);
+      const days = [...(planDatesByWo.get(w.id) || [])].sort();
+      const daysTxt = days.length
+        ? t('wo.planDays', { d: days.slice(0, PLAN_DAYS_SHOWN).map(dayShort).join(', ') + (days.length > PLAN_DAYS_SHOWN ? ` +${days.length - PLAN_DAYS_SHOWN}` : '') })
+        : t('wo.noPlanDays');
+      let bar = '';
+      if (s.split) {
         const bp = tgt > 0 ? Math.min(100, Math.round(done / tgt * 100)) : 0;   // hesapKatalog: woProgress
-        const [bc] = pctStyle(bp, false);
-        const label = w.splitLabel || '—';
-        return `<div style="display:flex; align-items:center; gap:10px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100); padding:8px 10px; flex-wrap:wrap;"${hk('woProgress', { done, target: tgt, pct: bp, left: Math.max(0, tgt - done), label: woLabel(w) })}>
-          <span style="flex:none; width:22px; height:22px; display:grid; place-items:center; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-accent-700); background:var(--color-accent); color:#fff;">${esc(label)}</span>
-          <span style="flex:none; font-size:13.5px;">${esc(centers.label(w.workCenterId) || '—')}</span>
-          <span style="flex:none; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(woLabel(w))}</span>
-          <span style="display:block; flex:1 1 120px; height:8px; background:var(--color-neutral-200); position:relative; min-width:80px;">
-            <i style="position:absolute; left:0; top:0; bottom:0; width:${bp}%; background:${bc};"></i>
-          </span>
-          <span style="flex:none; font-family:'IBM Plex Mono',monospace; font-size:13px; white-space:nowrap;">${esc(fmtTr(done))} / ${esc(fmtTr(tgt))}  %${bp}</span>
-        </div>`;
-      }).join('') + `</div>`;
-  }
-
-  function buildDetail(o, s, { eta, allComplete, due }) {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'margin-top:12px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100); padding:12px 14px;';
+        bar = `<span class="wo-sd-p">${progressBar(bp, { tone: bp >= 100 ? 'ok' : '',
+          attrs: hk('woProgress', { done, target: tgt, pct: bp, left: Math.max(0, tgt - done), label: woLabelFull(w) }) })}
+          <span class="mono">${esc(fmtTr(done))} / ${esc(fmtTr(tgt))}</span></span>`;
+      }
+      return `<div class="wo-sd-wo">${w.splitLabel ? `<span class="wo-split">${esc(w.splitLabel)}</span>` : ''}
+        <span class="wo-sd-wt"><b class="mono">${esc(woLabelFull(w))}</b><span class="cell-sub">${esc([centers.label(w.workCenterId) || '—', daysTxt].join(' · '))}</span></span>${bar}</div>`;
+    }).join('');
 
     // ETA rozeti
-    let etaText, etaC, etaF;
-    if (allComplete) { etaText = t('wo.etaDone'); etaC = 'var(--color-success)'; etaF = 'var(--color-success-fill)'; }
-    else if (eta) {
-      const meets = !due || eta <= due;
-      etaText = t('wo.etaEstimate', { date: fmtDateTR(fmtISOLocal(eta)) }) + ' · ' + (meets ? t('wo.etaMeets') : t('wo.etaMisses'));
-      etaC = meets ? 'var(--color-success)' : 'var(--color-danger)'; etaF = meets ? 'var(--color-success-fill)' : 'var(--color-danger-fill)';
-    } else { etaText = t('wo.etaNone'); etaC = 'var(--color-neutral-600)'; etaF = 'var(--color-neutral-100)'; }
+    let etaCls, etaText;
+    if (x.allComplete) { etaCls = 'success'; etaText = t('wo.etaDone'); }
+    else if (x.eta) {
+      const meets = !x.due || x.eta <= x.due;
+      etaCls = meets ? 'success' : 'danger';
+      etaText = t('wo.etaEstimate', { date: fmtDateTR(fmtISOLocal(x.eta)) }) + ' · ' + (meets ? t('wo.etaMeets') : t('wo.etaMisses'));
+    } else { etaCls = 'neutral'; etaText = t('wo.etaNone'); }
 
     // adımın tüm iş emirlerinin üretim kayıtları, tarihe göre
     const recs = [];
     for (const w of s.group) for (const r of (prodByWo.get(w.id) || [])) recs.push(r);
     recs.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
-    const cols = [
-      ['wo.colDate', 'left', '100px'], ['wo.colShift', 'left', '120px'], ['wo.colOperator', 'left', '120px'],
-      ['wo.colProduced', 'right', '90px'], ['wo.colScrap', 'right', '70px'], ['wo.colDowntime', 'left', '90px'],
-      ['wo.colNote', 'left', 'auto'],
-    ];
-    if (canWrite) cols.push(['wo.colActions', 'right', '70px']);
-
-    wrap.innerHTML = `
-      <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
-        <span style="font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.12em; color:var(--color-neutral-600);">${esc(t('wo.recordsTitle'))}</span>
-        <span style="flex:none; padding:2px 8px; font-size:12.5px; border:1px solid ${etaC}; background:${etaF}; color:${etaC};">${esc(etaText)}</span>
-        ${canWrite ? `<button type="button" class="wo-add-prod" style="margin-left:auto; flex:none; height:32px; padding:0 12px; font-size:13px; font-weight:500; background:var(--color-accent); border:1px solid var(--color-accent-700); color:#fff; cursor:var(--imlec-el);">${esc(t('wo.addProduction'))}</button>` : ''}
+    wrap.innerHTML = `<div class="wo-sd-wos">${woLines}</div>
+      <div class="wo-sd-h"><span class="wo-lbl">${esc(t('wo.recordsTitle'))}</span>
+        <span class="status-badge ${etaCls}">${esc(etaText)}</span>
+        ${canWrite ? `<button type="button" class="btn btn-sm btn-primary wo-add-prod">${icon('plus', 14)}<span>${esc(t('wo.addProduction'))}</span></button>` : ''}
       </div>` +
       (recs.length === 0
-        ? `<div style="padding:18px; text-align:center; font-size:13px; color:var(--color-neutral-600); background:#fff; border:1px solid var(--color-neutral-300);">${esc(t('wo.noRecords'))}</div>`
-        : `<div style="overflow-x:auto; background:#fff; border:1px solid var(--color-neutral-300);">
-            <table style="width:100%; min-width:700px; border-collapse:collapse; font-size:13.5px;">
-              <thead><tr style="background:var(--color-neutral-100);">
-                ${cols.map(([k, hz, w]) => `<th style="text-align:${hz}; padding:7px 10px; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.1em; color:var(--color-neutral-700); font-weight:500; border-bottom:1px solid var(--color-neutral-300); width:${w}; white-space:nowrap;">${esc(t(k))}</th>`).join('')}
-              </tr></thead>
-              <tbody>${recs.map(rowHtml).join('')}</tbody>
-            </table>
-          </div>`);
+        ? `<p class="wo-note">${esc(t('wo.noRecords'))}</p>`
+        : `<div class="has-cards wo-recs"><div class="table-wrap wo-rec-wrap"><table class="table wo-rec">
+            <thead><tr>
+              <th scope="col">${esc(t('wo.colDate'))}</th><th scope="col">${esc(t('wo.colOperator'))}</th>
+              <th scope="col" class="num">${esc(t('wo.colProduced'))}</th><th scope="col">${esc(t('wo.colDowntime'))}</th>
+              <th scope="col">${esc(t('wo.colNote'))}</th>${canWrite ? '<th scope="col" class="actions"></th>' : ''}
+            </tr></thead>
+            <tbody>${recs.map(recRowHtml).join('')}</tbody></table></div></div>`);
+    // telefonda kayıtlar tablo yerine küçük kartlar
+    const recsBox = wrap.querySelector('.wo-recs');
+    if (recsBox) recsBox.appendChild(mobileCards(recs, {
+      title: (r) => `<span class="mono">${esc(fmtDateTR(r.date) || '—')}</span>`,
+      sub: (r) => esc([r.shift ? t('shift.' + r.shift) : '—', operators.label(r.operatorId)].join(' · ')),
+      aside: (r) => `<span class="mono">${esc(fmtTr(r.actualQuantity))}</span>`
+        + (r.scrapQuantity ? `<span class="cell-sub">${esc(t('wo.scrapN', { n: fmtTr(r.scrapQuantity) }))}</span>` : ''),
+      fields: [
+        { label: () => t('wo.colDowntime'), html: (r) => { const dt = downtimeMinutes(r.downtimeStart, r.downtimeEnd, wh); return dt > 0 ? `<span class="mono r-wa">${esc(fmtDuration(dt))}</span>` : ''; } },
+        { label: () => t('wo.colNote'), html: (r) => (r.note ? esc(r.note) : ''), wide: true },
+      ],
+      menu: canWrite ? (r) => [{ label: t('action.delete'), danger: true, onClick: () => deleteProduction(r) }] : null,
+    }));
 
     wrap.querySelector('.wo-add-prod')?.addEventListener('click', () => openProductionEntry(s));
     if (canWrite) wrap.querySelectorAll('[data-del-prod]').forEach(b => b.addEventListener('click', () => {
-      const r = recs.find(x => x.id === Number(b.dataset.delProd)); if (r) deleteProduction(r);
+      const r = recs.find(z => z.id === Number(b.dataset.delProd)); if (r) deleteProduction(r);
     }));
     return wrap;
+  }
 
-    function rowHtml(r) {
-      const dt = downtimeMinutes(r.downtimeStart, r.downtimeEnd, wh);
-      const note = r.note || '';
-      const mono = "font-family:'IBM Plex Mono',monospace;";
-      const td = (extra = '') => `padding:7px 10px; border-bottom:1px solid var(--color-neutral-200);${extra}`;
-      return `<tr>
-        <td style="${td(mono + 'font-size:12.5px;')}">${esc(fmtDateTR(r.date) || '—')}</td>
-        <td style="${td('white-space:nowrap;')}">${esc(r.shift ? t('shift.' + r.shift) : '—')}</td>
-        <td style="${td('white-space:nowrap;')}">${esc(operators.label(r.operatorId))}</td>
-        <td style="${td('text-align:right;' + mono + 'font-size:13px; font-weight:500;')}">${esc(fmtTr(r.actualQuantity))}</td>
-        <td style="${td('text-align:right;' + mono + 'font-size:12.5px;')}">${r.scrapQuantity ? esc(fmtTr(r.scrapQuantity)) : '—'}</td>
-        <td style="${td(mono + 'font-size:12.5px; white-space:nowrap; color:' + (dt > 0 ? 'var(--color-warning)' : 'var(--color-neutral-500)') + ';')}">${dt > 0 ? esc(fmtDuration(dt)) : '—'}</td>
-        <td title="${esc(note)}" style="${td('font-size:12.5px; color:var(--color-neutral-700); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}">${esc(note || '—')}</td>
-        ${canWrite ? `<td style="${td('text-align:right;')}"><button type="button" data-del-prod="${r.id}" style="height:28px; padding:0 10px; font-size:12.5px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-neutral-400); color:var(--color-danger);">${esc(t('action.delete'))}</button></td>` : ''}
-      </tr>`;
-    }
+  function recRowHtml(r) {
+    const dt = downtimeMinutes(r.downtimeStart, r.downtimeEnd, wh);
+    const note = r.note || '';
+    return `<tr>
+      <td><span class="mono">${esc(fmtDateTR(r.date) || '—')}</span><span class="cell-sub">${esc(r.shift ? t('shift.' + r.shift) : '—')}</span></td>
+      <td>${esc(operators.label(r.operatorId))}</td>
+      <td class="num mono">${esc(fmtTr(r.actualQuantity))}${r.scrapQuantity ? `<span class="cell-sub">${esc(t('wo.scrapN', { n: fmtTr(r.scrapQuantity) }))}</span>` : ''}</td>
+      <td class="mono${dt > 0 ? ' r-wa' : ' text-muted'}">${dt > 0 ? esc(fmtDuration(dt)) : '—'}</td>
+      <td class="wo-rec-note" title="${esc(note)}">${esc(note || '—')}</td>
+      ${canWrite ? `<td class="actions"><button type="button" class="btn btn-sm btn-ghost wo-del" data-del-prod="${r.id}">${esc(t('action.delete'))}</button></td>` : ''}
+    </tr>`;
   }
 
   // Sipariş görünümünden elle üretim girişi (17 Aralık) — Üretim Girişi sayfasına gitmeden,
@@ -848,43 +939,28 @@ export async function viewWorkOrders(container, params) {
     await reloadAll();
   }
 
-  // ---------- SEKME 2: Liste ----------
-  function renderListTab() {
-    const host = container.querySelector('#wo-body');
-    host.classList.remove('wo-order-grid'); // Siparis sekmesinin birakmis olabilecegi duzen
-    host.style.cssText = 'flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:20px;';
-    host.innerHTML = `
-      <div style="flex:none; background:#fff; border:1px solid var(--color-neutral-400); padding:11px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-        <input type="text" id="wo-lsearch" value="${esc(listeArama)}" placeholder="${esc(t('wo.searchList'))}" style="flex:1 1 220px; min-width:200px; max-width:320px; box-sizing:border-box; height:38px; padding:0 10px; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-        <div id="wo-lfilter" style="display:flex; border:1px solid var(--color-neutral-400); flex:none;">
-          ${LIST_FILTERS.map(([id, key], i) => {
-            const on = id === listeFiltre;
-            return `<button type="button" class="wo-lfbtn" data-f="${id}" style="height:38px; padding:0 14px; font-size:14px; border:0; border-left:${i === 0 ? '0' : '1px solid var(--color-neutral-400)'}; cursor:var(--imlec-el); background:${on ? 'var(--color-accent-900)' : 'transparent'}; color:${on ? '#fff' : 'var(--color-text)'}; font-weight:${on ? '600' : '400'}; white-space:nowrap;">${esc(t(key))}</button>`;
-          }).join('')}
-        </div>
-        <div style="flex:none; display:flex; align-items:center; gap:8px;">
-          <span style="font-size:13px; color:var(--color-neutral-700); white-space:nowrap;">${esc(t('wo.planDateLabel'))}</span>
-          <input type="date" id="wo-ldate" value="${esc(listeTarihi)}" style="box-sizing:border-box; height:38px; padding:0 10px; font-family:'IBM Plex Mono',monospace; font-size:13.5px; border:1px solid var(--color-neutral-400); background:#fff; color:var(--color-text);">
-          <button type="button" id="wo-lall" style="height:38px; padding:0 12px; font-size:13.5px; background:transparent; border:1px solid var(--color-neutral-400); cursor:var(--imlec-el); white-space:nowrap;">${esc(t('wo.allBtn'))}</button>
-        </div>
-        <span id="wo-lcount" style="flex:none; margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600); white-space:nowrap;"></span>
-      </div>
-      <div id="wo-list-groups" style="display:flex; flex-direction:column; gap:20px;"></div>`;
+  // ---------- Tüm iş emirleri ----------
+  function renderListTab(host) {
+    const tools = el('div', 'wo-tools');
+    tools.innerHTML = `
+      <input type="search" class="input" id="wo-lsearch" value="${esc(listeArama)}" placeholder="${esc(t('wo.searchList'))}" aria-label="${esc(t('wo.searchListAria'))}">
+      ${segHtml('wo-lf', t('wo.listFilterAria'), LIST_FILTERS.map(([id, key]) => [id, esc(t(key))]), listeFiltre)}
+      ${dateHtml('wo-ldate', listeTarihi)}
+      <span class="wo-count mono" id="wo-lcount"></span>`;
+    host.appendChild(tools);
+    const groups = el('div', 'wo-groups');
+    groups.id = 'wo-list-groups';
+    host.appendChild(groups);
 
-    const s = host.querySelector('#wo-lsearch');
+    const s = tools.querySelector('#wo-lsearch');
     s.addEventListener('input', () => { listeArama = s.value; renderListGroups(); });
-    host.querySelectorAll('.wo-lfbtn').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.f === listeFiltre) return;
-      listeFiltre = b.dataset.f; renderListTab();
-    }));
-    host.querySelector('#wo-ldate').addEventListener('change', (e) => { listeTarihi = e.target.value; renderListGroups(); });
-    host.querySelector('#wo-lall').addEventListener('click', () => { listeTarihi = ''; renderListTab(); });
-
+    tools.querySelector('.seg').addEventListener('change', (e) => { listeFiltre = e.target.value; renderListGroups(); });
+    tools.querySelector('#wo-ldate').addEventListener('change', (e) => { listeTarihi = e.target.value; render('#wo-ldate'); });
+    tools.querySelector('[data-clear]')?.addEventListener('click', () => { listeTarihi = ''; render('#wo-ldate'); });
     renderListGroups();
   }
 
   function isPlanned(w) { const set = planDatesByWo.get(w.id); return !!(set && set.size); }
-  function woLabelFull(w) { return 'İE-' + w.woNo + (w.splitLabel ? '/' + w.splitLabel : ''); }
 
   function renderListGroups() {
     const q = listeArama.trim().toLocaleLowerCase('tr');
@@ -908,104 +984,100 @@ export async function viewWorkOrders(container, params) {
     if (count) count.textContent = t('wo.listCount', { shown: rows.length, total: workOrders.length })
       + (listeTarihi ? ' ' + t('wo.listCountDateSuffix', { date: fmtDateTR(listeTarihi) }) : '');
 
-    const planli = rows.filter(isPlanned);
-    const plansiz = rows.filter(w => !isPlanned(w));
     const host = container.querySelector('#wo-list-groups');
-    host.innerHTML =
-      groupHtml('wo.grpPlanned', 'wo.grpPlannedDesc', planli, false, false) +
-      groupHtml('wo.grpUnplanned', 'wo.grpUnplannedDesc', plansiz, true, true);
-    host.querySelectorAll('.wo-planadd').forEach(b => b.addEventListener('click', () => { location.hash = '#machine-plans'; }));
+    host.innerHTML = '';
+    host.appendChild(groupEl('wo.grpPlanned', 'wo.grpPlannedDesc', rows.filter(isPlanned), false));
+    host.appendChild(groupEl('wo.grpUnplanned', 'wo.grpUnplannedDesc', rows.filter(w => !isPlanned(w)), true));
   }
 
-  function groupHtml(titleKey, descKey, rows, plansiz, warnCount) {
-    const cols = [
-      ['wo.colWoNo', 'left', '150px'], ['wo.colOrder', 'left', '150px'], ['wo.colProduct', 'left', '110px'],
-      ['wo.colOperation', 'left', '150px'], ['wo.colMachine', 'left', '170px'], ['wo.colTarget', 'right', '90px'],
-      ['wo.colProduced', 'right', '100px'], ['wo.colRemaining', 'right', '90px'], ['wo.colPct', 'center', '70px'],
-      ['wo.colStatus', 'left', '130px'], ['wo.colEta', 'left', '140px'], ['', 'right', '120px'],
-    ];
-    const cRenk = warnCount && rows.length ? 'var(--color-warning)' : (rows.length ? 'var(--color-accent-700)' : 'var(--color-neutral-600)');
-    const cZemin = warnCount && rows.length ? 'var(--color-warning-fill)' : (rows.length ? 'var(--color-accent-100)' : 'var(--color-neutral-100)');
-    const bodyHtml = rows.length
-      ? rows.map(w => rowHtml(w, plansiz)).join('')
-      : `<tr><td colspan="12" style="padding:18px; text-align:center; font-size:13px; color:var(--color-neutral-600); border-bottom:1px solid var(--color-neutral-200);">${esc(t('common.noRecords'))}</td></tr>`;
-    return `<div style="background:#fff; border:1px solid var(--color-neutral-400);">
-      <div style="padding:12px 18px 11px; border-bottom:1px solid var(--color-neutral-300); display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-        <span style="font-family:var(--font-heading); font-size:19px; font-weight:600;">${esc(t(titleKey))}</span>
-        <span style="flex:none; padding:2px 8px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid ${cRenk}; background:${cZemin}; color:${cRenk};">${esc(t('wo.recordCount', { n: rows.length }))}</span>
-        <span style="font-size:12.5px; color:var(--color-neutral-600);">${esc(t(descKey))}</span>
-      </div>
-      <div style="overflow-x:auto;">
-        <table style="width:100%; min-width:1340px; border-collapse:collapse; font-size:14px;">
-          <thead><tr style="background:var(--color-neutral-100);">
-            ${cols.map(([k, hz, w]) => `<th style="text-align:${hz}; padding:8px 12px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.12em; color:var(--color-neutral-700); font-weight:500; border-bottom:1px solid var(--color-neutral-300); width:${w}; white-space:nowrap;">${k ? esc(t(k)) : ''}</th>`).join('')}
-          </tr></thead>
-          <tbody>${bodyHtml}</tbody>
-        </table>
-      </div>
-    </div>`;
-  }
-
-  function rowHtml(w, plansiz) {
+  function listInfo(w) {
     const o = orderById.get(w.orderId);
     const p = products.byId.get(w.productCodeId);
     const hedef = Number(w.targetQuantity) || 0;
     const done = produced(w);
     const kalan = Math.max(0, hedef - done);
     const pct = hedef > 0 ? Math.min(100, Math.round(done / hedef * 100)) : 0;   // hesapKatalog: woProgress
-    const [pc, pf] = pctStyle(pct, false);
-    const durum = listDurum(w, done, hedef);
     const due = o?.requestedDeliveryDate ? parseISO(o.requestedDeliveryDate) : null;
     const e = estimateCompletion(w, production, { today });
-    const etaTxt = e.complete ? '—' : (e.etaDate ? fmtDateTR(fmtISOLocal(e.etaDate)) : '—');
+    const eta = e.complete || !e.etaDate ? '' : fmtDateTR(fmtISOLocal(e.etaDate));
     const etaLate = !e.complete && due && e.etaDate && e.etaDate > due;
-    const td = (hz, extra = '') => `padding:9px 12px; text-align:${hz}; border-bottom:1px solid var(--color-neutral-200);${extra}`;
-    const mono = "font-family:'IBM Plex Mono',monospace;";
-    return `<tr>
-      <td style="${td('left', mono + 'font-size:13px; font-weight:500;')}">${esc(woLabelFull(w))}</td>
-      <td style="${td('left', mono + 'font-size:12.5px; color:var(--color-neutral-600);')}">${esc(o?.orderNo || '—')}</td>
-      <td style="${td('left', mono + 'font-size:13px;')}">${esc(p?.code || '—')}</td>
-      <td style="${td('left', 'white-space:nowrap;')}">${esc(w.operationId ? ops.label(w.operationId) : '—')}</td>
-      <td style="${td('left', 'white-space:nowrap;')}">${esc(w.workCenterId ? centers.label(w.workCenterId) : '—')}</td>
-      <td style="${td('right', mono + 'font-size:13px;')}">${esc(fmtTr(hedef))}</td>
-      <td style="${td('right', mono + 'font-size:13px;')}">${esc(fmtTr(done))}</td>
-      <td style="${td('right', mono + 'font-size:13px;')}">${esc(fmtTr(kalan))}</td>
-      <td style="${td('center')}"><span style="display:inline-block; padding:2px 7px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid ${pc}; background:${pf}; color:${pc};"${hk('woProgress', { done, target: hedef, pct, left: kalan, label: woLabelFull(w) })}>%${pct}</span></td>
-      <td style="${td('left')}"><span style="display:inline-block; padding:2px 8px; font-size:12.5px; border:1px solid ${durum.c}; background:${durum.f}; color:${durum.c}; white-space:nowrap;">${esc(durum.label)}</span></td>
-      <td style="${td('left', mono + 'font-size:13px; white-space:nowrap; color:' + (etaLate ? 'var(--color-danger)' : 'var(--color-text)') + ';')}">${esc(etaTxt)}</td>
-      <td style="${td('right', 'white-space:nowrap;')}">${plansiz ? `<button type="button" class="wo-planadd" style="height:30px; padding:0 12px; font-size:13px; cursor:var(--imlec-el); background:transparent; border:1px solid var(--color-accent-700); color:var(--color-accent-800);">${esc(t('wo.planAdd'))}</button>` : ''}</td>
-    </tr>`;
+    return {
+      o, p, hedef, done, kalan, pct, eta, etaLate, durum: listDurum(w, done, hedef),
+      op: w.operationId ? ops.label(w.operationId) : '—',
+      machine: w.workCenterId ? centers.label(w.workCenterId) : '—',
+      bar: progressBar(pct, { tone: pct >= 100 ? 'ok' : '',
+        attrs: hk('woProgress', { done, target: hedef, pct, left: kalan, label: woLabelFull(w) }) }),
+    };
+  }
+  function qtyLine(x) { return esc(t('wo.qtyLeft', { done: fmtTr(x.done), target: fmtTr(x.hedef), left: fmtTr(x.kalan) })); }
+  function durumHtml(x) { return `<span class="status-badge ${x.durum.tone}">${esc(x.durum.label)}</span>`; }
+  function etaHtml(x) { return x.eta ? `<span class="cell-sub${x.etaLate ? ' r-da' : ''}">${esc(t('wo.etaEstimate', { date: x.eta }))}</span>` : ''; }
+  function goPlan() { location.hash = '#machine-plans'; }
+
+  function groupEl(titleKey, descKey, rows, plansiz) {
+    const sec = el('section', 'wo-grp');
+    const tone = plansiz && rows.length ? 'warn' : rows.length ? 'accent' : 'neutral';
+    sec.innerHTML = `<div class="wo-grp-h"><h3>${esc(t(titleKey))}</h3>
+      <span class="status-badge ${tone}">${esc(t('wo.recordCount', { n: rows.length }))}</span>
+      <span class="text-muted">${esc(t(descKey))}</span></div>`;
+    if (!rows.length) { sec.appendChild(el('p', 'wo-note', esc(t('common.noRecords')))); return sec; }
+    const infos = new Map(rows.map(w => [w.id, listInfo(w)]));
+    const box = el('div', 'has-cards');
+    const wrap = el('div', 'table-wrap');
+    wrap.innerHTML = `<table class="table wo-lt">
+      <thead><tr>
+        <th scope="col">${esc(t('wo.colWo'))}</th><th scope="col">${esc(t('wo.colProduct'))}</th>
+        <th scope="col">${esc(t('wo.colMachine'))}</th><th scope="col">${esc(t('wo.colProgress'))}</th>
+        <th scope="col">${esc(t('wo.colStatus'))}</th>${plansiz && canWrite ? '<th scope="col" class="actions"></th>' : ''}
+      </tr></thead>
+      <tbody>${rows.map(w => {
+        const x = infos.get(w.id);
+        return `<tr>
+          <td><span class="mono">${esc(woLabelFull(w))}</span><span class="cell-sub mono">${esc(x.o?.orderNo || '—')}</span></td>
+          <td><span class="mono">${esc(x.p?.code || '—')}</span><span class="cell-sub">${esc(x.op)}</span></td>
+          <td>${esc(x.machine)}</td>
+          <td class="wo-lt-p">${x.bar}<span class="cell-sub mono">${qtyLine(x)}</span></td>
+          <td>${durumHtml(x)}${etaHtml(x)}</td>
+          ${plansiz && canWrite ? `<td class="actions"><button type="button" class="btn btn-sm wo-planadd">${esc(t('wo.planAdd'))}</button></td>` : ''}
+        </tr>`;
+      }).join('')}</tbody></table>`;
+    wrap.querySelectorAll('.wo-planadd').forEach(b => b.addEventListener('click', goPlan));
+    box.appendChild(wrap);
+    box.appendChild(mobileCards(rows, {
+      title: (w) => `<span class="mono">${esc(woLabelFull(w))}</span>`,
+      sub: (w) => { const x = infos.get(w.id); return esc([x.o?.orderNo, x.p?.code, x.op].filter(Boolean).join(' · ')); },
+      aside: (w) => durumHtml(infos.get(w.id)),
+      fields: [
+        { label: () => t('wo.colProgress'), html: (w) => { const x = infos.get(w.id); return `${x.bar}<span class="cell-sub mono">${qtyLine(x)}</span>`; }, wide: true },
+        { label: () => t('wo.colMachine'), html: (w) => esc(infos.get(w.id).machine) },
+        { label: () => t('wo.colEta'), html: (w) => { const x = infos.get(w.id); return x.eta ? `<span class="mono${x.etaLate ? ' r-da' : ''}">${esc(x.eta)}</span>` : '—'; } },
+      ],
+      menu: plansiz && canWrite ? () => [{ label: t('wo.planAdd'), onClick: goPlan }] : null,
+    }));
+    sec.appendChild(box);
+    return sec;
   }
 
   function listDurum(w, done, hedef) {
-    if (w.status === 'İptal') return { label: t('status.İptal'), c: 'var(--color-neutral-600)', f: 'var(--color-neutral-100)' };
-    if (hedef > 0 && done >= hedef) return { label: t('wo.stDone'), c: 'var(--color-success)', f: 'var(--color-success-fill)' };
-    if (done > 0) return { label: t('wo.stActive'), c: 'var(--color-accent-700)', f: 'var(--color-accent-100)' };
-    return { label: t('wo.stNotStarted'), c: 'var(--color-neutral-600)', f: 'var(--color-neutral-100)' };
-  }
-
-  // ---------- yardımcılar ----------
-  function statusLabel(code) {
-    return t({ done: 'wo.stDone', stopped: 'wo.stStopped', waiting: 'wo.stWaiting', risk: 'wo.stRisk', active: 'wo.stActive' }[code]);
-  }
-  function statusStyle(code) {
-    switch (code) {
-      case 'done': return ['var(--color-success)', 'var(--color-success-fill)'];
-      case 'stopped': return ['var(--color-neutral-600)', 'var(--color-neutral-100)'];
-      case 'waiting': return ['var(--color-warning)', 'var(--color-warning-fill)'];
-      case 'risk': return ['var(--color-danger)', 'var(--color-danger-fill)'];
-      default: return ['var(--color-accent-700)', 'var(--color-accent-100)'];
-    }
-  }
-  function pctStyle(pct, risky) {
-    if (risky) return ['var(--color-danger)', 'var(--color-danger-fill)'];
-    if (pct >= 100) return ['var(--color-success)', 'var(--color-success-fill)'];
-    if (pct > 0) return ['var(--color-accent-700)', 'var(--color-accent-100)'];
-    return ['var(--color-neutral-600)', 'var(--color-neutral-100)'];
+    if (w.status === 'İptal') return { label: t('status.İptal'), tone: 'neutral' };
+    if (hedef > 0 && done >= hedef) return { label: t('wo.stDone'), tone: 'success' };
+    if (done > 0) return { label: t('wo.stActive'), tone: 'accent' };
+    return { label: t('wo.stNotStarted'), tone: 'neutral' };
   }
 }
 
+// Bitmiş adım: hedefi > 0 ve üretilen ≥ hedef (adım çubuğu / "x / y adım bitti" aynı kural)
+function stepDone(s) { return s.target > 0 && s.done >= s.target; }
+function woLabelFull(w) { return 'İE-' + w.woNo + (w.splitLabel ? '/' + w.splitLabel : ''); }
+function el(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
+}
 function readTab() { try { const v = localStorage.getItem(TAB_LS); return TABS.some(([id]) => id === v) ? v : 'siparis'; } catch { return 'siparis'; } }
 function writeTab(v) { try { localStorage.setItem(TAB_LS, v); } catch {} }
 // Date → "YYYY-MM-DD" (yerel), fmtDateTR ile göstermek için.
 function fmtISOLocal(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+// "2026-12-21" → "21.12"
+function dayShort(iso) { return String(iso).slice(8, 10) + '.' + String(iso).slice(5, 7); }
