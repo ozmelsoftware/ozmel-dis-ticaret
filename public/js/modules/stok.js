@@ -25,6 +25,7 @@ import { fmtISO } from '../core/report.js';
 import { icon } from '../core/icons.js';
 import { pageHead, flowStrip, counterFilter, summaryBox, howBox, rowMenu, mobileCards } from '../core/ui.js';
 import { loadStokData, createStokModel } from '../core/stokModel.js';
+import { SONUC, stokSonucu, yariSonucu, gecikmeGunu } from './_stokSonuc.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const exclApi = resource('stock-exclusions');
@@ -33,13 +34,6 @@ const adjApi = resource('stock-adjustments');
 const S = { tab: 'hammadde', openRow: null };   // oturum boyu modül durumu
 const CAT = { hammadde: 'Hammadde', satinalinan: 'Satınalınan Malzeme', yarimamul: 'Yarı Mamül' };
 const TAB_LABEL = { hammadde: 'stok.tabRaw', satinalinan: 'stok.cBought', yarimamul: 'stok.cSemi' };
-// Sonuç → [etiket, rozet sınıfı, sıra]
-const SONUC = {
-  yetmez: ['stok.rShort', 'danger', 0],
-  satin: ['stok.rWait', 'warn', 1],
-  yeter: ['stok.rOk', 'success', 2],
-  yok: ['stok.rNone', 'neutral', 3],
-};
 
 export async function viewStok(container) {
   let data = null, m = null, loadErr = null;
@@ -51,23 +45,15 @@ export async function viewStok(container) {
   }
 
   // ---------------------------------------------------------------- satırlar (yalnız sınıflama)
-  const bugun = () => fmtISO(new Date());
-  // Beklenen tarih ile bugün arasındaki takvim günü (yerel).
-  function gunFark(iso) {
-    const [y, mo, d] = String(iso).split('-').map(Number);
-    const [by, bm, bd] = bugun().split('-').map(Number);
-    return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(y, mo - 1, d)) / 86400000);
-  }
+  const bugun = () => fmtISO(new Date());   // yerel takvim günü
 
   function rawRow(code) {
     const r = m.hammaddeSatiri(code);
     const duz = m.duzeltmeler(code);
     const agirlik = m.agirlikOf(m.leafYield(code));
     const neg = r.mevcut < -0.005;
-    const sonuc = r.kalan < 0 ? 'yetmez' : r.stoklaYetmez ? 'satin' : r.gerekli.toplam > 0 ? 'yeter' : 'yok';
-    const today = bugun();
-    const lateDays = r.satin.detay.reduce((mx, d) =>
-      (d.yolda > 0 && d.beklenen && d.beklenen < today) ? Math.max(mx, gunFark(d.beklenen)) : mx, 0);
+    const sonuc = stokSonucu(r);
+    const lateDays = gecikmeGunu(r.satin.detay, bugun());
     const expandable = r.gerekli.detay.length > 0 || r.satin.detay.length > 0 || duz.length > 0 || !!agirlik;
     return { code, semi: false, r, duz, agirlik, neg, sonuc, lateDays, expandable,
       birim: r.kgBazli ? t('stok.kg') : t('stok.piece') };
@@ -75,7 +61,7 @@ export async function viewStok(container) {
 
   function semiRow(code) {
     const r = m.yariMamulSatiri(code);
-    const sonuc = r.kalan < 0 ? 'yetmez' : r.gerekli.toplam > 0 ? 'yeter' : 'yok';
+    const sonuc = yariSonucu(r);
     return { code, semi: true, r, duz: [], agirlik: null, neg: false, sonuc, lateDays: 0,
       expandable: r.gerekli.detay.length > 0, birim: t('stok.piece') };
   }
@@ -93,8 +79,8 @@ export async function viewStok(container) {
   function matHtml(x, withToggle) {
     const open = S.openRow === x.code;
     const tg = withToggle && x.expandable
-      ? `<button type="button" class="stok-tg${open ? ' on' : ''}" aria-expanded="${open}" aria-label="${esc(t('stok.toggle'))}">${icon('next', 14)}</button>`
-      : (withToggle ? '<span class="stok-tg-sp"></span>' : '');
+      ? `<button type="button" class="row-tg${open ? ' on' : ''}" aria-expanded="${open}" aria-label="${esc(t('stok.toggle'))}">${icon('next', 14)}</button>`
+      : (withToggle ? '<span class="row-tg-sp"></span>' : '');
     return `<div class="stok-m">${tg}<span><span class="mono prc-b">${esc(x.code)}</span>${sub(esc(m.descOf(x.code)))}</span></div>`;
   }
   function eldeHtml(x) {
@@ -333,7 +319,7 @@ export async function viewStok(container) {
   function toggle(code, focus = false) {
     S.openRow = S.openRow === code ? null : code;
     paintBody();
-    if (focus) [...body.querySelectorAll('tr[data-code]')].find(r => r.dataset.code === code)?.querySelector('.stok-tg')?.focus();
+    if (focus) [...body.querySelectorAll('tr[data-code]')].find(r => r.dataset.code === code)?.querySelector('.row-tg')?.focus();
   }
 
   function onBodyClick(e) {
@@ -344,7 +330,7 @@ export async function viewStok(container) {
     const x = e.target.closest('[data-excl-del]');
     if (x) { removeExclusion(Number(x.dataset.exclDel)); return; }
     if (e.target.closest('#stok-excl-add')) { addExclusion(); return; }
-    const tg = e.target.closest('.stok-tg');
+    const tg = e.target.closest('.row-tg');
     if (tg) { toggle(tg.closest('tr').dataset.code, true); return; }
     const tr = e.target.closest('tr.stok-x');
     if (tr && !e.target.closest('a, button, input, .actions')) {

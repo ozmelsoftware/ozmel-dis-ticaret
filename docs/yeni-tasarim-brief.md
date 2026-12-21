@@ -178,6 +178,8 @@ Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yön
   "gelmeyecekse kapatın" cümlesi yok. Sonra ayrı bir işte (migration + Stok Durumu "yolda").
 - **Görev değişiklik geçmişi** (tasarımda "Notlar ve geçmiş"). Bugün değişiklik kaydı tutulmuyor.
   Yeni tablo ister. Yüksek risk. Yapılmazsa ayrıntı sayfasında yalnız notlar görünür.
+  **Karar (Oytun, 21.12.2026):** eklenecek (yeni tablo + migration). Ekran 23'te yüksek risk
+  kuralıyla: her adımdan (migration, sunucu kaydı, ekran) sonra durulup onay alınır.
 - **Üretim Girişi toplu kaydet** ("N satırı kaydet"). Bugün her kart ayrı kaydediliyor ve kayıt
   zaten varsa önce onay soruluyor. Toplu kayıtta bu onayın nasıl sorulacağı o adımda
   netleştirilir. Sunucu değişikliği beklenmiyor; her satır bugünkü uçla kaydedilir.
@@ -291,6 +293,19 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   isteği olmayan malzeme bu yüzden "Yetmez" görünür (eski ekranda kalan kırmızıydı). "istek n
   gün gecikmiş": yolda miktarı olan isteklerin beklenen tarihi ile bugün (yerel takvim) arası,
   en büyüğü.
+- **Yönetim Raporu:** rakamlar değişmedi (üretim ve sipariş BE özeti, stok `stokModel`).
+  Yeni olan yalnız gösterim kuralları. **Karar (Oytun, 21.12.2026):** "Sonuç" rozeti = bugünkü
+  günlük % (gün toplamı ÷ makine planı hedefi); ≥%90 yeşil, %70–89 sarı, <%70 kırmızı (eski
+  ekranda ≥%100 yeşil, ≥%50 mavi, >%0 turuncu). Özetteki "sorun" makineleri kırmızı olanlar.
+  Özetin başı da toplam %'ye göre: "hedefte" / "hedefin biraz altında" / "hedefin altında".
+  **Karar:** "dikkat isteyen" sipariş = teslim tarihi geçmiş, üretimi bitip sevk edilmemiş
+  (eski Sevke Hazır listesi), iş emri açılmamış, teslimine 7 gün ya da daha az kalmış ve %100
+  olmayan. Tasarımdaki "tahmini 22.12" rapor verisinde yok, yazılmıyor. Aşama çubuğu bugünkü
+  `stageOf` kuralıyla (iş emri yok → 1, iş emri var → 2, üretim başlamış → 3, bitmiş → 4).
+  Duruş dakikası o günün kayıtlarındaki başlangıç–bitiş farkları toplamı (yalnız yazı). Stok
+  bölümündeki sınıflama Stok Durumu ile aynı (`_stokSonuc.js` ortak dosya); "gecikme" günü
+  bugün yerine raporun günü ile hesaplanır. Eski "Ortalama ilerleme" kutusu (orderAvgPct)
+  kalktı; sunucu bu sayıyı e-posta için hesaplamaya devam ediyor.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -479,6 +494,20 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   satırlarda ⋯ menüsünde. Yarı mamul sekmesi aynı tablo düzeninde: Üretilen · Gereken · Kalan ·
   Sonuç (Sayım yok, Yolda yok). Sekme açıklamaları ("Boru, lama, levha" …) tasarımdaki gibi.
   Ürün ağacı yoksa boş durum kartında "Ürün Ağaçları" düğmesi.
+- **Yönetim Raporu:** Sekmeler ve KPI kutuları kalktı; eski adresler çalışıyor (`bolum=uretim`,
+  `siparis`, `hazir`, `stok` yalnız o bölümü gösterir; `hazir` artık Sipariş ilerlemesi bölümü;
+  `goster=u,s,k` bölümleri süzer). "Gönder" ayrı sayfa (`bolum=gonder`): Gönder, Alıcılar (tablo:
+  Ad · İletişim · Kanal · Bölümler · Durum, Düzenle/Sil ⋯ menüsünde), Görev Takibi kişilerinden
+  ekle, gönderim günlüğü. Gün çubuğunda gün adı ve "Gün tamamlandı" (geçmiş gün) / "Gün sürüyor"
+  (bugün); alıcılar etkin olanlar, ilk 3'ü. Üretim tablosunda "İş" = ürün · operasyon, altında
+  iş emri no (tasarımda yalnız ürün); plan dışı iş emirleri en altta "Plan dışı" rozetiyle;
+  hedefsiz satırda Sonuç "—". Satır açılınca (tasarımda yok) iş emri ilerlemesi ve o günün
+  vardiya kayıtları; telefonda kartın altında "Ayrıntı". Öğleden sonra dışı vardiyalar Toplam
+  altında "diğer vardiya n". Sipariş satırında müşteri de var. Stok bölümünde kısa satırlar:
+  Satın alma gelirse yeter, Yetmez, Sayım gerekli, Yarı mamul yetmez; en fazla 5 kod, sonrası
+  "ve n tanesi daha". Özet cümleleri sayı eki kullanmıyor ("hedefin %68'i" yerine "hedefe göre
+  %68"). Bağlantılar "tümü Satış Raporları ekranında" biçiminde. Yazdırmada gün çubuğu, başlık
+  düğmeleri ve "nasıl okunur" gizli.
 
 ## Sıra ve teslim
 

@@ -1088,13 +1088,110 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Yönetim Raporu — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 22)
+
+Başlık + açıklama, Yazdır / PDF + Gönder; gün çubuğu (‹ tarih ›, gün adı, "Gün tamamlandı / Gün
+sürüyor", etkin alıcılar + düzenle); "Günün özeti" (üretim cümlesi + sipariş/satın alma cümlesi);
+numaralı bölümler 1 Günlük üretim, 2 Sipariş ilerlemesi (yalnız dikkat isteyenler), 3 Stok (yalnız
+sorunlu malzemeler); "Bu ekran nasıl okunur?". Gönder ayrı sayfa (`bolum=gonder`): Gönder, Alıcılar
+(⋯ Düzenle/Sil), Görev Takibi kişilerinden ekle, gönderim günlüğü. Sekmeler ve KPI kutuları kalktı.
+Kullanılan ortak anahtarlar: `stok.cResult`, `stok.rWait`, `stok.rShort`, `stok.toggle`, `menu.sales`,
+`menu.stok`, `sr.metaQty`, `sr.panoWaiting`, `stage.*`.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| yr.desc | Gün sonu raporu: üretim, sipariş ilerlemesi ve stok tek sayfada. Buradan e-posta ya da WhatsApp ile gönderilir. | End-of-day report: production, order progress and stock on one page. Send it by e-mail or WhatsApp from here. |
+| yr.loadErr | Rapor yüklenemedi | Could not load the report |
+| yr.sumLbl | Günün özeti | Summary of the day |
+| yr.dayDone | Gün tamamlandı | Day complete |
+| yr.dayOpen | Gün sürüyor | Day in progress |
+| yr.rcpLbl | Alıcılar: | Recipients: |
+| yr.rcpEdit | düzenle | edit |
+| yr.chEmail | e-posta | e-mail |
+| yr.chWa | WhatsApp | WhatsApp |
+| yr.andMore | ve {n} tane daha | and {n} more |
+| yr.dtWord | duruş | downtime |
+| yr.dtMin | {n} dk {reason} | {n} min {reason} |
+| yr.otherN | diğer vardiya {n} | other shift {n} |
+| yr.leftN | {n} kaldı | {n} left |
+| yr.woDone | iş emri tamam | work order complete |
+| yr.noEntries | Bu gün bu iş emrine giriş yok. | No entries for this work order on this day. |
+| yr.details | Ayrıntı | Details |
+| yr.pProduction | Günlük üretim | Daily production |
+| yr.pProductionNote | hedefin altında kalan üstte | furthest below target first |
+| yr.cJob | İş | Job |
+| yr.cTarget | Hedef | Target |
+| yr.cTotal | Toplam | Total |
+| yr.pOrders | Sipariş ilerlemesi | Order progress |
+| yr.pOrdersNote | yalnız dikkat isteyenler · tümü {link} ekranında | only those needing attention · all in {link} |
+| yr.cOrderProduct | Sipariş · ürün | Order · product |
+| yr.cStage | Aşama | Stage |
+| yr.cProgress | İlerleme | Progress |
+| yr.cDelivery | Teslim | Delivery |
+| yr.allDone | tamam | complete |
+| yr.stepsOf | {d} / {n} adım | {d} / {n} steps |
+| yr.duePassed | teslim tarihi geçti | past due |
+| yr.dueToday | teslim bugün | due today |
+| yr.daysLeft | {n} gün kaldı | {n} days left |
+| yr.notShipped | sevk edilmedi | not shipped |
+| yr.waitShip | sevk bekliyor | awaiting shipment |
+| yr.pStock | Stok | Stock |
+| yr.pStockNote | yalnız sorunlu malzemeler · tümü {link} ekranında | only materials with issues · all in {link} |
+| yr.stWait | açık siparişler için stok tek başına yetmiyor, satın alma gelirse yeter | stock alone is not enough for open orders; enough once purchases arrive |
+| yr.stWaitLate | istekler {d} güne kadar gecikmede | requests up to {d} days late |
+| yr.stShort | satın alma gelse de açık siparişlere yetmiyor | not enough for open orders even when purchases arrive |
+| yr.stCount | Sayım gerekli | Count needed |
+| yr.stNeg | {n} malzemede stok eksiye düşmüş | stock is negative for {n} materials |
+| yr.stSemi | Yarı mamul | Semi-finished |
+| yr.stNone | Sorunlu malzeme yok. | No materials with issues. |
+| yr.sOnTarget | Üretim hedefte: | Production on target: |
+| yr.sNearTarget | Üretim hedefin biraz altında: | Production slightly below target: |
+| yr.sBelowTarget | Üretim hedefin altında: | Production below target: |
+| yr.sPlanned | {m} makineye {n} adet planlandı, | {n} pcs planned on {m} machines, |
+| yr.sProduced | üretildi | produced |
+| yr.sEnteredOnly | Girilen üretim {n} adet | {n} pcs entered |
+| yr.sUnplanned | {n} plan dışı iş emrine giriş yapıldı | entries on {n} unplanned work orders |
+| yr.sOneIssue | Tek sorun | Only issue: |
+| yr.sOfTarget | hedefe göre %{p} | {p}% of target |
+| yr.sIssues | {n} makine hedefin çok altında: | {n} machines well below target: |
+| yr.sLate | {n} sipariş teslim tarihini geçti | {n} orders past due |
+| yr.sReady | {n} sipariş sevk bekliyor | {n} orders awaiting shipment |
+| yr.sNoWo | {n} siparişte iş emri açılmamış | {n} orders have no work orders yet |
+| yr.sSoon | {n} siparişin teslimine {d} gün ya da daha az kaldı | {n} orders are due within {d} days |
+| yr.sNoAttention | Dikkat isteyen sipariş yok | No orders need attention |
+| yr.sReqLate | {n} satın alma isteği gecikmede | {n} purchase requests are late |
+| yr.sReqOldest | en eskisi {d} gün | the oldest by {d} days |
+| yr.sReqNeeded | {n} tanesi açık siparişler için gerekli | {n} of them are needed for open orders |
+| yr.how1T | Günlük üretim. | Daily production. |
+| yr.how1 | Sonuç = gün toplamı ÷ makine planındaki günlük hedef. %90 ve üstü yeşil, %70–89 sarı, %70 altı kırmızı. Satıra tıklayınca iş emri ilerlemesi ve o günün vardiya kayıtları (operatör, fire, duruş, not) açılır. | Result = day total ÷ the daily target in the machine plan. 90% and above is green, 70–89% amber, below 70% red. Click a row to see work order progress and the day’s shift entries (operator, scrap, downtime, note). |
+| yr.how2T | Sipariş ilerlemesi. | Order progress. |
+| yr.how2 | Yalnız teslim tarihi geçen, teslimine 7 gün ya da daha az kalan, iş emri açılmamış ve üretimi bitip sevk edilmemiş siparişler yazılır. İlerleme = biten iş emri ÷ iş emri sayısı. | Only orders that are past due, due within 7 days, without work orders, or finished but not shipped are listed. Progress = completed work orders ÷ number of work orders. |
+| yr.how3T | Stok. | Stock. |
+| yr.how3 | Seçilen günün sonuna kadarki hareketlerle, Stok Durumu ekranıyla aynı hesap. Yalnız yetmeyen, satın almaya bağlı ve eksiye düşen malzemeler yazılır. | Same calculation as the Stock Status screen, using movements up to the end of the selected day. Only materials that fall short, depend on purchases or are negative are listed. |
+| yr.sendDescWa | Rapor linki alıcılara WhatsApp ile gider; her alıcı seçtiği bölümleri görür. | The report link goes to recipients by WhatsApp; each recipient sees the sections they chose. |
+| yr.waTo | {name} · WhatsApp | {name} · WhatsApp |
+| yr.rPassive | Pasif | Inactive |
+| yr.rContact | İletişim | Contact |
+| yr.rChannel | Kanal | Channel |
+| yr.rSections | Bölümler | Sections |
+| yr.rMenuAria | {name} için işlemler | Actions for {name} |
+
+Kaldırılan: `yr.subtitle`, `yr.tabAll`, `yr.tabSend`, `yr.tabReady`, `yr.kPlanned`, `yr.kPlannedSub`,
+`yr.kEntered`, `yr.kEnteredSub`, `yr.kClosed`, `yr.kClosedSub`, `yr.kReady`, `yr.kReadyQty`,
+`yr.kReadyLate`, `yr.kOpenOrders`, `yr.kAvg`, `yr.kLate`, `yr.cWo`, `yr.cDayTarget`, `yr.cDayTotal`,
+`yr.cLeft`, `yr.cOrder`, `yr.cCustomer`, `yr.cProduct`, `yr.cQty`, `yr.cFinished`, `yr.cDue`,
+`yr.hasDowntime`, `yr.hasNote`, `yr.prodHint`, `yr.noReady`, `yr.lateTag`, `yr.readyHint`.
+Yönetim Raporu artık kullanmadığı için Stok Durumu'nun eski anahtarları da kaldırıldı: `stok.colCode`,
+`stok.colCurrent`, `stok.colNeeded`, `stok.colPurchase`, `stok.colSemiProduced`, `stok.colSemiNeeded`,
+`stok.tabBought`, `stok.tabSemi`.
+
 ### Stok Durumu — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 21)
 
 Başlık + açıklama, süreç şeridi (3; ipucunda Ürün Ağaçları bağlantısı), 3 sayaç = sekme (Hammadde,
 Satın alınan malzeme, Yarı mamul), "… özeti" cümlesi, formül satırı, tablo Malzeme · Elde ·
 Yolda · Gereken · Kalan · Sonuç · Sayım/⋯, satır açılınca ayrıntı; altta hariç tarihler paneli ve
-"Bu ekran nasıl okunur?". Sayım çekmecesi metinleri değişmedi. Yönetim Raporu'nun kullandığı
-`stok.col*`, `stok.tab*` anahtarları yerinde (ekran 22'de ele alınacak).
+"Bu ekran nasıl okunur?". Sayım çekmecesi metinleri değişmedi. Eski `stok.col*`, `stok.tab*` anahtarlarından
+kullanılmayanlar ekran 22'de kaldırıldı.
 
 Değişen: `stok.requests` "{n} talep" → "{n} istek"; `stok.dtPurchase` "Açık satınalma talepleri" →
 "Açık satın alma istekleri"; `stok.dtNeeded` "Açık siparişler için gerekli" → "… gereken"
