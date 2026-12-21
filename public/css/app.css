@@ -1882,6 +1882,20 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .sr-ops-f a { color: var(--color-accent-700); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .sr-ops-f a:hover { text-decoration: underline; }
 
+/* — Satın Alma İstekleri (yeni tasarım, ekran 18): liste + ayrıntı (girişler) — */
+.table.pr-t { min-width: 860px; }
+.table.pr-rt { min-width: 640px; }
+.pr-code, .pr-b { font-weight: 600; }
+.pr-no { font-size: 12.5px; align-self: center; }
+.pr-seg { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 999px; background: var(--color-neutral-200); }
+.pr-seg > i { display: block; height: 100%; background: var(--color-accent-700); }
+.pr-seg > i:nth-child(even) { background: var(--color-accent-500); }
+.pr-seg > i.k { background: var(--color-neutral-300); }
+.pr-lg { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 12.5px; }
+.dt-pn .pr-rec-wrap { border-width: 1px 0 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: none; }
+.pr-t th.num, .pr-t td.num, .pr-rt th.num, .pr-rt td.num { text-align: right; }
+.pr-note { white-space: pre-wrap; font-size: 14px; }
+
 /* — Ayrıntı sayfası (ortak kalıp, #ekran?id=…): geri bağlantısı, başlık rozetleri, panel,
      adım şeridi, bilgi listesi, iki sütun. Başlıkta veri olduğu için büyük harf yok. — */
 .dt-back { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-bottom: 6px; font-size: 13.5px;

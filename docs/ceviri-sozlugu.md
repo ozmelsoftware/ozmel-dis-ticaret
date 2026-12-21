@@ -1088,6 +1088,98 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Satın Alma İstekleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 18)
+
+Liste: başlık + "+ Yeni İstek", süreç şeridi (1), 4 sayaç = filtre (Tümü, Bekleniyor, Gecikti,
+Geldi), gecikme uyarısı, malzemesi seçilmemiş uyarısı (süzgeçli), arama, tablo (Malzeme · Miktar ·
+Tedarikçi · İstendi · Beklenen · Durum · ⋯), boş/hata durumları. Satır → yeni ayrıntı sayfası
+(`#purchase-requests?id=…`): gösterge şeridi, kalan/gecikme uyarısı, Girişler (dilimli çubuk +
+tablo, giriş düzenle/sil), "+ Bu istek için giriş kaydet". "İsteği kapat" yok (karar).
+
+Değişen: `pr.st.waiting` "Bekliyor" → "Bekleniyor", `pr.st.partial` "Kısmi Geldi" → "Kısmen geldi",
+`pr.st.closed` "Kapandı" → "Geldi" (EN "Partly received", "Received"); `pr.receiveTitle`
+"Giriş Yap · {name}" → "Giriş kaydet · {name}" (EN "Record receipt · {name}").
+
+Kaldırılan: `pr.subtitle`, `pr.empty`, `pr.lastArrival`, `pr.overdue`, `pr.receive`,
+`pr.productFor`, `pr.selectProduct`, `action.newRequest`.
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| pr.desc | Üretim için gereken malzemenin tedarikçiden istenmesi. Malzeme gelince Satın Alma Girişleri'ne kaydedilir ve istek “Geldi” olur. | Requesting the material needed for production from the supplier. When it arrives it is recorded in Purchase Receipts and the request becomes “Received”. |
+| pr.flowHint | Buradasınız: malzemeyi talep etme | You are here: requesting material |
+| pr.new | + Yeni İstek | + New Request |
+| pr.emptyT | Henüz satın alma isteği yok | No purchase requests yet |
+| pr.emptyB | Üretim için malzeme gerektiğinde “+ Yeni İstek” ile başlayın. | When production needs material, start with “+ New Request”. |
+| pr.howTitle | Durum nereden geliyor? | Where does the status come from? |
+| pr.how1a | Durum elle girilmez: isteğe bağlı | The status is not entered by hand: it is calculated from the linked |
+| pr.how1b | kayıtlarından hesaplanır. Giriş toplamı istek miktarına ulaşınca “Geldi”, bir kısmı gelince “Kısmen geldi”, beklenen tarih geçip tamamı gelmediyse “Gecikti” olur. | records. When the receipts add up to the requested quantity it is “Received”, when part has arrived “Partly received”, and when the expected date has passed without everything arriving “Late”. |
+| pr.how2 | Satıra tıklayınca isteğin ayrıntısı açılır: girişler (tarih, miktar, giriş kalite sonucu). Giriş kaydet, Düzenle ve Sil ⋯ menüsünde. | Click a row to open the request: its receipts (date, quantity, incoming quality result). Record receipt, Edit and Delete are in the ⋯ menu. |
+| pr.cAll | Tümü | All |
+| pr.cWaitD | Beklenen tarihi gelmedi | Expected date not reached |
+| pr.cLateD | Tarih geçti, tamamı gelmedi | Date passed, not all received |
+| pr.cDoneD | İstenen miktar geldi | Requested quantity received |
+| pr.st.late | Gecikti | Late |
+| pr.lateT | {n} istek gecikti: | {n} requests are late: |
+| pr.lateB | beklenen tarih geçti, tamamı gelmedi. En eskisi {days} gündür bekleniyor ({who}). | the expected date has passed and not everything has arrived. The oldest has been waiting {days} days ({who}). |
+| pr.lateSee | Açık siparişler için hangi malzemenin gerektiği: | Which materials open orders need: |
+| pr.lateShow | Gecikenleri göster | Show late ones |
+| pr.noMatShow | Yalnız bunları göster | Show only these |
+| pr.noMatAll | Tümünü göster | Show all |
+| pr.searchPh | Malzeme kodu, adı, tedarikçi… | Material code, name, supplier… |
+| pr.sumN | {n} istek | {n} requests |
+| pr.cReq | İstendi | Requested |
+| pr.cExp | Beklenen | Expected |
+| pr.menuAria | {name} işlemleri | {name} actions |
+| pr.pctGot | %{pct} geldi | {pct}% received |
+| pr.daysN | {n} gün | {n} days |
+| pr.all | tamamı | all |
+| pr.qcNone | Kontrol yok | Not inspected |
+| pr.qcPending | Sonuç girilmedi | No result yet |
+| pr.qcShared | ortak rapor · {n} giriş | shared report · {n} receipts |
+| pr.loadErr | İstekler yüklenemedi | Requests could not be loaded |
+| pr.kAdj.waiting | bekleyen | waiting |
+| pr.kAdj.late | gecikmiş | late |
+| pr.kAdj.closed | gelmiş | received |
+| pr.emptyQK | “{q}” için {k} istek yok | No {k} requests for “{q}” |
+| pr.emptyQ | “{q}” için istek bulunamadı | No requests found for “{q}” |
+| pr.emptyK | Şu an {k} istek yok | No {k} requests right now |
+| pr.emptyHint | Arama yalnız seçili sayaçta ({k}) yapıldı. Tüm isteklerde aynı aramanın sonuç sayısı: {n}. | The search ran only in the selected counter ({k}). Results for the same search in all requests: {n}. |
+| pr.showAll | Tüm isteklerde göster | Show in all requests |
+| pr.clearSearch | Aramayı temizle | Clear search |
+| pr.dNotFound | İstek bulunamadı (silinmiş olabilir). | Request not found (it may have been deleted). |
+| pr.supplierOf | tedarikçi {s} | supplier {s} |
+| pr.forOrder | sipariş {no} için | for order {no} |
+| pr.receiveFor | + Bu istek için giriş kaydet | + Record receipt for this request |
+| pr.dFlowHint | Bu isteğe bağlı giriş sayısı: {n} | Receipts linked to this request: {n} |
+| pr.reqOn | istek {date} | requested {date} |
+| pr.expOn | beklenen {date} | expected {date} |
+| pr.withN | {n} girişle | in {n} receipts |
+| pr.left | Kalan | Remaining |
+| pr.lastOn | son giriş {date} · {n} gün önce | last receipt {date} · {n} days ago |
+| pr.qc | Giriş kalite | Incoming quality |
+| pr.leftT | Kalan {q} henüz gelmedi. | The remaining {q} has not arrived yet. |
+| pr.leftB | Son giriş {n} gün önce yapıldı. | The last receipt was {n} days ago. |
+| pr.askDate | Gelecekse tedarikçiden tarih isteyin. | If it is coming, ask the supplier for a date. |
+| pr.noneT | Hiç giriş yok. | No receipts. |
+| pr.noneB | Beklenen tarih ({date}) {n} gün önce geçti. | The expected date ({date}) passed {n} days ago. |
+| pr.dHowTitle | Durum nasıl belirleniyor? | How is the status determined? |
+| pr.dHow1a | Durum elle seçilmez, girişlerden hesaplanır: hiç giriş yoksa | The status is not chosen by hand, it comes from the receipts: with no receipts it is |
+| pr.dHow1b | (tarih geçtiyse | (if the date has passed |
+| pr.dHow1c | ), bir kısmı geldiyse | ), if part has arrived |
+| pr.dHow1d | , istenen miktarın tamamı geldiyse | , if the full requested quantity has arrived |
+| pr.dHow2 | Yeni giriş, Satın Alma Girişleri'nde bu istek seçilerek ya da buradaki düğmeyle kaydedilir; ikisi aynı kaydı açar. Giriş kalite, o girişi kapsayan kalite kaydının sonucudur; “Kontrol yok” = kayıt girilmemiş. | A new receipt is recorded in Purchase Receipts by choosing this request, or with the button here; both open the same record. Incoming quality is the result of the quality record covering that receipt; “Not inspected” = no record entered. |
+| pr.qcCount | kontrol edilen: {c} / {n} giriş | inspected: {c} / {n} receipts |
+| pr.qcOne | {n} giriş tek raporla kontrol edildi | {n} receipts inspected in one report |
+| pr.recTitle | Girişler | Receipts |
+| pr.recSub | Her sevkiyat ayrı bir giriş; toplamları isteğin durumunu belirler | Each shipment is a separate receipt; their total sets the request status |
+| pr.leftLc | kalan {q} | remaining {q} |
+| pr.recNo | Giriş | Receipt |
+| pr.runTotal | Bu girişle toplam | Total with this receipt |
+| pr.recN | {n}. giriş | Receipt {n} |
+| pr.segAria | Gelen {got} / istenen {req} | Received {got} / requested {req} |
+
 ### Satış Raporları — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 17)
 
 Başlık + "Liste / Pano (TV görünümü)" seçici, 3 sayaç = filtre (Açık siparişler, Zamanında, Geç

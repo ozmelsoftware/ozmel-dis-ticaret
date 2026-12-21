@@ -174,6 +174,8 @@ Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yön
 
 - **Satın alma isteğini elle kapatma** (tasarımda "İsteği kapat"). Bugün istek durumu yalnız
   gelen miktardan çıkıyor. Elle kapatmak yeni bir alan, yani migration ister. Yüksek risk.
+  **Karar (Oytun, 21.12.2026):** şimdilik eklenmiyor. Ayrıntı sayfası düğmesiz; kalan uyarısındaki
+  "gelmeyecekse kapatın" cümlesi yok. Sonra ayrı bir işte (migration + Stok Durumu "yolda").
 - **Görev değişiklik geçmişi** (tasarımda "Notlar ve geçmiş"). Bugün değişiklik kaydı tutulmuyor.
   Yeni tablo ister. Yüksek risk. Yapılmazsa ayrıntı sayfasında yalnız notlar görünür.
 - **Üretim Girişi toplu kaydet** ("N satırı kaydet"). Bugün her kart ayrı kaydediliyor ve kayıt
@@ -277,6 +279,11 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   yalnız iki rozet var; bugünkü İş Emri Bekliyor ve Kapasite Yetersiz rozetleri de kaldı, bu
   yüzden Zamanında + Geç kalacak sayıları Açık siparişler sayısını tutmayabilir. Üretimi biten
   ama sevk edilmeyen sipariş "Zamanında · Tamamlandı" görünür (bugünkü kural).
+
+- **Satın Alma İstekleri gecikmesi:** "Gecikti" bugünkü kuralla (beklenen tarih ISO dizgesi
+  `toISOString` ile bugünle karşılaştırılıyor; denetimde "UTC tarih" bulgusu, sonraki işte). "n
+  gün" yazısı yerel takvim günü farkı. Gelen yüzdesi gelen ÷ istenen (eski "Gelen" sütunundaki
+  gibi). Giriş kalite eşlemesi Stok Durumu ile aynı (girişi kapsayan ilk kalite kaydı).
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -428,6 +435,19 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   tasarımdaki "Geç kalacak"; İptal rozeti sipariş durumundan. Pano görünümü değişmedi (tasarımı
   yok); seçici başlığın sağına taşındı. Satırın açık/kapalı durumu eskisi gibi tarayıcıda
   saklanıyor.
+- **Satın Alma İstekleri:** "İsteği kapat" yok (karar, migration ister); kalan uyarısında "gelmeyecekse
+  kapatın" cümlesi çıkarıldı. Sayaçlar bugünkü kurala göre bölündü: Gecikti = tamamı gelmemiş ve
+  beklenen tarih geçmiş (kısmen gelenler dahil; tasarım "giriş yok" diyor), Bekleniyor = geri
+  kalan açık istekler, Geldi = tamamı geldi; "Kısmen geldi" rozet olarak kalıyor. Gecikme
+  uyarısındaki "bunlardan 1080 ve 11632 açık siparişler için gerekiyor" kısmı stok hesabı ister;
+  yerine Stok Durumu bağlantısı. Tasarımın "satıra tıklayınca girişler açılır" yerine satır
+  ayrıntı sayfasını açıyor (girişler orada). Malzemesi seçilmemiş (ETL'de koda çözülemeyen)
+  istekler için sarı uyarı + "Yalnız bunları göster" süzgeci (eski işaret çipi). Giriş kalite
+  rozeti kayıttaki sonucu yazıyor (Kabul / Şartlı Kabul / Red; tasarımda "Uygun"), kayıt yoksa
+  "Kontrol yok"; rozete tıklayınca kalite kaydı açılmıyor (Giriş Kalite sekmesine doğrudan adres
+  yok). Ayrıntıda giriş satırının ⋯ menüsü Düzenle / Sil (tarih, miktar, not); isteğin Düzenle /
+  Sil'i başlıktaki ⋯ menüsünde. Not varsa ayrı panelde. Hata durumunda sayaçlar "—" yerine hiç
+  çizilmiyor (bugünkü hata kartı; "Tekrar dene" + hata kodu).
 
 ## Sıra ve teslim
 
