@@ -45,7 +45,7 @@ const DICT = {
     'ka.applyTitle': 'Kapasite güncellensin mi?', 'ka.applyBody': '{urun} · {makine} — Tanımlı günlük kapasite {n} adet olarak güncellenecek. Bu rakam haftalık plan hedeflerini ve verimlilik hesabını etkiler.', 'ka.applyShareWarn': '⚠ Bu satırın süresinin %{p}\'i başka iş emirleriyle paylaşıldı; rakamı doğrulayın.', 'ka.applyConfirm': 'Güncelle', 'ka.applied': 'Kapasite {n} olarak güncellendi',
     'ka.excDatePick': 'Tarih seçin', 'ka.excDup': 'Bu tarih zaten listede', 'ka.excAdded': '{d} analizden hariç tutuldu', 'ka.excRemoveTitle': 'Analize dahil et', 'ka.excRemoveBody': 'Bu tarih analize yeniden dahil edilsin mi?', 'ka.excRemoveConfirm': 'Dahil et', 'ka.excRemoved': '{d} analize dahil edildi',
     'menu.uretim-raporu': 'Üretim Raporu', 'menu.uretim-panosu': 'Üretim Panosu', 'menu.verimlilik': 'Verimlilik', 'menu.downtime-reasons': 'Duruş Nedenleri',
-    'menu.uretim-projeksiyonu': 'Üretim Projeksiyonu', 'nav.soon': 'Yakında', 'nav.open': 'Menü', 'nav.hide': 'Menüyü gizle',
+    'menu.uretim-projeksiyonu': 'Üretim Projeksiyonu', 'nav.soon': 'Yakında', 'nav.open': 'Menü', 'nav.hide': 'Menüyü gizle', 'nav.crumb': 'Konum', 'nav.lang': 'Dil',
     // — Üretim Projeksiyonu —
     'proj.subtitle': 'Açık siparişlerin kalan işi, iş günü takvimine göre gün gün simüle edilir.',
     'proj.startDate': 'Başlangıç:', 'proj.startHint': 'hafta içi · tatil günleri hariç · mesai yok · makine başına günde 1 tam gün',
@@ -1150,7 +1150,7 @@ const DICT = {
     'ka.applyTitle': 'Update capacity?', 'ka.applyBody': '{urun} · {makine} — Defined daily capacity will be updated to {n} pcs. This figure affects weekly plan targets and the productivity calculation.', 'ka.applyShareWarn': '⚠ {p}% of this row\'s time was shared with other work orders; verify the figure.', 'ka.applyConfirm': 'Update', 'ka.applied': 'Capacity updated to {n}',
     'ka.excDatePick': 'Select a date', 'ka.excDup': 'This date is already listed', 'ka.excAdded': '{d} excluded from analysis', 'ka.excRemoveTitle': 'Include in analysis', 'ka.excRemoveBody': 'Include this date in the analysis again?', 'ka.excRemoveConfirm': 'Include', 'ka.excRemoved': '{d} included in analysis',
     'menu.uretim-raporu': 'Production Report', 'menu.uretim-panosu': 'Production Board', 'menu.verimlilik': 'Productivity', 'menu.downtime-reasons': 'Downtime Reasons',
-    'menu.uretim-projeksiyonu': 'Production Projection', 'nav.soon': 'Soon', 'nav.open': 'Menu', 'nav.hide': 'Hide menu',
+    'menu.uretim-projeksiyonu': 'Production Projection', 'nav.soon': 'Soon', 'nav.open': 'Menu', 'nav.hide': 'Hide menu', 'nav.crumb': 'Location', 'nav.lang': 'Language',
     // — Production Projection —
     'proj.subtitle': 'Remaining work of open orders is simulated day by day over the working-day calendar.',
     'proj.startDate': 'Start:', 'proj.startHint': 'weekdays · holidays excluded · no overtime · one full day per machine per day',

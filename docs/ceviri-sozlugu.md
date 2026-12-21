@@ -1405,3 +1405,17 @@ doldurulur. TR `%{pct}`, EN `{pct}%`.
 | hk.taskCompletion.x1 | % = Tamamlanma × 100 · tam sayıya yuvarlanır; boşsa 0 | % = Completion × 100 · rounded to a whole number; 0 if empty |
 | hk.operatorTargetPct.d1 | Üretim Girişi → Üretilen, Vardiya Hedefi (kayıt anında yazılan): Operatör = {name}, {period} | Production Entry → Produced, Shift Target (written at entry time): Operator = {name}, {period} |
 | hk.operatorTargetPct.x1 | % = Σ Üretilen ÷ Σ Vardiya Hedefi × 100 · tam sayıya yuvarlanır | % = Σ Produced ÷ Σ Shift Target × 100 · rounded to a whole number |
+
+### Yeni tasarım — kabuk (21 Aralık, docs/yeni-tasarim-brief.md)
+
+Konum satırı üst bardan sayfanın içine indi; dil seçici ve çıkış telefonda açılan menünün başında da var.
+Telefon menüsündeki rol satırı mevcut `us.roleEditor` / `us.roleViewer` anahtarlarını kullanır.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| `nav.crumb` | Konum | Location |
+| `nav.lang` | Dil | Language |
+
+**login.html** gömülü sözlüğü: `lead` satırı kaldırıldı (tasarımda yok); `foot` → "Hesabınız yok ya da şifrenizi
+unuttunuz mu? Kullanıcıları yönetici tanımlar ve şifreyi o sıfırlar." / "No account, or forgot your password? An
+administrator creates users and resets passwords."; `submit` TR → "Giriş yap".

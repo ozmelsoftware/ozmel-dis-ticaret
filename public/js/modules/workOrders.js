@@ -162,10 +162,10 @@ export async function viewWorkOrders(container, params) {
   // ---------- kabuk ----------
   function render() {
     const woCount = workOrders.length;
-    // .content flex:1 + padding:24px verir; burada height:100% ile onu doldururuz
+    // .page-fill: kabuk modül alanını kalan yüksekliğe sabitler (app.css); burada height:100% ile onu doldururuz
     // (kaydırma panellerin/sekmenin kendi içinde). Yatay/dikey ek padding EKLENMEZ.
     container.innerHTML = `
-      <div style="height:100%; display:flex; flex-direction:column; min-height:0;">
+      <div class="page-fill" style="height:100%; display:flex; flex-direction:column; min-height:0;">
         <div style="flex:none; display:flex; align-items:flex-end; gap:20px; flex-wrap:wrap; padding-bottom:14px;">
           <div style="min-width:0;">
             <h2 style="margin:0;">${esc(t('menu.work-orders'))}</h2>

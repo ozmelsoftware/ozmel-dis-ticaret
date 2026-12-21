@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=106">
+  <link rel="stylesheet" href="css/app.css?v=107">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
@@ -48,18 +48,31 @@
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 244.558594 259.648438 L 244.558594 240.191406 L 257.570312 240.191406 L 257.570312 245.46875 L 251.417969 245.46875 L 251.417969 247.347656 L 257 247.347656 L 257 252.355469 L 251.417969 252.355469 L 251.417969 254.367188 L 257.730469 254.367188 L 257.730469 259.648438 Z M 244.558594 259.648438 " />
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 260.558594 259.648438 L 260.558594 240.191406 L 267.550781 240.191406 L 267.550781 253.335938 L 274.363281 253.335938 L 274.363281 259.648438 Z M 260.558594 259.648438 " />
 </g></svg><button class="nav-hide" id="nav-hide" type="button" aria-controls="sidebar" aria-expanded="true">«</button></div>
+      <!-- Telefonda (≤900px) açılan menünün başı: kullanıcı, dil, çıkış (yeni tasarım; masaüstünde gizli) -->
+      <div class="nav-account">
+        <div class="nav-user"><span class="avatar" id="nav-avatar">?</span>
+          <span><b id="nav-user-name">—</b><span class="nav-role" id="nav-role"></span></span></div>
+        <div class="nav-acts">
+          <div class="lang" id="nav-lang" role="group">
+            <button data-lang="tr" class="on">TR</button>
+            <button data-lang="en">EN</button>
+          </div>
+          <button class="logout" id="nav-logout" type="button"><span class="logout-label"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
+        </div>
+      </div>
       <nav class="sidebar-nav" id="nav"></nav>
     </aside>
     <main class="main">
+      <!-- Üst bar (yeni tasarım): solda geniş arama, sağda dil · kullanıcı · çıkış. Konum satırı
+           (crumb) sayfanın içinde, başlığın üstünde — route() çizer. -->
       <header class="topbar">
-        <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰</button>
-        <div class="crumb" id="crumb"></div>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <img class="topbar-logo" src="img/ozmel-logo-lacivert.svg" alt="" aria-hidden="true">
+        <button class="topsearch" id="global-search" type="button">
+          <svg class="ts-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="ts-label" id="ts-label">Ara…</span><span class="ts-kbd" id="ts-kbd">⌘K</span>
+        </button>
         <div class="right">
-          <button class="topsearch" id="global-search" type="button">
-            <span class="ts-ico">⌕</span><span class="ts-label" id="ts-label">Ara…</span><span class="ts-kbd" id="ts-kbd">⌘K</span>
-          </button>
-          <div class="sep"></div>
-          <div class="lang" id="lang">
+          <div class="lang" id="lang" role="group">
             <button data-lang="tr" class="on">TR</button>
             <button data-lang="en">EN</button>
           </div>
@@ -71,7 +84,7 @@
             </div>
           </div>
           <div class="sep"></div>
-          <button class="logout" id="logout" type="button">Çıkış</button>
+          <button class="logout" id="logout" type="button"><span class="logout-label"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
         </div>
       </header>
       <div class="content" id="content"></div>
@@ -211,7 +224,11 @@
 
     const nav = document.getElementById('nav');
     const content = document.getElementById('content');
-    const crumb = document.getElementById('crumb');
+    // Konum satırı: sayfanın içinde, modül alanının üstünde (yeni tasarım). Tek öğe; route()
+    // her gezinmede content'e yeniden ekler, dil değişince renderCrumb() metnini günceller.
+    const crumb = document.createElement('nav');
+    crumb.className = 'crumb';
+    crumb.id = 'crumb';
 
     // Açık grup durumu localStorage'da ('navOpen'); kayıtsız grup açık varsayılır.
     function loadNavOpen() {
@@ -291,41 +308,58 @@
     function renderCrumb() {
       const rec = BY_KEY[parseHash().key] || BY_KEY[FIRST_KEY];
       const path = rec.hidden ? [] : rec.path.map(g => t('group.' + g));
-      // İki parça: telefonda .crumb-path gizlenir, yalnız sayfa adı (.crumb-leaf) kalır.
-      // textContent ile — innerHTML'e metin koyma (çeviri metni serbest).
+      // "Grup › Alt grup › Sayfa" — textContent ile (çeviri metni serbest, innerHTML'e konmaz).
+      crumb.setAttribute('aria-label', t('nav.crumb'));
       crumb.textContent = '';
-      const pathSpan = document.createElement('span');
-      pathSpan.className = 'crumb-path';
-      pathSpan.textContent = path.length ? path.join(' / ') + ' / ' : '';
-      const leafSpan = document.createElement('span');
-      leafSpan.className = 'crumb-leaf';
-      leafSpan.textContent = t('menu.' + rec.crumbKey);
-      crumb.appendChild(pathSpan);
-      crumb.appendChild(leafSpan);
+      for (const g of path) {
+        const s = document.createElement('span');
+        s.textContent = g;
+        const sep = document.createElement('span');
+        sep.className = 'crumb-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.textContent = '›';
+        crumb.append(s, sep);
+      }
+      const leaf = document.createElement('b');
+      leaf.className = 'crumb-leaf';
+      leaf.textContent = t('menu.' + rec.crumbKey);
+      crumb.appendChild(leaf);
     }
 
     // Üst bar: kullanıcı + rol + ismin baş harfi
     document.getElementById('user-name').textContent = window.SESSION_USER;
+    document.getElementById('nav-user-name').textContent = window.SESSION_USER;
     // Avatar baş harfi: kod-noktası güvenli İLK HARF + Türkçe yerel büyütme (ö→Ö, i→İ).
     // Boş/whitespace isimde '?'; asla varsayılan/rakam karakter sızmaz.
     const _name = (window.SESSION_USER || '').trim();
-    document.getElementById('avatar').textContent =
-      _name ? Array.from(_name)[0].toLocaleUpperCase('tr') : '?';
+    const _initial = _name ? Array.from(_name)[0].toLocaleUpperCase('tr') : '?';
+    document.getElementById('avatar').textContent = _initial;
+    document.getElementById('nav-avatar').textContent = _initial;
 
     // Dil düğmesi: tıklayınca setLang -> 'langchange' olayı. Kabuk (menü/crumb/topbar)
     // aşağıdaki abonelikte yeniden çizilir; İÇERİK modülün kendi aboneliğiyle çizilir.
-    const langEl = document.getElementById('lang');
-    const logoutBtn = document.getElementById('logout');
+    // Dil ve çıkış iki yerde: üst bar (masaüstü) ve açılan menünün başı (telefon).
+    const langEls = [document.getElementById('lang'), document.getElementById('nav-lang')];
+    const logoutBtns = [document.getElementById('logout'), document.getElementById('nav-logout')];
     function paintChrome() {
-      logoutBtn.textContent = t('action.signout');
+      logoutBtns.forEach(b => { b.querySelector('.logout-label').textContent = t('action.signout'); });
       navToggle.setAttribute('aria-label', t('nav.open'));
       navHide.setAttribute('aria-label', t('nav.hide'));
-      langEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.lang === getLang()));
+      document.getElementById('nav-role').textContent =
+        t(window.SESSION_ROLE === 'editor' ? 'us.roleEditor' : 'us.roleViewer');
+      langEls.forEach(el => {
+        el.setAttribute('aria-label', t('nav.lang'));
+        el.querySelectorAll('button').forEach(x => {
+          const on = x.dataset.lang === getLang();
+          x.classList.toggle('on', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
     }
-    langEl.addEventListener('click', (e) => {
+    langEls.forEach(el => el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       setLang(b.dataset.lang);
-    });
+    }));
     onLangChange(() => { renderNav(); renderCrumb(); paintChrome(); });
 
     // Menü görünürlüğü — iki bağlam:
@@ -374,7 +408,7 @@
     nav.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
 
     // Çıkış: sunucu oturumunu sil (fire-and-forget), yerel oturumu temizle, giriş ekranına dön.
-    logoutBtn.addEventListener('click', () => {
+    logoutBtns.forEach(b => b.addEventListener('click', () => {
       const token = window.SESSION_TOKEN;
       try {
         // Sayfanın kendi konumundan çöz — .htaccess yönlendirmesi altında ../ yanlış çıkardı.
@@ -389,7 +423,7 @@
       localStorage.removeItem('sessionRole');
       localStorage.removeItem('sessionUser');
       location.replace('login.html');
-    });
+    }));
 
     // bfcache: çıkıştan sonra geri tuşu uygulamayı girişli görünümüyle geri getirebilir.
     // Sayfa önbellekten geldiyse ve oturum yoksa giriş ekranına zorla.
@@ -418,10 +452,12 @@
       renderNav();
       renderCrumb();
       content.innerHTML = '';
-      // Sekmeli sayfa (Adım 2): içeriğin üstüne sekme şeridi + ayrı modül alanı. Modül
-      // şeridin ALTINDAKİ alana çizilir; eski adresler (#work-centers / #operations?id=…)
-      // aynen çalışır. Sekmeli değilse modül doğrudan content'e çizilir.
-      let target = content;
+      content.appendChild(crumb);   // konum satırı her sayfanın en üstünde (yeni tasarım)
+      // Modül her zaman ayrı bir alana çizilir (konum satırını silmesin). Sekmeli sayfada
+      // (İş Merkezi ve Operasyonlar) alanın üstünde sekme şeridi; eski adresler
+      // (#work-centers / #operations?id=…) aynen çalışır.
+      let target = document.createElement('div');
+      target.className = 'page-area';
       const tabs = TABGROUPS[key];
       if (tabs) {
         const strip = document.createElement('div');
@@ -433,19 +469,17 @@
           a.textContent = t('menu.' + k);
           strip.appendChild(a);
         }
-        const area = document.createElement('div');
-        area.className = 'tab-content';
+        target.classList.add('tab-content');
         content.appendChild(strip);
-        content.appendChild(area);
-        target = area;
       }
+      content.appendChild(target);
       target.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
       const showErr = (err) => {
         target.innerHTML = `<div class="state error"><div class="state-title">${t('err.GENERIC')}</div>
           <div class="state-msg">${err && err.message ? err.message : err}</div></div>`;
       };
       try {
-        const mod = await import(`./js/modules/${m.file}?v=114`);
+        const mod = await import(`./js/modules/${m.file}?v=115`);
         // view fonksiyonu async — hatası sessiz kalmasın, ekranda göster.
         // params (ör. {id}) çapraz bağlantı odağı için modüle geçilir.
         const p = mod[m.fn](target, params);

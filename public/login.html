@@ -38,58 +38,65 @@
       input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"],
       textarea, [contenteditable=""], [contenteditable="true"]) { cursor: text; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--font-body); color: var(--text); background: #fff; }
+    body { margin: 0; font-family: var(--font-body); color: var(--text); background: #fff;
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    /* Yeni tasarım (21 Aralık, docs/yeni-tasarim-brief.md): yumuşak köşe, lacivert ana düğme */
+    :root { --r-ctl: 11px; --r-sm: 8px; }
 
-    .login { display: grid; grid-template-columns: 45% 1fr; min-height: 100vh; }
+    .login { display: grid; grid-template-columns: 42% 1fr; min-height: 100vh; }
 
     /* Sol pano — koyu lacivert, ortada logo + tanım */
     .brandpane {
       background: var(--navy); color: #fff;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 16px; padding: 48px; text-align: center;
+      gap: 18px; padding: 48px 32px; text-align: center;
     }
     .logo { display: flex; justify-content: center; }
     .logo svg { width: 220px; height: auto; color: #fff; display: block; }
-    .tag { font-size: 16px; line-height: 1.5; color: #aebfd0; max-width: 34ch; letter-spacing: .02em; }
+    .tag { font-size: 17px; line-height: 1.5; color: #d6dde6; max-width: 34ch; }
 
     /* Sağ pano — beyaz, dikey ortalı form */
     .formpane { position: relative; display: flex; align-items: center; justify-content: center; padding: 40px 32px; }
-    .formcard { width: 100%; max-width: 360px; }
-    .formcard h1 { font-family: var(--font-heading); font-size: 30px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .01em; margin: 0 0 4px; }
-    .formcard .lead { font-size: 14px; color: var(--neutral-600); margin: 0 0 24px; }
+    .formcard { width: 100%; max-width: 380px; }
+    .formcard h1 { font-family: var(--font-heading); font-size: 34px; font-weight: 600; text-align: center;
+      text-transform: uppercase; letter-spacing: -.01em; margin: 0 0 24px; }
 
-    .err { display: none; background: var(--danger-fill); border: 1px solid var(--danger);
-      color: var(--danger); padding: 10px 12px; font-size: 14px; line-height: 1.4; margin-bottom: 18px; }
+    .err { display: none; background: var(--danger-fill); border: 1px solid transparent; border-radius: var(--r-ctl);
+      color: #7a2b25; padding: 10px 14px; font-size: 13.5px; line-height: 1.4; margin-bottom: 16px; }
 
     .field { margin-bottom: 16px; }
     .field label { display: block; font-size: 13px; color: var(--neutral-700); margin-bottom: 6px; }
-    .input { width: 100%; height: 42px; padding: 0 12px; font-family: var(--font-body); font-size: 15px;
-      border: 1px solid var(--divider); background: #fff; border-radius: 0; }
-    .input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+    .input { width: 100%; height: 44px; padding: 0 12px; font-family: var(--font-body); font-size: 16px;
+      border: 1px solid var(--divider); background: #fff; border-radius: var(--r-ctl); }
+    .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 45, 61, 0.22); }
 
     /* Şifre göster/gizle göz düğmesi (alanın sağ içinde) */
     .pw-wrap { position: relative; }
     .pw-wrap .input { padding-right: 42px; }
-    .pw-toggle { position: absolute; top: 0; right: 0; height: 42px; width: 40px;
+    .pw-toggle { position: absolute; top: 0; right: 0; height: 44px; width: 44px; border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
       display: grid; place-items: center; padding: 0; background: none; border: 0;
       cursor: var(--imlec-el); color: var(--neutral-600); }
     .pw-toggle:hover { color: var(--neutral-700); }
     .pw-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-    .btn { width: 100%; height: 46px; margin-top: 6px; font-family: var(--font-body); font-size: 15px; font-weight: 500;
-      background: var(--accent); color: #fff; border: 1px solid var(--accent-700); border-radius: 0; cursor: var(--imlec-el); }
-    .btn:hover:not(:disabled) { background: var(--accent-600); }
+    .btn { width: 100%; height: 46px; margin-top: 6px; font-family: var(--font-heading); font-size: 17px; font-weight: 600;
+      background: var(--navy); color: #fff; border: 1px solid var(--navy); border-radius: var(--r-ctl); cursor: var(--imlec-el);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(29,45,61,.2), 0 6px 16px rgba(29,45,61,.18);
+      transition: background .15s ease, transform .15s ease; }
+    .btn:hover:not(:disabled) { background: #2c4157; border-color: #2c4157; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
     .btn:disabled { opacity: .6; cursor: var(--imlec-ok); }
 
-    .foot { margin-top: 22px; font-size: 12.5px; color: var(--neutral-600); line-height: 1.5; }
+    .foot { margin-top: 18px; font-size: 13px; color: #646467; line-height: 1.5; }
 
     /* TR/EN dil düğmesi — form panosunun sağ üstünde */
-    .langswitch { position: absolute; top: 16px; right: 20px; display: flex; gap: 2px; }
-    .langswitch button { border: 1px solid var(--divider); background: #fff; color: var(--neutral-600);
-      font-family: var(--font-body); font-size: 12px; font-weight: 500; line-height: 1; padding: 6px 10px; cursor: var(--imlec-el); }
-    .langswitch button:hover { color: var(--neutral-700); }
-    .langswitch button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .langswitch { position: absolute; top: 20px; right: 28px; display: flex; gap: 2px; padding: 3px;
+      background: #f5f5f8; border: 1px solid #e7e7ea; border-radius: var(--r-sm); }
+    .langswitch button { border: 0; background: none; color: var(--neutral-700); border-radius: 6px;
+      font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; font-weight: 500; line-height: 1;
+      min-height: 32px; padding: 0 12px; cursor: var(--imlec-el); }
+    .langswitch button:hover { color: var(--text); }
+    .langswitch button.active { background: var(--navy); color: #fff; }
 
     /* Dar ekran (tablet): sol pano üste geçer, form tam genişlik */
     @media (max-width: 820px) {
@@ -148,7 +155,6 @@
       </div>
       <form class="formcard" id="login-form" autocomplete="on" novalidate>
         <h1 id="i-heading">Giriş</h1>
-        <p class="lead" id="i-lead">Hesabınızla oturum açın.</p>
 
         <div class="err" id="err" role="alert"></div>
 
@@ -166,7 +172,7 @@
 
         <button class="btn" id="submit" type="submit">Giriş Yap</button>
 
-        <div class="foot" id="i-foot">Hesabınız yok mu? Kullanıcılar yönetici tarafından tanımlanır.</div>
+        <div class="foot" id="i-foot">Hesabınız yok ya da şifrenizi unuttunuz mu? Kullanıcıları yönetici tanımlar ve şifreyi o sıfırlar.</div>
       </form>
     </div>
   </div>
@@ -182,10 +188,10 @@
     const L = {
       tr: {
         title: 'Özmel — Giriş', tagline: 'Tedarikçi Kalite ve Üretim Takip Sistemi',
-        heading: 'Giriş', lead: 'Hesabınızla oturum açın.',
+        heading: 'Giriş',
         username: 'Kullanıcı adı', password: 'Şifre',
-        submit: 'Giriş Yap', submitting: 'Giriş yapılıyor…',
-        foot: 'Hesabınız yok mu? Kullanıcılar yönetici tarafından tanımlanır.',
+        submit: 'Giriş yap', submitting: 'Giriş yapılıyor…',
+        foot: 'Hesabınız yok ya da şifrenizi unuttunuz mu? Kullanıcıları yönetici tanımlar ve şifreyi o sıfırlar.',
         showPw: 'Şifreyi göster', hidePw: 'Şifreyi gizle', show: 'Göster', hide: 'Gizle',
         errRequired: 'Kullanıcı adı ve şifre gerekli',
         errInvalid: 'Kullanıcı adı veya şifre hatalı',
@@ -194,10 +200,10 @@
       },
       en: {
         title: 'Özmel — Sign in', tagline: 'Supplier Quality and Production Tracking System',
-        heading: 'Sign in', lead: 'Sign in with your account.',
+        heading: 'Sign in',
         username: 'Username', password: 'Password',
         submit: 'Sign in', submitting: 'Signing in…',
-        foot: 'No account? Users are created by an administrator.',
+        foot: 'No account, or forgot your password? An administrator creates users and resets passwords.',
         showPw: 'Show password', hidePw: 'Hide password', show: 'Show', hide: 'Hide',
         errRequired: 'Username and password are required',
         errInvalid: 'Incorrect username or password',
@@ -235,7 +241,6 @@
       document.title = tr('title');
       document.getElementById('i-tag').textContent = tr('tagline');
       document.getElementById('i-heading').textContent = tr('heading');
-      document.getElementById('i-lead').textContent = tr('lead');
       document.getElementById('i-username').textContent = tr('username');
       document.getElementById('i-password').textContent = tr('password');
       document.getElementById('i-foot').textContent = tr('foot');
