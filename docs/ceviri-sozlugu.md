@@ -771,6 +771,51 @@ Yeni:
 | pano.lgOrder | sorunlu makineler en üstte | machines with problems first |
 | pano.ofTarget | / {n} günlük plan | / {n} daily plan |
 
+### Verimlilik — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 9)
+
+Özet cümlesi + gösterge şeridi (`core/report.js` kpiStrip) + 6 sütunlu tablo (Ürün · operasyon ·
+iş emri, Makine, Planlanan, Gerçekleşen, Gerçekleşme, Duruş), en geride olan üstte; "Giriş yok" ve
+gelecek gün için "Bekliyor". Satıra tıklama / Enter iş emrini açar; telefonda kart. Hesaplar
+değişmedi. Özet etiketi ve "dönem sürüyor" cümlesi Üretim Raporu'nun `ur.sum*` anahtarlarını
+kullanır. Kaldırılan: `vr.subtitle`, `vr.colProductWo`.
+
+Değeri değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| vr.kpiPlanned | Planlanan | Planned |
+| vr.kpiActual | Gerçekleşen | Actual |
+| vr.kpiOverall | Gerçekleşme | Achievement |
+| vr.kpiThreshold | eşik %{n} | threshold {n}% |
+| vr.kpiDowntime | Duruş | Downtime |
+| vr.tableTitle | İş emri bazında | By work order |
+| vr.tableSub | en geride olan üstte · satıra tıklayınca iş emri açılır | furthest behind first · click a row to open the work order |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| vr.desc | İş emri bazında: planlanan adet ile Üretim Girişi'nde kaydedilen adedi karşılaştırır. (Üretim Raporu aynı veriye makine bazında bakar.) | By work order: compares the planned quantity with the quantity recorded in Production Entry. (Production Report looks at the same data by machine.) |
+| vr.colWo | Ürün · operasyon · iş emri | Product · operation · work order |
+| vr.colPct | Gerçekleşme | Achievement |
+| vr.stOk | Hedefte | On target |
+| vr.stBehind | Geride | Behind |
+| vr.stFar | Çok geride | Far behind |
+| vr.stNoEntry | Giriş yok | No entry |
+| vr.stWait | Bekliyor | Upcoming |
+| vr.sumPlan | {n} iş emri kaydına {plan} planlandı, {actual} üretildi. | {plan} planned across {n} work order records, {actual} produced. |
+| vr.sumPctOk | Gerçekleşme {pct}: eşik (%{n}) karşılandı. | Achievement {pct}: threshold ({n}%) met. |
+| vr.sumPctLow | Gerçekleşme {pct}: eşiğin (%{n}) altında. | Achievement {pct}: below the threshold ({n}%). |
+| vr.sumOk | {n} kayıt hedefte | {n} records on target |
+| vr.sumBehind | {n} kayıt geride | {n} records behind |
+| vr.sumNone | {n} kayıtta giriş yok | {n} records without entries |
+| vr.howOk | %90 ve üstü | 90% and above |
+| vr.howBehind | %70–89 | 70–89% |
+| vr.howFar | %70 altı | below 70% |
+| vr.howNoEntry | bugün ya da geçmiş bir gün planı var, üretim girilmedi; gelecek günler "Bekliyor" | planned for today or a past day, nothing entered; future days show "Upcoming" |
+| vr.howPlanT | Planlanan | Planned |
+| vr.howPlan | = Üretim Planı'nda iş emrine bağlı hedeflerin toplamı. Seçili dönemin bütün günleri (gelecek günler dahil) sayılır; dönem sürerken yüzde düşük görünür. Gerçekleşen, aynı gün ve aynı iş emri için Üretim Girişi'nde kaydedilen adettir. | = the sum of targets in the Production Plan that are linked to a work order. Every day of the selected period counts (future days included), so the rate looks low while the period is in progress. Actual is the quantity recorded in Production Entry for the same day and work order. |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

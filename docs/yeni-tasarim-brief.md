@@ -244,6 +244,11 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   puan; lejant buna göre yazıldı). Hedef günün planı ("/ 2.950 günlük plan"); vardiya hedefi
   hesaplanmıyor. Gerçekleşme bugünkü gibi (tarih, iş emri) eşleşmesi. "Giriş yok": plan satırının
   iş emrine bugün hiç üretim kaydı girilmemiş (ya da planda iş emri yok) — sayım, yeni hesap değil.
+- **Verimlilik:** tasarım satırları dönem boyunca iş emri başına topluyor ve "hafta sürerken yalnız
+  geçmiş günler ve girilmiş vardiyalar sayılır" diyor. Bugünkü hesap kaldı: satır = plan kaydı
+  (gün × iş emri), planlanan seçili dönemin bütün günleri (gelecek günler dahil); açıklama buna göre
+  yazıldı. "Giriş yok" (bugün ya da geçmiş gün, o gün ve iş emri için kayıt yok) ve "Bekliyor"
+  (gelecek gün) sayım / tarih karşılaştırması, yeni hesap değil.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -313,6 +318,10 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   sıfır olan durum yazılmaz (hedefte hep yazılır). Başlıkta vardiya durumu ("sabah girildi,
   öğleden sonra sürüyor") yok (vardiya hesabı yok). Yenileme 60 sn değil bugünkü gibi 15 sn. Kartlar
   plan satırı başına (bir makinede iki plan varsa iki kart).
+- **Verimlilik:** haftalık / aylıkta aynı iş emri her gün için ayrı satır (tarih iş emri no'nun
+  yanında, "İE-SP-4 · 21.12"). Duruş hücresinde neden alt satırı yok (hesap neden tutmuyor).
+  Gerçekleşme rozetinde hedefteyken yalnız yüzde ("%96"), değilse "· geride / · çok geride". Gelecek
+  günler en altta "Bekliyor". Satırlara klavyeyle de (Enter) girilir. Telefonda kartlar (≤600 px).
 
 ## Sıra ve teslim
 

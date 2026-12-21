@@ -1,5 +1,9 @@
 # Claude Code brief — Verimlilik (yeni ekran)
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`Verimlilik.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 9. Özet cümlesi, gösterge şeridi, 6 sütun en geride olan üstte,
+> "Giriş yok" / "Bekliyor", telefonda kart. Hesaplar (`compute`) DEĞİŞMEDİ.
+
 Tasarım kaynağı: `docs/tasarim/Verimlilik.dc.html`
 Referans mantık: `docs/referans/v78.html` → `viewProduktivite()`
 

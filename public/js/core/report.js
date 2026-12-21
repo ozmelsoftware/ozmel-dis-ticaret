@@ -1,5 +1,5 @@
 // report.js — Üretim Raporu ve Verimlilik ekranlarının paylaştığı parçalar:
-// dönem şeridi (günlük/haftalık/aylık + gezinme), renk eşiği, KPI kartı.
+// dönem şeridi (günlük/haftalık/aylık + gezinme), renk eşiği, gösterge şeridi (kpiStrip).
 // Tarih hesabı yerel yapılır (toISOString YOK). Metinler t() ile; ur.* şerit
 // anahtarları (daily/weekly/monthly/prev/next/today) iki ekran arasında ortaktır.
 
@@ -26,14 +26,6 @@ export function fmtISO(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1
 export function thresholdClass(pct, threshold) {
   if (pct == null) return '';
   return pct >= threshold ? 'success' : pct >= threshold - 20 ? 'warning' : 'danger';
-}
-
-// KPI kartı — etiket + değer(+renk sınıfı) + alt satır. value/detail esc'lenir.
-// attrs: kutuya eklenecek nitelikler (ör. hesap kutusu — core/hesapKutusu.js hk()).
-export function kpiCard({ title, value, cls = '', detail = '', style = '', attrs = '' }) {
-  return `<div class="kpi"${attrs}><div class="kpi-title">${esc(title)}</div>
-    <div class="kpi-value ${cls}"${style ? ` style="${style}"` : ''}>${esc(value)}</div>
-    <div class="kpi-detail">${esc(detail)}</div></div>`;
 }
 
 // Gösterge şeridi (yeni tasarım) — etiket + değer (+ton: ok|wa|da|ac) + alt satır.
