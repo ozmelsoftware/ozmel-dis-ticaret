@@ -599,7 +599,7 @@ function csOzet(wh) {
 }
 function csHoursLabel(dakika) {
   const s = Math.floor(dakika / 60), d = Math.round(dakika % 60);
-  return `${s} sa${d ? ` ${d} dk` : ''}`;
+  return t('fmt.hr', { n: s }) + (d ? ' ' + t('fmt.min', { n: d }) : '');
 }
 
 // Sıra gösterimi: tam sayı -> "1", ondalık -> "1.1".

@@ -2736,3 +2736,14 @@ with work this week"; `mp.byWorkCenter` "Makineye göre" / "By machine"; `mp.byO
 | `mp.howOver` | hedef, makinenin günlük kapasitesini aşıyor | target exceeds the machine's daily capacity |
 | `mp.howTarget` | İş emri seçilince adet, makinenin o iş için günlük kapasitesiyle dolar; isterseniz değiştirin. Plansız üründe adedi siz yazarsınız. | When you pick a work order, the quantity is filled with the machine's daily capacity for that job; change it if needed. For an unplanned product you enter the quantity. |
 | `mp.howEntry` | Buraya girilen plan {link} ekranında o günün iş listesi olarak çıkar; operatör yalnızca üretilen adedi yazar. | A plan entered here appears as that day's job list on the {link} screen; the operator only enters the quantity produced. |
+
+### Süre birimleri ve "mevcut" eki (22 Aralık, küçük hata düzeltmeleri)
+
+`fmtDuration` (`core/format.js`) ve Kapasiteler'deki saat etiketi bu anahtarlarla yazılır; seçim
+listelerinde listede olmayan eski değer `common.currentValue` ile gösterilir (`core/lookups.js`).
+
+| Anahtar | TR | EN |
+|---|---|---|
+| `fmt.min` | {n} dk | {n} min |
+| `fmt.hr` | {n} sa | {n} h |
+| `common.currentValue` | {v} (mevcut) | {v} (current) |

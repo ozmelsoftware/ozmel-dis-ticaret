@@ -225,6 +225,7 @@ const DICT = {
     'drawer.discard': 'Kaydetme',
     // — alan etiketleri (ortak) —
     'field.material': 'Malzeme', 'field.quantity': 'Miktar', 'field.unit': 'Birim',
+    'fmt.min': '{n} dk', 'fmt.hr': '{n} sa', 'common.currentValue': '{v} (mevcut)',
     'field.supplier': 'Tedarikçi', 'field.requestDate': 'İstek Tarihi',
     'field.expectedDate': 'Beklenen Tarih', 'field.date': 'Tarih', 'field.note': 'Not',
     // — Satınalma İstekleri —
@@ -1930,6 +1931,7 @@ const DICT = {
     'drawer.discard': "Don't save",
     // — field labels (shared) —
     'field.material': 'Material', 'field.quantity': 'Quantity', 'field.unit': 'Unit',
+    'fmt.min': '{n} min', 'fmt.hr': '{n} h', 'common.currentValue': '{v} (current)',
     'field.supplier': 'Supplier', 'field.requestDate': 'Request Date',
     'field.expectedDate': 'Expected Date', 'field.date': 'Date', 'field.note': 'Note',
     // — Purchase Requests —

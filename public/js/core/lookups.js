@@ -46,14 +46,14 @@ export const mapNamed = (r) => ({ id: r.id, name: r.name });
 // Birim seçenekleri — gerçek veride yalnızca adet/kg kullanılıyor. Kısıt SADECE
 // arayüzde; backend VARCHAR kalır, ileride yeni birim migration'sız eklenebilir.
 export const UNIT_OPTIONS = [
-  { value: '', label: '— Birim —' },
+  { value: '', get label() { return t('qc.unitPlaceholder'); } },   // dile göre, okunduğu anda
   { value: 'adet', label: 'adet' },
   { value: 'kg', label: 'kg' }
 ];
 
 // Ölçüm birimi (kalite noktaları) — gerçek veride yalnızca mm (+ boş). Backend VARCHAR.
 export const MEASURE_UNIT_OPTIONS = [
-  { value: '', label: '— Birim —' },
+  { value: '', get label() { return t('qc.unitPlaceholder'); } },   // dile göre, okunduğu anda
   { value: 'mm', label: 'mm' }
 ];
 
@@ -139,7 +139,7 @@ export const FIRST_OFF_REASON_OPTIONS = [
  */
 export function withCurrent(options, current) {
   if (current && !options.some(o => o.value === current)) {
-    return [{ value: current, label: current + ' (mevcut)' }, ...options];
+    return [{ value: current, label: t('common.currentValue', { v: current }) }, ...options];
   }
   return options;
 }

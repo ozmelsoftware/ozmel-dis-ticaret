@@ -1,5 +1,6 @@
 // Ortak biçimlendirme yardımcıları — tr-TR sayı, süre (sa/dk), tarih (GG.AA.YYYY).
 // Miktar/süre alanları mono + sağa hizalı gösterilir (CSS tarafında).
+import { t } from './i18n.js';
 
 // Binlik ayırıcı nokta, ondalık virgül. Boş/geçersiz → '—'.
 export function fmtTr(n, dash = '—') {
@@ -7,13 +8,13 @@ export function fmtTr(n, dash = '—') {
   return Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 3 });
 }
 
-// Süre: <60 dk → "45 dk", üstü → "2 sa 15 dk", 0/boş → '—'.
+// Süre: <60 dk → "45 dk", üstü → "2 sa 15 dk", 0/boş → '—'. Birimler dile göre (EN: "2 h 15 min").
 export function fmtDuration(min, dash = '—') {
   const m = Math.round(Number(min) || 0);
   if (m <= 0) return dash;
-  if (m < 60) return `${m} dk`;
+  if (m < 60) return t('fmt.min', { n: m });
   const h = Math.floor(m / 60), r = m % 60;
-  return r ? `${h} sa ${r} dk` : `${h} sa`;
+  return r ? `${t('fmt.hr', { n: h })} ${t('fmt.min', { n: r })}` : t('fmt.hr', { n: h });
 }
 
 // "YYYY-MM-DD" → "GG.AA.YYYY". Geçersiz → olduğu gibi.
