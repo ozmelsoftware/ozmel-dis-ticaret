@@ -884,6 +884,38 @@ Yeni:
 | proj.holidaysSum | Tatil günleri ({n}) | Holidays ({n}) |
 | proj.holidayDate | Tarih | Date |
 
+### Rotalar — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 11)
+
+Ortak sayfa başlığı (+ Yeni Rota), Tanımlar şeridi (4. adım), solda arama + sayım + ürün listesi
+(telefonda seçim kutusu), sağda rota paneli: numaralı adımlar, adımın makinesi (birden çok varsa
+aktif olan rozetle, diğerleri "yedek"). "Düzenle / Bitti" düzenleme düğmelerini açar (alt
+operasyon, varyant, makine düzenle / sil, + Adım ekle). Kayıt işlemleri değişmedi. Kaldırılan:
+`rt.summary` (yerine `rt.desc` + `rt.count`), `rt.footerNote` (metni `rt.how1`'de).
+
+Değeri değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| rt.new | + Yeni Rota | + New Route |
+| rt.panelSummary | {steps} adım · {wcs} makine | {steps} steps · {wcs} machines |
+| rt.stepCount | {n} adım | {n} steps |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| rt.desc | Rota, bir ürünün hangi sırayla hangi operasyonlardan geçtiğini ve her operasyonun hangi makinede yapıldığını söyler. İş emirleri bu sıraya göre açılır. | A route tells which operations a product goes through, in which order, and on which machine each operation is done. Work orders are opened in this order. |
+| rt.flowHint | Bir kez kurulur; üretim bunlara dayanır | Set up once; production relies on these |
+| rt.count | {p} ürün · {n} rota adımı | {p} products · {n} route steps |
+| rt.pickAria | Ürün seç | Select product |
+| rt.done | Bitti | Done |
+| rt.addStep | + Adım ekle | + Add step |
+| rt.activeTag | {name} · aktif | {name} · active |
+| rt.spare | yedek: {names} | backup: {names} |
+| rt.stepAria | Adım {n}: | Step {n}: |
+| rt.how1 | Numara üretim sırasıdır: ürün bu adımlardan sırayla geçer. Bir adımda birden fazla makine varsa <b>aktif</b> olan kullanılır; hangisinin aktif olduğu {link}'nden seçilir. | The number is the production order: the product goes through these steps in sequence. If a step has more than one machine, the <b>active</b> one is used; which one is active is chosen in {link}. |
+| rt.how2 | <b>Düzenle</b>'ye basınca adım ekleme, alt operasyon, varyant seçenekleri ve makine düzenle / sil düğmeleri açılır. Görüntülemede bu düğmeler gizlidir. | Pressing <b>Edit</b> shows the buttons for adding steps, sub-operations, variant options and editing / deleting machines. They are hidden while viewing. |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

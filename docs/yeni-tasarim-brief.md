@@ -338,6 +338,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   sipariş kendi satırında. "Neden?" alt satırında "fason" / "aynı makinede … sonra sırada" yok
   (veri yok); yerine adımın günlük kapasitesi. Adımlar açılınca adım tablosu (makine dağılımı
   yüzdeleri, Kapasiteye oranla / Varsayılana dön) bugünkü gibi; telefonda kartın altında açılır.
+- **Rotalar:** hesap yok (yalnız kayıt). Panel özeti "N adım · M operasyon" yerine tasarımdaki gibi
+  "N adım · M makine" (farklı iş merkezi sayısı). Operasyon altındaki açıklama ("· kesim") ve
+  "fason" etiketi yok (veride karşılığı yok). Tasarımdaki "⋯" menüsü yok; düzenleme modunda panelin
+  altında "+ Adım ekle" (seçili ürün dolu gelir). Düzenleme modu oturum boyu açık kalır. Görüntülemede
+  tek makineli adımda ad düz yazı; çok makinelide aktif olan rozet ("· aktif"), diğerleri
+  "yedek: …". Aktif hattı olmayan adım uyarısı ortak uyarı satırı (`alertRow`) oldu. Alt not
+  ("hangi hat aktif Kapasiteler'den seçilir") "Bu ekran nasıl okunur?" içine taşındı. Telefonda
+  (≤900 px) ürün listesi yerine seçim kutusu (tasarımdaki "Seçili · … kayıttan" düğmesi yerine
+  yerel seçim kutusu); arama kutusu kaldı ve seçim kutusunu süzer.
 
 ## Sıra ve teslim
 

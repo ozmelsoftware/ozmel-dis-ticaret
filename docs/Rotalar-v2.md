@@ -1,5 +1,10 @@
 # Ürün Rotaları — uygulama notu
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`Rotalar.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 11. Ortak başlık + Tanımlar şeridi, sade adım listesi,
+> "Düzenle" ile açılan düzenleme düğmeleri, telefonda ürün seçim kutusu. Kayıt işlemleri
+> (adım, alt operasyon, varyant, sil) DEĞİŞMEDİ.
+
 Ekranın tasarım kaynağı: `Rotalar-v2.dc.html`. Yapı v78'deki `viewRoutes()` ile birebir aynıdır (sol ürün seçici + sağda sıra çizelgesi, adım içi düğmeler, Aktif/Alternatif rozetleri); görsel dil `Tasarim-Sistemi.dc.html`'e taşınmıştır. Renk, tipografi ve ölçü değerleri oradan gelir.
 
 Not: `Rotalar.dc.html` bu ekranın ilk (gruplu tablo) denemesidir; geçerli tasarım v2'dir.

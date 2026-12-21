@@ -1,5 +1,7 @@
-// Rotalar — v2 modülü. Düzen: referans v78 viewRoutes (solda ürün seçici, sağda
-// seçili ürünün zaman çizelgesi); görsel dil v2 (kare blueprint, v2 token'ları, t()).
+// Rotalar — yeni tasarım (Claude Design, ekran 11; docs/yeni-tasarim-brief.md). Solda ürün
+// listesi (arama), sağda seçili ürünün rota paneli: numaralı adımlar, adımın makinesi (birden
+// çok makine varsa aktif olan rozetle, diğerleri "yedek"). "Düzenle" düzenleme düğmelerini açar
+// (alt operasyon, varyant, makine düzenle / sil, adım ekle); görüntülemede gizli.
 //
 // Adımlar sequence bazında gruplanır; aynı sırada birden çok iş merkezi = Aktif /
 // Alternatif satırları. Alt operasyon ondalık sırayla eklenir (1 -> 1.1 -> 1.2).
@@ -13,9 +15,10 @@ import { resource, ValidationError } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
 import { FkSelect } from '../core/fkselect.js';
 import { toast, flashRow } from '../core/toast.js';
-import { confirmDialog, errorState, esc } from '../core/states.js';
+import { confirmDialog, errorState, emptyState, esc } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
+import { pageHead, flowStrip, howBox, alertRow } from '../core/ui.js';
 
 const api = resource('routes');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
@@ -23,6 +26,8 @@ const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 // Seçili ürün modül düzeyinde tutulur — modüle geri dönünce seçim korunur (referans
 // SELECTED_URUN_ROUTE deseni). Liste değişip geçersiz kalırsa render() ilk ürüne düşer.
 let SELECTED_PRODUCT = null;
+// Düzenleme modu (Düzenle / Bitti) — oturum boyu.
+let EDIT = false;
 // Drawer'daki not alanlarına benzersiz ad üretmek için (aynı panelde iki not olabilir).
 let noteSeq = 0;
 
@@ -78,51 +83,44 @@ export async function viewRoutes(container, params) {
     // ve seçim listede yoksa ilk eşleşene düşer.
     if (shownIds.length && !shownIds.includes(SELECTED_PRODUCT)) SELECTED_PRODUCT = shownIds[0];
 
-    // Doldurmalı iki kolon: .rt-root (flex kolon, height:100%) → başlık + gövde ızgarası.
-    // Arama SOL kolonun üstünde (tasarım). Paylaşılan .content düzenine dokunulmaz.
+    // İki kolonu dolduran düzen: .rt-root (flex kolon, height:100%) → başlık + şerit + gövde.
     container.innerHTML = '';
-    const root = document.createElement('div');
-    root.className = 'rt-root';
-    const head = document.createElement('div');
-    head.className = 'module-head rt-head';
-    head.innerHTML = `
-      <div>
-        <h2>${esc(t('menu.routes'))}</h2>
-        <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('rt.summary', { routes: rows.length, products: allIds.length }))}</div>
-      </div>
-      <div style="display:flex; gap:10px;">
-        <button class="btn btn-primary" id="rt-add"${canWrite ? '' : ' disabled title="' + esc(t('common.readonlyHint')) + '"'}>${esc(t('rt.new'))}</button>
-      </div>`;
-    root.appendChild(head);
+    const root = el('div', 'rt-root');
+    const add = el('button', 'btn btn-primary', esc(t('rt.new')));
+    add.type = 'button';
+    add.id = 'rt-add';
+    if (!canWrite) { add.disabled = true; add.title = t('common.readonlyHint'); }
+    root.appendChild(pageHead({ title: t('menu.routes'), desc: t('rt.desc'), actions: [add] }));
+    root.appendChild(flowStrip('definitions', { current: 4, hint: esc(t('rt.flowHint')) }));
 
     if (allIds.length === 0) {
-      const st = document.createElement('div');
-      st.className = 'state';
-      st.innerHTML = `<div class="state-title">${esc(t('rt.emptyTitle'))}</div><div class="state-msg">${esc(t('rt.empty'))}</div>`;
-      root.appendChild(st);
+      root.appendChild(emptyState({ title: t('rt.emptyTitle'), message: t('rt.empty') }));
       container.appendChild(root);
       wireAdd();
       return;
     }
 
-    const body = document.createElement('div');
-    body.className = 'rt-body';
-    const left = document.createElement('div');
-    left.className = 'rt-col-left';
-    const searchWrap = document.createElement('div');
-    searchWrap.className = 'rt-search';
-    searchWrap.innerHTML = `<input class="input" type="search" id="rt-search" placeholder="${esc(t('rt.search'))}" value="${esc(search)}">`;
-    left.appendChild(searchWrap);
+    const body = el('div', 'rt-body');
+    const left = el('div', 'rt-col-left');
+    left.appendChild(el('div', 'rt-search',
+      `<input class="input" type="search" id="rt-search" placeholder="${esc(t('rt.search'))}" aria-label="${esc(t('rt.search'))}" value="${esc(search)}">`));
+    left.appendChild(el('span', 'rt-count', esc(t('rt.count', { p: allIds.length, n: rows.length }))));
+    if (shownIds.length) {
+      // Telefonda liste yerine seçim kutusu (CSS seçer)
+      left.insertAdjacentHTML('beforeend', `<select class="input rt-msel" id="rt-msel" aria-label="${esc(t('rt.pickAria'))}">${shownIds.map(pid => {
+        const p = products.byId.get(pid) || {};
+        return `<option value="${esc(String(pid))}"${pid === SELECTED_PRODUCT ? ' selected' : ''}>${esc(`${p.code || '#' + pid} · ${p.name || ''} · ${t('rt.stepCount', { n: stepCount(pid) })}`)}</option>`;
+      }).join('')}</select>`);
+    }
     // Arama boşsa sol listede "Eşleşen ürün yok" + temizle; sağ panel son üründe kalır.
     left.appendChild(shownIds.length === 0 ? emptySearchPanel() : partList(shownIds));
 
-    const right = document.createElement('div');
-    right.className = 'rt-col-right';
-    right.appendChild(timeline());
-    const note = document.createElement('div');
-    note.className = 'rt-note';
-    note.textContent = t('rt.footerNote');
-    right.appendChild(note);
+    const right = el('div', 'rt-col-right');
+    right.appendChild(routePanel());
+    right.appendChild(howBox([
+      t('rt.how1', { link: `<a href="#capacities">${esc(t('menu.capacities'))}</a>` }),
+      t('rt.how2'),
+    ], { title: t('ui.how') }));
 
     body.appendChild(left);
     body.appendChild(right);
@@ -132,15 +130,18 @@ export async function viewRoutes(container, params) {
     const s = container.querySelector('#rt-search');
     s.addEventListener('input', () => {
       search = s.value; render();
-      const el = container.querySelector('#rt-search');
-      el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+      const el2 = container.querySelector('#rt-search');
+      el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length);
     });
+    container.querySelector('#rt-msel')?.addEventListener('change', (e) => { SELECTED_PRODUCT = Number(e.target.value); render(); });
+    container.querySelector('#rt-edit')?.addEventListener('click', () => { EDIT = !EDIT; render(); });
+    container.querySelector('#rt-add-step')?.addEventListener('click', () => openRouteForm({ presetProductId: SELECTED_PRODUCT }));
     wireAdd();
 
     // focusId: adımı vurgula + görünüme kaydır (mevcut flashRow deseni).
     if (focusRouteId) {
-      const el = container.querySelector(`[data-route="${cssEsc(focusRouteId)}"]`);
-      if (el) { flashRow(el); el.scrollIntoView({ block: 'center' }); }
+      const st = container.querySelector(`[data-routes~="${cssEsc(focusRouteId)}"]`);
+      if (st) { flashRow(st); st.scrollIntoView({ block: 'center' }); }
       focusRouteId = null;
     }
   }
@@ -152,19 +153,19 @@ export async function viewRoutes(container, params) {
 
   // --- sol panel: ürün listesi ---
   function partList(ids) {
-    const list = document.createElement('div');
-    list.className = 'part-list';
+    const list = el('div', 'rt-list');
+    list.setAttribute('role', 'list');
     list.innerHTML = ids.map(pid => {
       const p = products.byId.get(pid) || {};
-      const active = pid === SELECTED_PRODUCT ? ' active' : '';
-      return `<div class="part-list-item${active}" data-pid="${esc(String(pid))}">
-        <div class="pn">${esc(p.code || '#' + pid)}</div>
-        <div class="pname">${esc(p.name || '')}</div>
-        <div class="pmeta">${esc(t('rt.stepCount', { n: stepCount(pid) }))}</div>
-      </div>`;
+      const on = pid === SELECTED_PRODUCT;
+      return `<button type="button" role="listitem" class="rt-pi${on ? ' on' : ''}" data-pid="${esc(String(pid))}"${on ? ' aria-current="true"' : ''}>
+        <span class="rt-pc mono">${esc(p.code || '#' + pid)}</span>
+        <span class="rt-pnm">${esc(p.name || '')}</span>
+        <span class="rt-pm">${esc(t('rt.stepCount', { n: stepCount(pid) }))}</span>
+      </button>`;
     }).join('');
     list.addEventListener('click', (e) => {
-      const item = e.target.closest('.part-list-item');
+      const item = e.target.closest('.rt-pi');
       if (!item) return;
       const pid = Number(item.dataset.pid);
       if (pid !== SELECTED_PRODUCT) { SELECTED_PRODUCT = pid; render(); }
@@ -174,22 +175,19 @@ export async function viewRoutes(container, params) {
 
   // Arama sonucu boş: sol kolon yerine "Eşleşen ürün yok" + "Aramayı temizle".
   function emptySearchPanel() {
-    const el = document.createElement('div');
-    el.className = 'rt-empty-search';
-    el.innerHTML = `<div class="rt-empty-title">${esc(t('rt.noMatchTitle'))}</div>`;
-    const b = document.createElement('button');
-    b.className = 'btn btn-secondary btn-sm';
-    b.textContent = t('rt.clearSearch');
+    const box = el('div', 'rt-empty-search', `<div class="rt-empty-title">${esc(t('rt.noMatchTitle'))}</div>`);
+    const b = el('button', 'btn btn-secondary btn-sm', esc(t('rt.clearSearch')));
+    b.type = 'button';
     b.addEventListener('click', () => {
       search = ''; render();
       const s = container.querySelector('#rt-search'); if (s) s.focus();
     });
-    el.appendChild(b);
-    return el;
+    box.appendChild(b);
+    return box;
   }
 
-  // --- sağ panel: zaman çizelgesi (panel döner; alt not render()'da eklenir) ---
-  function timeline() {
+  // --- sağ panel: seçili ürünün rotası ---
+  function routePanel() {
     const p = products.byId.get(SELECTED_PRODUCT) || {};
 
     const steps = rows.filter(r => r.productCodeId === SELECTED_PRODUCT);
@@ -203,88 +201,81 @@ export async function viewRoutes(container, params) {
         centers.label(a.workCenterId).localeCompare(centers.label(b.workCenterId), 'tr'));
     }
 
-    const opCount = new Set(steps.map(s => s.operationId)).size;   // farklı operasyon sayısı
-    const panel = document.createElement('div');
-    panel.className = 'panel';
-    panel.innerHTML = `<div class="panel-head">
-      <div class="rt-panel-title"><h3 class="mono">${esc(p.code || '')}</h3><span class="sub">${esc(p.name || '')}</span></div>
-      <span class="rt-panel-sum">${esc(t('rt.panelSummary', { steps: seqs.length, ops: opCount }))}</span>
+    const wcCount = new Set(steps.map(s => s.workCenterId)).size;   // farklı makine sayısı
+    const panel = el('section', 'rt-pn' + (EDIT ? ' is-edit' : ''));
+    panel.innerHTML = `<div class="rt-pn-h">
+      <h3><span class="mono">${esc(p.code || '')}</span>${p.name ? ' · ' + esc(p.name) : ''}</h3>
+      <span class="rt-pn-s">${esc(t('rt.panelSummary', { steps: seqs.length, wcs: wcCount }))}</span>
+      <span class="ur-sp"></span>
+      ${canWrite ? `<button type="button" class="btn btn-secondary btn-sm" id="rt-edit" aria-pressed="${EDIT ? 'true' : 'false'}">${esc(EDIT ? t('rt.done') : t('action.edit'))}</button>` : ''}
     </div>`;
-    const body = document.createElement('div');
-    body.className = 'panel-body';
-
-    seqs.forEach((seq, i) => {
+    const list = el('ol', 'rt-steps');
+    seqs.forEach((seq) => {
       const group = groups.get(seq);
       const rep = group.find(g => g.isActive) || group[0];   // temsilci (aktif ya da ilk)
       // CNC grup başlığı: sıra tamsayı VE operasyon adında "CNC" geçiyorsa.
-      const cncHead = Number.isInteger(seq) && ops.label(rep.operationId).toUpperCase().includes('CNC');
-      if (cncHead) {
-        const ch = document.createElement('div');
-        ch.className = 'tl-cnc';
-        ch.textContent = t('rt.cncGroup');
-        if (i === 0) ch.style.marginTop = '0';
-        body.appendChild(ch);
+      if (Number.isInteger(seq) && ops.label(rep.operationId).toUpperCase().includes('CNC')) {
+        const ch = el('li', 'rt-cnc', esc(t('rt.cncGroup')));
+        ch.setAttribute('role', 'presentation');
+        list.appendChild(ch);
       }
-      body.appendChild(stepEl(seq, group, rep));
+      list.appendChild(stepEl(seq, group, rep));
     });
-
-    panel.appendChild(body);
+    panel.appendChild(list);
+    if (EDIT && canWrite) {
+      panel.appendChild(el('div', 'rt-pn-f', `<button type="button" class="btn btn-secondary btn-sm" id="rt-add-step">${esc(t('rt.addStep'))}</button>`));
+    }
     return panel;
   }
 
   function stepEl(seq, group, rep) {
-    const step = document.createElement('div');
-    step.className = 'tl-step';
-
+    const step = el('li', 'rt-st');
+    step.dataset.routes = group.map(g => g.id).join(' ');
     const hasVariant = !!(rep.variantLabel || (rep.variants && rep.variants.length));
     const variantBtnLabel = hasVariant ? t('rt.editVariant') : t('rt.addVariant');
+    const edit = EDIT && canWrite;
+
+    const active = group.filter(g => g.isActive), spare = group.filter(g => !g.isActive);
+    const machines = group.length === 1
+      ? `<span>${esc(centers.label(group[0].workCenterId))}</span>`
+      : active.map(g => `<span class="status-badge accent">${esc(t('rt.activeTag', { name: centers.label(g.workCenterId) }))}</span>`).join('') +
+        (spare.length ? `<span class="text-muted">${esc(t('rt.spare', { names: spare.map(g => centers.label(g.workCenterId)).join(', ') }))}</span>` : '');
 
     step.innerHTML = `
-      <div class="tl-marker-col">
-        <div class="tl-num ${Number.isInteger(seq) ? 'tl-main' : 'tl-sub'}">${esc(fmtSeq(seq))}</div>
-        <div class="tl-line"></div>
-      </div>
-      <div class="tl-content">
-        <div class="tl-title-row">
-          <span class="tl-title">${esc(ops.label(rep.operationId))}</span>
-          ${canWrite ? `<button class="btn btn-sm btn-ghost" data-act="alt">${esc(t('rt.addAltOp'))}</button>
-          <button class="btn btn-sm btn-ghost" data-act="variant">${esc(variantBtnLabel)}</button>` : ''}
+      <span class="rt-n${Number.isInteger(seq) ? '' : ' sub'}" aria-hidden="true">${esc(fmtSeq(seq))}</span>
+      <div class="rt-sb">
+        <div class="rt-st-h">
+          <b class="rt-op"><span class="rt-sr">${esc(t('rt.stepAria', { n: fmtSeq(seq) }))} </span>${esc(ops.label(rep.operationId))}</b>
+          ${edit ? `<button type="button" class="btn btn-sm btn-ghost" data-act="alt">${esc(t('rt.addAltOp'))}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-act="variant">${esc(variantBtnLabel)}</button>` : ''}
         </div>
-        ${hasVariant ? `<div class="tl-variants">
+        ${hasVariant ? `<div class="rt-var">
           <span class="text-muted">${esc(rep.variantLabel || t('rt.variantFallback'))}:</span>
           ${(rep.variants || []).map(v => `<span class="tag tag-neutral">${esc(v)}</span>`).join('')}
         </div>` : ''}
+        ${edit ? '' : `<div class="rt-m">${machines}</div>`}
       </div>`;
 
-    const content = step.querySelector('.tl-content');
+    const content = step.querySelector('.rt-sb');
     // Aktif hat yok: bu (ürün, sıra) grubunda hiçbir hat is_active değil → kapasite
-    // hesaplanamaz. Adım yine görünür; sarı uyarı + Kapasiteler bağlantısı.
+    // hesaplanamaz. Adım yine görünür; uyarı + Kapasite Yönetimi bağlantısı.
     if (!group.some(g => g.isActive)) {
-      const warn = document.createElement('div');
-      warn.className = 'tl-warn';
-      warn.innerHTML = `${esc(t('rt.noActiveWarn'))}<a href="#capacities" class="rt-link">${esc(t('cap.title'))}</a>${esc(t('rt.noActiveWarnPost'))}`;
-      content.appendChild(warn);
+      content.appendChild(alertRow({ tone: 'wa',
+        html: `${esc(t('rt.noActiveWarn'))}<a href="#capacities">${esc(t('cap.title'))}</a>${esc(t('rt.noActiveWarnPost'))}` }));
     }
-    for (const g of group) {
-      const row = document.createElement('div');
-      row.className = 'tl-wc';
-      row.dataset.route = String(g.id);
-      row.innerHTML = `
-        <span class="tag ${g.isActive ? 'tag-success' : 'tag-neutral'}">${esc(g.isActive ? t('common.active') : t('rt.alt'))}</span>
-        <span class="tl-wc-name">${esc(centers.label(g.workCenterId))}</span>`;
-      if (canWrite) {
-        const actions = document.createElement('span');
-        actions.className = 'tl-wc-actions';
+    if (edit) {
+      for (const g of group) {
+        const row = el('div', 'rt-wc',
+          `<span class="status-badge ${g.isActive ? 'success' : 'neutral'}">${esc(g.isActive ? t('common.active') : t('rt.alt'))}</span>
+          <span>${esc(centers.label(g.workCenterId))}</span>`);
+        const actions = el('span', 'rt-wc-a');
         actions.append(
-          btn(t('action.edit'), '', () => openRouteForm({ row: g })),
-          btn(t('action.delete'), 'tl-del', () => remove(g))
+          btn(t('action.edit'), 'btn-secondary', () => openRouteForm({ row: g })),
+          btn(t('action.delete'), 'btn-ghost rt-del', () => remove(g))
         );
         row.appendChild(actions);
+        content.appendChild(row);
       }
-      content.appendChild(row);
-    }
-
-    if (canWrite) {
       step.querySelector('[data-act="alt"]').addEventListener('click', () => openAltOp(rep));
       step.querySelector('[data-act="variant"]').addEventListener('click', () => openVariant(group, rep));
     }
@@ -448,6 +439,7 @@ function fmtSeq(n) {
 
 function btn(label, kind, on) {
   const b = document.createElement('button');
+  b.type = 'button';
   b.className = `btn ${kind} btn-sm`;
   b.textContent = label;
   b.addEventListener('click', on);
@@ -455,3 +447,10 @@ function btn(label, kind, on) {
 }
 
 function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
+
+function el(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
+}

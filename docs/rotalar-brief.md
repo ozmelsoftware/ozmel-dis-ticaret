@@ -1,5 +1,10 @@
 # Claude Code brief — Rotalar ekranını referans uygulamaya göre yeniden yaz
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`Rotalar.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 11. Ortak başlık + Tanımlar şeridi, sade adım listesi,
+> "Düzenle" ile açılan düzenleme düğmeleri, telefonda ürün seçim kutusu. Kayıt işlemleri
+> (adım, alt operasyon, varyant, sil) DEĞİŞMEDİ.
+
 ---
 
 ## Görev

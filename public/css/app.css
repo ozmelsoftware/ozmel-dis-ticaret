@@ -501,71 +501,62 @@ textarea.input { min-height: 84px; resize: vertical; }
 .tl-wc-name { font-size: 13px; }
 .tl-wc-actions { margin-left: auto; white-space: nowrap; }
 .tl-wc.flash { animation: flash 1.6s ease-out; }
-.rt-note { font-size: 13px; color: var(--color-neutral-600); margin-top: 10px; }
 .rt-drawer-note { font-size: 12.5px; line-height: 1.5; color: var(--color-neutral-600); }
 
-/* Rotalar v2 (docs/Rotalar-v2.dc.html): iki kolonu DOLDURAN düzen — sol kolonda arama +
-   ürün listesi, sağda panel + alt not; yükseklik flex ile bağlanır (sihirli sayı yok).
-   Hepsi .rt-root altına kapsanır — Kapasiteler aynı .part-picker/.tl-* sınıflarını
-   kullandığından ETKİLENMEZ. Paylaşılan .content düzenine dokunulmaz: .rt-root
-   height:100% ile .content'i doldurur (kaydırma panellerin kendi içinde). */
+/* — Rotalar (yeni tasarım, ekran 11): solda ürün listesi, sağda rota paneli. İki kolon sayfayı
+   DOLDURUR (kaydırma liste / adım listesinin kendi içinde); ≤900px'te doğal akış + seçim kutusu.
+   Kapasiteler'in .part-picker / .tl-* sınıflarına dokunulmaz. — */
 .rt-root { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-.rt-head { flex: none; }
-.rt-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 272px minmax(0, 1fr);
+.rt-root > .page-head, .rt-root > .flow-wrap { flex: none; }
+.rt-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr);
   gap: 20px; align-items: stretch; overflow: hidden; }
-.rt-col-left { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-.rt-col-right { min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.rt-search { flex: none; padding-bottom: 10px; }
-.rt-root .part-list { flex: 1; min-height: 0; width: auto; max-height: none; }
-.rt-root .panel { flex: 1; min-height: 0; }
-/* Panel başlığı: veri metni BÜYÜK HARFE ÇEVRİLMEZ (kod/ad sunucudan geldiği gibi) */
-.rt-root .panel-head { flex: none; text-transform: none; padding: 14px 18px; }
-.rt-root .panel-head h3 { font-family: var(--font-mono); font-size: 19px; font-weight: 500; color: var(--color-accent-800); margin: 0; }
-.rt-root .panel-head .sub { font-family: var(--font-body); font-size: 13.5px; color: var(--color-neutral-700); }
-.rt-root .panel-body { flex: 1; min-height: 0; overflow-y: auto; }
-.rt-note { flex: none; font-size: 13px; color: var(--color-neutral-700); line-height: 1.5; margin-top: 0; }
-
-/* Sol liste öğesi (tasarım: seçili accent-200 + inset sol çubuk) */
-.rt-root .part-list-item { padding: 11px 13px; }
-.rt-root .part-list-item.active { background: var(--color-accent-200);
-  box-shadow: inset 3px 0 0 var(--color-accent); border-left: none; padding-left: 13px; }
-.rt-root .part-list-item .pn { font-size: 13.5px; color: var(--color-accent-800); font-weight: 500; }
-.rt-root .part-list-item .pname { font-size: 13px; color: var(--color-neutral-700);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rt-root .part-list-item .pmeta { font-size: 12px; color: var(--color-neutral-600); }
-
-/* Panel başlığı özeti (N adım · M operasyon) */
-.rt-panel-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex-wrap: wrap; }
-.rt-panel-sum { font-family: var(--font-mono); font-size: 12px; color: var(--color-neutral-600); white-space: nowrap; }
-
-/* Sıra kutusu (30×30, 1px): ana adım dolu aksan + beyaz; alt operasyon beyaz + hairline */
-.rt-root .tl-num { width: 30px; height: 30px; min-width: 30px; border-width: 1px; font-size: 12.5px; }
-.rt-root .tl-num.tl-main { background: var(--color-accent); border-color: var(--color-accent-700); color: #fff; }
-.rt-root .tl-num.tl-sub { background: #fff; border-color: var(--color-neutral-400); color: var(--color-neutral-700); }
-.rt-root .tl-line { width: 1px; background: var(--color-neutral-300); }
-.rt-root .tl-step { gap: 14px; align-items: stretch; }
-
-/* Adım başlığı + düğmeler (tasarım: satır içi, sarabilir; aksan-metin, hafif) */
-.rt-root .tl-title-row { flex-wrap: wrap; min-height: 30px; }
-.rt-root .tl-title { font-family: var(--font-heading); font-size: 18px; font-weight: 600; line-height: 1.15; }
-.rt-root .tl-title-row .btn { height: 28px; padding: 0 10px; font-family: var(--font-body); font-weight: 400;
-  font-size: 12.5px; color: var(--color-accent-700); border: 1px solid transparent; }
-.rt-root .tl-title-row .btn:hover { background: var(--color-accent-100); }
-
-/* İş merkezi satırı: rozet + ad + Düzenle (çerçeveli) / Sil (kırmızı çerçeveli) */
-.rt-root .tl-wc { gap: 10px; margin-top: 6px; flex-wrap: wrap; }
-.rt-root .tl-wc-name { font-size: 13.5px; }
-.rt-root .tl-wc-actions { display: inline-flex; gap: 6px; }
-.rt-root .tl-wc-actions .btn { height: 28px; padding: 0 10px; font-family: var(--font-body); font-weight: 400;
-  font-size: 12.5px; background: #fff; border: 1px solid var(--color-neutral-400); color: var(--color-text); }
-.rt-root .tl-wc-actions .btn:hover { background: var(--color-accent-200); border-color: var(--color-accent-500); }
-.rt-root .tl-wc-actions .btn.tl-del { border-color: var(--color-danger); color: var(--color-danger); }
-.rt-root .tl-wc-actions .btn.tl-del:hover { background: var(--color-danger-fill); border-color: var(--color-danger); }
-
-/* Aktif hat yok uyarısı (yalnız Rotalar üretir) */
-.tl-warn { margin-top: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.5;
-  color: var(--color-text); background: var(--color-warning-fill); border: 1px solid var(--color-warning); }
-.tl-warn a { color: var(--color-accent-700); font-weight: 500; }
+.rt-col-left { min-width: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.rt-col-right { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; }
+.rt-col-right > .how { flex: none; margin-bottom: 0; }
+.rt-search, .rt-count { flex: none; }
+.rt-count { font-size: 12px; color: var(--color-muted); }
+.rt-msel { display: none; }
+.rt-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+  background: var(--surface-card); border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.rt-pi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 14px;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line-soft);
+  cursor: var(--imlec-el); }
+.rt-pi:last-child { border-bottom: 0; }
+.rt-pi:hover { background: var(--color-accent-100); }
+.rt-pi.on { background: var(--color-accent-200); box-shadow: inset 3px 0 0 var(--color-accent); }
+.rt-pi:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
+.rt-pc { font-size: 13.5px; font-weight: 600; }
+.rt-pnm { max-width: 100%; font-size: 13px; color: var(--color-neutral-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-pm { font-size: 12px; color: var(--color-muted); }
+.rt-pn { flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: var(--surface-card); border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.rt-pn-h { flex: none; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 14px 20px;
+  border-bottom: 1px solid var(--line-soft); }
+.rt-pn-h h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.rt-pn-s { font-size: 13px; color: var(--color-muted); }
+.rt-steps { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 20px 12px; list-style: none; }
+.rt-st { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.rt-st:last-child { border-bottom: 0; }
+.rt-st.flash { animation: flash 1.6s ease-out; }
+.rt-n { flex: none; min-width: 30px; height: 30px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 15px; background: var(--color-accent); color: #fff; font-family: var(--font-mono); font-size: 12.5px; }
+.rt-n.sub { background: var(--surface-card); color: var(--color-neutral-700); border: 1px solid var(--color-neutral-400); }
+.rt-sb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.rt-st-h { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.rt-op { font-size: 15px; }
+.rt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rt-m, .rt-var { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 13.5px; }
+.rt-var { gap: 6px; font-size: 13px; }
+.rt-sb .alert { margin: 0; }
+.rt-wc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
+.rt-wc-a { margin-left: auto; display: inline-flex; gap: 6px; }
+.rt-wc-a .rt-del { color: var(--color-danger); }
+.rt-cnc { padding: 14px 0 2px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--color-muted); }
+.rt-pn-f { flex: none; padding: 12px 20px; border-top: 1px solid var(--line-soft); }
+@media (pointer: coarse) {
+  .rt-pn .btn { min-height: 44px; }
+}
 
 /* Arama sonucu boş — sol kolon (liste yerine) */
 .rt-empty-search { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
@@ -1938,15 +1929,16 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .ss-tabs-hint { flex: 1 1 100%; margin-left: 0; }
 }
 
-/* Rotalar: ≤900px'te iç içe kaydırma yok — liste ve detay doğal yükseklikte, sayfa tek
-   başına kayar; liste her ürünü gösterir. (Tek sütun grid'i B3'te zaten ayarlandı.) */
+/* Rotalar: ≤900px'te iç içe kaydırma yok — panel doğal yükseklikte, sayfa tek başına kayar;
+   ürün listesi yerine seçim kutusu (tek sütun grid'i B3'te zaten ayarlandı). */
 @media (max-width: 900px) {
   .rt-root { height: auto; }
   .rt-body { overflow: visible; }
   .rt-col-left, .rt-col-right { min-height: auto; }
-  .rt-root .part-list { max-height: none; overflow: visible; flex: none; }
-  .rt-root .panel { flex: none; }
-  .rt-root .panel-body { overflow: visible; }
+  .rt-list, .rt-count { display: none; }
+  .rt-msel { display: block; min-height: 44px; }
+  .rt-pn { flex: none; }
+  .rt-steps { overflow: visible; }
 }
 
 /* Yatay kayan tablolarda kaydırma gölgesi (CSS scroll-shadow): iki "kapatıcı" katman
@@ -2088,7 +2080,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 
 /* Küçük iç kutular, uyarı kutuları */
 .rows-ed, .char-block, .uo-step, .yr-order, .gt-rem, .gkr-reason-box,
-.ss-r-warn, .uo-warn, .yr-warn, .tl-warn { border-radius: var(--r-ctl); }
+.ss-r-warn, .uo-warn, .yr-warn { border-radius: var(--r-ctl); }
 .rows-ed, .char-block, .uo-step, .yr-order { border-color: var(--line-soft); }
 
 /* Yüzen pencereler: genel arama, ekran pencereleri */
