@@ -1088,6 +1088,44 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Satış Raporları — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 17)
+
+Başlık + "Liste / Pano (TV görünümü)" seçici, 3 sayaç = filtre (Açık siparişler, Zamanında, Geç
+kalacak), arama, katlanır sipariş satırları (ilerleme · şu anki adım · rozet + tahmini bitiş),
+açılınca adım çubukları + son adım özeti + "Ayrıntıyı aç →". Eski açılır rapor gövdesi
+(`_orderReport.orderReportBody`) ve `orderStatus` kalktı. Pano aynı.
+
+Değişen: `sr.viewPano` "Pano (TV Görünümü)" → "Pano (TV görünümü)" (EN "Board (TV view)").
+
+Kaldırılan: `sr.subtitle`, `ss.counter`, `ss.stRisk`, `ss.stCancelled`, `ss.etaSection`,
+`ss.etaNote`, `ss.kpiProduced`, `ss.kpiRemaining`, `ss.kpiEta`, `ss.planInsufficient`,
+`ss.splitNote`, `ss.woSection`, `ss.colWo`, `ss.colWoNo`, `ss.colMachine`, `ss.colTarget`,
+`ss.colProduced`, `ss.colEta`, `ss.colOperation`, `ss.colProgress` (yalnız eski rapor gövdesi
+kullanıyordu). Satırlarda `ss.stWaiting`, `ss.stCapacity`, `ss.stOnTime`, `ss.stDone`,
+`ss.noWo`, `ss.noWoShort`, `ss.nowAt`, `ss.cOpen`, `ss.sumN`, `ss.empty`, `ss.openDetail`,
+`wo.stepsDone`, `wo.lateDays`, `uo.etaShort` yeniden kullanılıyor.
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| sr.desc | Müşteri siparişlerinin üretimde ne kadar ilerlediği ve teslime yetişip yetişmeyeceği. Satıra tıklayınca operasyon adımları açılır. | How far customer orders have progressed in production and whether they will make the due date. Click a row to see the operation steps. |
+| sr.viewAria | Görünüm | View |
+| sr.cOkD | Teslimden önce bitecek | Will finish before due date |
+| sr.bLate | Geç kalacak | Will be late |
+| sr.cLateD | Teslim tarihini kaçıracak | Will miss the due date |
+| sr.searchPh | Sipariş no, müşteri, ürün… | Order no, customer, product… |
+| sr.sortLate | teslim tarihine göre, geç kalacaklar üstte | by due date, late ones first |
+| sr.notStarted | iş emri açıldı, üretim başlamadı | work order opened, production not started |
+| sr.lastStep | Son adımda {u} / {h} adet üretildi, {k} kalan. | Last step: {u} / {h} pcs produced, {k} remaining. |
+| sr.howTitle | Bu rapor nasıl okunur? | How to read this report? |
+| sr.how1T | Yüzde | Percentage |
+| sr.how1 | biten adım (iş emri) sayısının toplam adım sayısına oranıdır; bölünmüş adımın her parçası ayrı sayılır. Satır açılınca her adımın çubuğu görünür (üretilen ÷ hedef); kalın olan şu an çalışılan adımdır. | is finished steps (work orders) divided by all steps; each part of a split step counts separately. Open a row to see each step's bar (produced ÷ target); the bold one is the step in progress. |
+| sr.how2T | Zamanında / Geç kalacak | On time / Will be late |
+| sr.how2 | son adımın tahmini bitişi teslim tarihiyle karşılaştırılır. Tahmini bitiş makine planı varsa plandan, yoksa son 7 üretim kaydının ortalamasından, o da yoksa adımın günlük kapasitesinden hesaplanır. | compares the last step's estimated finish with the due date. The estimate comes from the machine plan if there is one, otherwise from the average of the last 7 production records, otherwise from the step's daily capacity. |
+| sr.how3T | Kapasite yetersiz | Insufficient capacity |
+| sr.how3 | başlangıç tarihine, sipariş adedi ÷ ürünün darboğaz kapasitesi kadar gün eklenince teslim tarihi aşılıyor demektir. Sevk edilen siparişler bu listede yok; Satış Siparişleri → Sevk edildi. | means start date + (order quantity ÷ the product's bottleneck capacity) days passes the due date. Shipped orders are not listed here; see Sales Orders → Shipped. |
+
 ### Satış Siparişleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 16)
 
 Liste: başlık + "+ Yeni Satış Siparişi", süreç şeridi (1 ve 6), 5 sayaç = filtre (Açık siparişler,
@@ -1101,7 +1139,7 @@ Kaldırılan: `ss.subtitle`, `ss.fAll`, `ss.fWaiting`, `ss.fRisk`, `ss.colSalesN
 `ss.stInProd`, `ss.report`, `ss.footNote`, `ss.reportTitle`, `ss.tabCurrent`, `ss.tabShipped`,
 `ss.tabCurrentHint`, `ss.tabShippedHint`, `ss.stReady`, `ss.colShipQty`, `ss.colShipDate`,
 `ss.colDelivery`, `ss.colNote`, `ss.daysLate`. Rapor gövdesi anahtarları (`ss.kpi*`, `ss.col*`
-iş emri tablosu, `ss.etaSection` …) Satış Raporları'nda kullanıldığı için kaldı.
+iş emri tablosu, `ss.etaSection` …) ekran 17'de kaldırıldı.
 
 Yeni:
 

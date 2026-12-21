@@ -1,5 +1,10 @@
 # Claude Code brief — Satış Raporları + ortak sipariş raporu
 
+> **21.12.2026 — yeni tasarım (ekran 17):** açılır rapor gövdesi (`orderReportBody`) kalktı;
+> satırlar tasarımdaki gibi ilerleme · rozet · tahmini bitiş, açılınca adım çubukları. Sevk
+> edilenler listede yok. Hesaplar aynı. Ayrıntı: `docs/yeni-tasarim-brief.md` (ekran 17).
+
+
 **Kural:** Spesifikasyon `docs/referans/2026-09-30.html`. v2 fonksiyonları oradaki gibi çalışmalı.
 İlgili referans fonksiyonları: `viewSatisRaporlari`, `siparisRaporIcerigi`, `orderStats`, `orderSteps`, `workOrderStats`, `planBazliETA`, `capForStep`, `orderStatusBadge`, `productDailyTarget`
 

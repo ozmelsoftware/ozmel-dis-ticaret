@@ -1,25 +1,40 @@
-// Satış Raporları — v2 (SALT OKUNUR). Satış siparişlerinin açılır-kapanır konsolide listesi.
-// Referans: v78 viewSatisRaporlari. Her sipariş core/collapsible.js paneli; gövdesi ORTAK
-// _orderReport.js:orderReportBody (Satış Siparişleri Rapor modalıyla AYNI içerik). Yalnız
-// source='satis'. Migration/yeni BE yok — Satış Siparişleri ile aynı listAll çağrıları.
-//
-// Eski sürümdeki tarih filtresi, müşteri filtresi, aylık grafik, ürün/müşteri kırılımı
-// KALDIRILDI (yanlış çift sayım yapıyordu; brief). i18n: dil değişince veri ÇEKMEDEN
-// yeniden çizilir (bindLang); katlama durumu collapsiblePanel'de (localStorage).
+// Satış Raporları — yeni tasarım (docs/yeni-tasarim-brief.md ekran 17). SALT OKUNUR.
+// Liste: 3 sayaç-filtre (Açık siparişler, Zamanında, Geç kalacak), arama, katlanır sipariş
+// satırları (ilerleme · şu anki adım · rozet + tahmini bitiş ve gecikme); satır açılınca adım
+// çubukları. Pano (TV görünümü) aynı kaldı. Sevk edilen siparişler listede yok (Satış
+// Siparişleri → "Sevk edildi"). Hesaplar değişmedi:
+//   ilerleme  = biten iş emri ÷ iş emri sayısı (Pano'daki genelYuzde, hesapKatalog: orderStepsPct)
+//   adım çubuğu = üretilen ÷ hedef, %100'de kesilir (woProgress)
+//   rozet + tahmini bitiş = _orderReport.orderSummary (son adım ETA, darboğaz kapasitesi)
+// Katlama durumu collapsible.js anahtarlarıyla (sr.order.{id}) localStorage'da kalır.
+// Migration/yeni BE yok — Satış Siparişleri ile aynı listAll çağrıları.
 
 import { resource, request } from '../core/api.js';
 import { errorState, emptyState, esc } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
-import { t, bindLang } from '../core/i18n.js';
+import { t, bindLang, tStatus } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
 import { startOfDay, fmtISO } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
-import { collapsiblePanel } from '../core/collapsible.js';
-import { orderSummary, orderStatus, orderReportBody, uretimBittiMi, sevkEdildiMi } from './_orderReport.js';
+import { isCollapsed, setCollapsed } from '../core/collapsible.js';
+import { orderSummary, uretimBittiMi, sevkEdildiMi } from './_orderReport.js';
 import { hk } from '../core/hesapKutusu.js';
+import { pageHead, counterFilter, howBox, progressBar } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 
-// Görünüm + açık pano satırları oturum boyu korunur (modüle dönünce aynı kalır).
-const SR = { view: 'liste', panoOpen: new Set() };
+// Görünüm, sayaç ve açık pano satırları oturum boyu korunur (modüle dönünce aynı kalır).
+const SR = { view: 'liste', panoOpen: new Set(), filter: 'acik' };
+const DAY_MS = 86400000;
+const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY_MS);
+
+// Rozet türü → [i18n anahtarı, status-badge sınıfı]. 'cancel' metni sipariş durumundan gelir.
+const BADGE = {
+  wait: ['ss.stWaiting', 'warn'],
+  cancel: [null, 'neutral'],
+  late: ['sr.bLate', 'danger'],
+  cap: ['ss.stCapacity', 'warn'],
+  ok: ['ss.stOnTime', 'success'],
+};
 
 export async function viewSalesReports(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
@@ -54,9 +69,6 @@ export async function viewSalesReports(container) {
   const today = startOfDay(new Date());
   const ctx = { woByOrder, producedByWo, production, plans, today, getCapacity, productBottleneck, products, ops, centers };
 
-  // Sıralama: startDate, yeniden eskiye.
-  orders.sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
-
   // — Pano yardımcıları (referans siparisGenelYuzde / siparisTamamlandiMi / workOrderStats.pct) —
   const todayISO = fmtISO(today);
   const stepsOf = (o) => (woByOrder.get(o.id) || []).slice().sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
@@ -65,50 +77,195 @@ export async function viewSalesReports(container) {
   const woPct = (w) => { const tgt = w.targetQuantity || 0; return tgt > 0 ? Math.min(100, Math.round(woDone(w) / tgt * 100)) : 0; };
   const genelYuzde = (o) => { const s = stepsOf(o); if (!s.length) return 0; const done = s.filter(w => (w.targetQuantity || 0) > 0 && woDone(w) >= w.targetQuantity).length; return Math.round(done / s.length * 100); };
   const tamamMi = (o) => uretimBittiMi(o, ctx);
+  const dash = t('common.dash');
 
+  // Sevk edilmemiş (açık) siparişlerin bilgisi; sevk edilenler listede yok.
+  const open = orders.filter(o => !sevkEdildiMi(o));
   let search = '';
+  const infos = new Map();
 
-  // Arama: ürün (kod/ad), müşteri, satış sipariş no, takip no.
+  render();
+  bindLang(container, render);
+
+  // Rozet türü — _orderReport.orderStatus ile aynı öncelik: iş emri yok → İptal →
+  // Gecikme riski (tahmini bitiş > teslim) → Kapasite yetersiz → Zamanında.
+  function kindOf(o, z) {
+    if (!z.isEmriVar) return 'wait';
+    if (o.status === 'İptal') return 'cancel';
+    if (z.riskli) return 'late';
+    if (z.kapasiteYetersiz) return 'cap';
+    return 'ok';
+  }
+  function infoOf(o) {
+    if (infos.has(o.id)) return infos.get(o.id);
+    const z = orderSummary(o, ctx);
+    const steps = stepsOf(o);
+    const isDone = (w) => (w.targetQuantity || 0) > 0 && woDone(w) >= w.targetQuantity;
+    const done = steps.filter(isDone).length;
+    const x = { z, kind: kindOf(o, z), steps, done, n: steps.length, pct: genelYuzde(o),
+      cur: steps.find(w => !isDone(w)) || null, started: steps.some(w => woDone(w) > 0) };
+    infos.set(o.id, x);
+    return x;
+  }
+
+  // Bu yılsa "22.12", değilse "04.01.2027".
+  function shortDate(d) {
+    const s = fmtDateTR(fmtISO(d));
+    return d.getFullYear() === today.getFullYear() ? s.slice(0, 5) : s;
+  }
+  function sub(text, cls = '') { return text ? `<span class="cell-sub${cls ? ' ' + cls : ''}">${esc(text)}</span>` : ''; }
+
   function visible() {
     const q = search.trim().toLocaleLowerCase('tr');
-    if (!q) return orders;
-    return orders.filter(o => {
+    let list = open;
+    if (SR.filter !== 'acik') list = list.filter(o => infoOf(o).kind === SR.filter);
+    if (q) list = list.filter(o => {
       const p = products.byId.get(o.productCodeId) || {};
       const hay = [o.customer || '', o.salesOrderNo || '', o.orderNo || '', p.code || '', p.name || '']
         .join(' ').toLocaleLowerCase('tr');
       return hay.includes(q);
     });
+    // Geç kalacaklar üstte, sonra teslim tarihi (boş en sonda).
+    return list.slice().sort((a, b) =>
+      (infoOf(a).kind === 'late' ? 0 : 1) - (infoOf(b).kind === 'late' ? 0 : 1)
+      || (a.requestedDeliveryDate || '9999-99-99').localeCompare(b.requestedDeliveryDate || '9999-99-99')
+      || a.id - b.id);
   }
 
-  render();
-  bindLang(container, render);
-
   function render() {
-    const toggle = `
-      <div class="panel"><div class="panel-body" style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn ${SR.view === 'liste' ? 'btn-primary' : 'btn-ghost'}" data-view="liste">${esc(t('sr.viewList'))}</button>
-        <button class="btn ${SR.view === 'pano' ? 'btn-primary' : 'btn-ghost'}" data-view="pano">${esc(t('sr.viewPano'))}</button>
-      </div></div>`;
-    container.innerHTML = `
-      <div class="module-head">
-        <div>
-          <h2>${esc(t('menu.sales'))}</h2>
-          <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('sr.subtitle'))}</div>
-        </div>
-      </div>
-      ${toggle}
-      ${SR.view === 'pano' ? `<div id="sr-pano"></div>` : `
-      <div class="toolbar" style="align-items:center; gap:12px; flex-wrap:wrap;">
-        <div class="search"><input class="input" type="search" id="sr-search" placeholder="${esc(t('ss.searchPlaceholder'))}" value="${esc(search)}"></div>
-        <span class="mono text-muted" id="sr-count" style="font-size:12px; margin-left:auto;"></span>
-      </div>
-      <div id="sr-list"></div>`}`;
+    container.innerHTML = '';
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', t('sr.viewAria'));
+    seg.innerHTML = [['liste', 'sr.viewList'], ['pano', 'sr.viewPano']].map(([v, k]) =>
+      `<label class="seg-opt"><input type="radio" name="sr-view" value="${v}"${SR.view === v ? ' checked' : ''}>${esc(t(k))}</label>`).join('');
+    seg.addEventListener('change', (e) => { SR.view = e.target.value; render(); });
+    container.appendChild(pageHead({ title: t('menu.sales'), desc: t('sr.desc'), actions: [seg] }));
 
-    container.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { SR.view = b.dataset.view; render(); }));
-    if (SR.view === 'pano') { paintPano(); return; }
-    const inp = container.querySelector('#sr-search');
+    if (SR.view === 'pano') {
+      const host = document.createElement('div');
+      host.id = 'sr-pano';
+      container.appendChild(host);
+      paintPano();
+      return;
+    }
+    if (orders.length === 0) {
+      container.appendChild(emptyState({ title: t('sr.emptyTitle'), message: t('sr.emptyBody') }));
+      return;
+    }
+
+    const count = (k) => open.filter(o => infoOf(o).kind === k).length;
+    container.appendChild(counterFilter({
+      items: [
+        { id: 'acik', n: open.length, label: t('ss.cOpen') },
+        { id: 'ok', n: count('ok'), label: t('ss.stOnTime'), desc: t('sr.cOkD'), tone: 'ok' },
+        { id: 'late', n: count('late'), label: t('sr.bLate'), desc: t('sr.cLateD'), tone: 'da' },
+      ],
+      active: SR.filter,
+      onChange: (id) => { SR.filter = id; render(); },
+    }));
+
+    const tools = document.createElement('div');
+    tools.className = 'toolbar ss-tools';
+    tools.innerHTML = `
+      <div class="search"><input class="input" type="search" id="sr-search" placeholder="${esc(t('sr.searchPh'))}" aria-label="${esc(t('sr.searchPh'))}" value="${esc(search)}"></div>
+      <span class="ur-sp"></span><span class="ss-sum" id="sr-sum"></span>`;
+    container.appendChild(tools);
+    const host = document.createElement('div');
+    host.id = 'sr-list';
+    container.appendChild(host);
+    container.appendChild(howBox([
+      `<b>${esc(t('sr.how1T'))}</b> ${esc(t('sr.how1'))}`,
+      `<b>${esc(t('sr.how2T'))}</b> ${esc(t('sr.how2'))}`,
+      `<b>${esc(t('sr.how3T'))}</b> ${esc(t('sr.how3'))}`,
+    ], { title: t('sr.howTitle') }));
+
+    const inp = tools.querySelector('#sr-search');
     inp.addEventListener('input', () => { search = inp.value; paint(); });
     paint();
+  }
+
+  function paint() {
+    const list = visible();
+    container.querySelector('#sr-sum').textContent = [t('ss.sumN', { n: list.length }), t('sr.sortLate')].join(' · ');
+    const host = container.querySelector('#sr-list');
+    host.innerHTML = '';
+    if (list.length === 0) {
+      host.appendChild(emptyState({ title: t('ss.empty') }));
+      return;
+    }
+    const box = document.createElement('div');
+    box.className = 'sr-list';
+    for (const o of list) box.appendChild(rowEl(o));
+    host.appendChild(box);
+  }
+
+  function badgeHtml(o, x) {
+    const [key, cls] = BADGE[x.kind];
+    return `<span class="status-badge ${cls}">${esc(key ? t(key) : tStatus(o.status))}</span>`;
+  }
+
+  // İlerleme: biten iş emri ÷ iş emri sayısı (Pano ile aynı) + şu anki adım.
+  function progHtml(o, x) {
+    if (!x.n) return `<span class="sr-pg-l">${esc(t('ss.noWoShort'))}</span>`;
+    const all = x.done === x.n;
+    const tail = all ? '' : !x.started ? '' : x.cur ? t('ss.nowAt', { op: ops.label(x.cur.operationId) }) : '';
+    const text = !x.started && !all ? t('sr.notStarted') : [t('wo.stepsDone', { d: x.done, n: x.n }), tail].filter(Boolean).join(' · ');
+    return `<span class="sr-pgw"${hk('orderStepsPct', { done: x.done, n: x.n, pct: x.pct, orderNo: o.orderNo || o.salesOrderNo || '' })}>` +
+      progressBar(x.pct, { tone: all ? 'ok' : '' }) +
+      `<span class="sr-pg-l"><span class="mono">%${x.pct}</span> · ${esc(text)}</span></span>`;
+  }
+
+  // Tahmini bitiş (son adım) ve teslimden kaç gün geç; üretimi biten "Tamamlandı".
+  function etaHtml(o, x) {
+    const z = x.z;
+    if (x.kind === 'cancel' || !z.isEmriVar) return '';
+    if (z.doneByProduction) return sub(t('ss.stDone'), 'r-ok');
+    if (!z.eta) return '';
+    const parts = [t('uo.etaShort', { date: shortDate(z.eta) })];
+    if (z.due) { const n = daysBetween(z.due, z.eta); if (n > 0) parts.push(t('wo.lateDays', { n })); }
+    return sub(parts.join(' · '), z.riskli ? 'r-da' : '');
+  }
+
+  function rowEl(o) {
+    const x = infoOf(o);
+    const p = products.byId.get(o.productCodeId) || {};
+    const key = `sr.order.${o.id}`;
+    const meta = [o.customer || '', t('sr.metaQty', { n: fmtTr(o.targetQuantity) }),
+      o.requestedDeliveryDate ? t('sr.metaDue', { date: fmtDateTR(o.requestedDeliveryDate) }) : ''].filter(Boolean).join(' · ');
+    const d = document.createElement('details');
+    d.className = 'sr-row';
+    d.dataset.id = o.id;
+    d.innerHTML = `<summary>
+      <span class="sr-car" aria-hidden="true">${icon('next', 14)}</span>
+      <span class="sr-id"><span class="mono sr-no">${esc(o.orderNo || o.salesOrderNo || dash)}</span><span class="sr-pr"> · ${esc([p.code || ('#' + o.productCodeId), p.name || ''].filter(Boolean).join(' '))}</span>${sub(meta)}</span>
+      <span class="sr-pg">${progHtml(o, x)}</span>
+      <span class="sr-st">${badgeHtml(o, x)}${etaHtml(o, x)}</span>
+    </summary><div class="sr-ops"></div>`;
+    if (!isCollapsed(key, true)) { d.open = true; fillOps(d, o, x); }
+    d.addEventListener('toggle', () => {
+      setCollapsed(key, !d.open);
+      if (d.open && !d.dataset.filled) fillOps(d, o, x);
+    });
+    return d;
+  }
+
+  // Açılan satır: her iş emri (adım) çubuğu; şu anki adım kalın. Altta son adım özeti + ayrıntı bağlantısı.
+  function fillOps(d, o, x) {
+    d.dataset.filled = '1';
+    const host = d.querySelector('.sr-ops');
+    const z = x.z;
+    const steps = x.steps.map(w => {
+      const pct = woPct(w);
+      const lbl = `${w.sequence ?? ''}${w.splitLabel ? '/' + w.splitLabel : ''} · ${ops.label(w.operationId)}`;
+      return `<div class="sr-op${w === x.cur && x.started ? ' cu' : ''}"${hk('woProgress', {
+        done: woDone(w), target: w.targetQuantity || 0, pct, left: Math.max(0, (w.targetQuantity || 0) - woDone(w)), label: ops.label(w.operationId) })}>` +
+        `<span class="sr-op-n">${esc(lbl)}</span>${progressBar(pct, { tone: pct >= 100 ? 'ok' : '' })}<span class="mono sr-op-p">%${pct}</span></div>`;
+    }).join('');
+    const foot = z.isEmriVar ? t('sr.lastStep', { u: fmtTr(z.uretilen), h: fmtTr(z.hedef), k: fmtTr(z.kalan) }) : t('ss.noWo');
+    host.innerHTML = (steps ? `<div class="sr-opl">${steps}</div>` : '') +
+      `<div class="sr-ops-f"><span>${esc(foot)}</span><a href="#satis-siparisleri?id=${o.id}">${esc(t('ss.openDetail'))} →</a></div>`;
   }
 
   function paintPano() {
@@ -177,45 +334,5 @@ export async function viewSalesReports(container) {
       if (document.fullscreenElement) document.exitFullscreen();
       else if (root && root.requestFullscreen) root.requestFullscreen().catch(() => {});
     });
-  }
-
-  function paint() {
-    const list = visible();
-    container.querySelector('#sr-count').textContent = t('ss.counter', { shown: list.length, total: orders.length });
-    const host = container.querySelector('#sr-list');
-    host.innerHTML = '';
-
-    if (orders.length === 0) {
-      host.appendChild(emptyState({ title: t('sr.emptyTitle'), message: t('sr.emptyBody') }));
-      return;
-    }
-    if (list.length === 0) {
-      host.appendChild(emptyState({ title: t('ss.empty') }));
-      return;
-    }
-
-    const dash = t('common.dash');
-    for (const o of list) {
-      const z = orderSummary(o, ctx);
-      const st = orderStatus(o, z);
-      const p = products.byId.get(o.productCodeId) || {};
-      // metaHTML bileşen tarafından esc'lenmez — değerleri burada esc ile üret.
-      const meta = [
-        esc(o.customer || dash),
-        esc(p.code || ('#' + o.productCodeId)),
-        esc(t('sr.metaQty', { n: fmtTr(o.targetQuantity) })),
-        esc(t('sr.metaDue', { date: o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash })),
-      ].join(' · ');
-      host.appendChild(collapsiblePanel({
-        key: `sr.order.${o.id}`,
-        title: o.orderNo || o.salesOrderNo || dash,
-        metaHTML: meta,
-        rightHTML: `<span class="ss-badge ss-badge-${st.cls}">${esc(st.text)}</span>`,
-        defaultCollapsed: true,
-        // Gövde yalnız açıkken üretilir (tembel). Satış Siparişleri Rapor modalıyla aynı içerik.
-        body: () => { const d = document.createElement('div'); d.className = 'sr-report'; d.innerHTML = orderReportBody(o, z, ctx); return d; },
-        onToggle: paint,
-      }));
-    }
   }
 }

@@ -266,6 +266,18 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   bugünkü hesap son adım iş emirlerinin `estimateCompletion` sonucu (makine planı → son günlerin
   hızı → adım kapasitesi). Açıklama bugünkü hesabı anlatıyor.
 
+- **Satış Raporları yüzdesi:** tasarımın açıklaması "biten adımların ve devam eden adımın
+  ilerlemesinin ortalaması" diyor; bugünkü hesap (Pano'daki) biten iş emri ÷ iş emri sayısı
+  (`orderStepsPct`, hesap kutulu; bölünmüş adımın her parçası ayrı sayılır). Devam eden adımın
+  kısmi ilerlemesi yüzdeye girmiyor. Açıklama bugünkü hesabı anlatıyor. Karar (biten adım /
+  toplam adım) `docs/hesap-denetimi.md`'de, sonraki işte.
+- **Satış Raporları "Zamanında / Geç kalacak":** tasarım "Üretim Projeksiyonu ile aynı hesaptan
+  gelir" diyor; bugün değil. Rozet `orderSummary`'den (son adım tahmini bitişi > teslim =
+  Geç kalacak; başlangıç + adet ÷ darboğaz kapasitesi > teslim = Kapasite yetersiz). Tasarımda
+  yalnız iki rozet var; bugünkü İş Emri Bekliyor ve Kapasite Yetersiz rozetleri de kaldı, bu
+  yüzden Zamanında + Geç kalacak sayıları Açık siparişler sayısını tutmayabilir. Üretimi biten
+  ama sevk edilmeyen sipariş "Zamanında · Tamamlandı" görünür (bugünkü kural).
+
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
 - **Kabuk:** konum satırında ev simgesi yok (ana sayfa yok). Kartlarda buzlu cam (blur) yok
@@ -405,6 +417,17 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   üretimi başlamışsa geçilmiş sayılır. Başlıkta "Düzenle ⋯" yerine geri bağlantısı + (tek kalemde)
   Düzenle. Sevk panelinde hazır kalemler tek tek "Sevk Et" ile; toplu sevk yok. Kalem tablosunda
   iş emri yoksa "İş emri aç →" Üretim Siparişleri'ne gider (iş emri orada açılır).
+- **Satış Raporları:** sevk edilen siparişler artık listede yok (tasarımın sayaçları yalnız açık
+  siparişler; sevk edilenler Satış Siparişleri → Sevk edildi). Sıra teslim tarihine göre, geç
+  kalacaklar üstte (önceden başlangıç tarihi, yeniden eskiye). Açılan satırda eski rapor gövdesi
+  (bilgi kutuları, Üretilen / Kalan / Tahmini bitiş, bölünmüş son adım tablosu, iş emri
+  tablosu) yerine tasarımdaki adım çubukları; altına tasarımda olmayan bir satır eklendi: "Son
+  adımda x / y adet üretildi, z kalan." + "Ayrıntıyı aç →" (Satış Siparişleri ayrıntı sayfası).
+  Bölünmüş son adımın parça parça tahmini bitişi artık gösterilmiyor (satırdaki tahmin en geç
+  parçanınki). Bölünmüş adım "4/A · Pressing" diye ayrı satır. Rozet "Gecikme Riski" yerine
+  tasarımdaki "Geç kalacak"; İptal rozeti sipariş durumundan. Pano görünümü değişmedi (tasarımı
+  yok); seçici başlığın sağına taşındı. Satırın açık/kapalı durumu eskisi gibi tarayıcıda
+  saklanıyor.
 
 ## Sıra ve teslim
 

@@ -1,7 +1,9 @@
-// _orderReport.js — sipariş özeti + durum rozeti + rapor gövdesi (ortak).
-// Satış Siparişleri (Rapor modalı) ve Satış Raporları (açılır panel) paylaşır.
-// Referans (docs/referans/2026-09-30.html): orderStats, orderStatusBadge, siparisRaporIcerigi,
-// workOrderStats, productDailyTarget, orderSteps.
+// _orderReport.js — sipariş özeti (ortak): ilerleme, tahmini bitiş, gecikme/kapasite riski.
+// Satış Siparişleri (liste + ayrıntı) ve Satış Raporları paylaşır.
+// Referans (docs/referans/2026-09-30.html): orderStats, workOrderStats, productDailyTarget,
+// siparisTamamlandiMi, siparisSevkEdildiMi. Yeni tasarımda (21.12.2026) Rapor modalı ve
+// açılır rapor gövdesi kalktı (orderReportBody/orderStatus/woLabel silindi); rozet önceliği
+// Satış Raporları'nda (kindOf) aynı sırayla duruyor.
 //
 // ctx: ortak veri + yardımcılar — çağıran bir kez kurar, her sipariş için geçer:
 //   { woByOrder:Map, producedByWo:Map, production:[], plans:[], today:Date,
@@ -11,19 +13,8 @@
 // İKİ AYRI kapasite: (a) ETA yedek hızı = O ADIMIN kapasitesi (getCapacity); (b) Kapasite
 // Yetersiz rozeti = ürünün DARBOĞAZ kapasitesi (productBottleneck). Karıştırma.
 
-import { esc } from '../core/states.js';
-import { t } from '../core/i18n.js';
-import { fmtTr, fmtDateTR } from '../core/format.js';
-import { fmtISO, parseISO, addDays } from '../core/report.js';
+import { parseISO, addDays } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
-import { hk } from '../core/hesapKutusu.js';
-
-// İş emri etiketi (referans woNoGoster): sipariş varsa CANLI üretilir — ${orderNo}-${sequence},
-// bölünmüşse sonuna /${splitLabel}. Sipariş yoksa kayıtlı woNo'ya düşer.
-export function woLabel(w, order) {
-  const base = order ? `${order.orderNo}-${w.sequence}` : (w.woNo || '');
-  return w.splitLabel ? `${base}/${w.splitLabel}` : base;
-}
 
 // Bir iş emrinin (adımın) kendi kapasitesi — ETA yedek hızı (referans capForStep).
 function stepCapOf(order, w, ctx) {
@@ -90,96 +81,4 @@ export function uretimBittiMi(order, ctx) {
 // Referans siparisSevkEdildiMi (24 Kasım): sevk tarihi var ya da durum Tamamlandı.
 export function sevkEdildiMi(order) {
   return !!order.shippedAt || order.status === 'Tamamlandı';
-}
-
-// Referans orderStatusBadge + "İş Emri Bekliyor". Öncelik sırası (brief bölüm 3, Adım 1):
-// iş emri yok → Tamamlandı (durum) → İptal (durum) → Gecikme Riski → Kapasite Yetersiz → Zamanında.
-// SAPMA 4: sipariş durumu sözlüğü bu adımda DEĞİŞTİRİLMEZ; rozet yalnız Tamamlandı/İptal
-// değerlerine bakar (ikisi de Order::STATUSES'te var). ETL "Aktif" yazdığından çoğu sipariş
-// alttaki üç dala düşer.
-export function orderStatus(order, z) {
-  if (!z.isEmriVar) return { text: t('ss.stWaiting'), cls: 'warning' };
-  if (order.status === 'Tamamlandı') return { text: t('ss.stDone'), cls: 'success' };
-  if (order.status === 'İptal') return { text: t('ss.stCancelled'), cls: 'neutral' };
-  if (z.riskli) return { text: t('ss.stRisk'), cls: 'danger' };
-  if (z.kapasiteYetersiz) return { text: t('ss.stCapacity'), cls: 'warning' };
-  return { text: t('ss.stOnTime'), cls: 'success' };
-}
-
-// Referans siparisRaporIcerigi — rapor gövdesi (modal body / açılır panel body) HTML döner.
-export function orderReportBody(order, z, ctx) {
-  const { products, ops, centers, producedByWo, production, today } = ctx;
-  const p = products.byId.get(order.productCodeId) || {};
-  const dash = t('common.dash');
-  const etaText = z.doneByProduction ? t('ss.stDone') : (z.eta ? fmtDateTR(fmtISO(z.eta)) : dash);
-
-  const info = [
-    [t('ss.customer'), order.customer || dash],
-    [t('ss.product'), (p.code || '') + (p.name ? ' — ' + p.name : '')],
-    [t('ss.qty'), fmtTr(order.targetQuantity)],
-    [t('ss.orderDate'), order.startDate ? fmtDateTR(order.startDate) : dash],
-    [t('ss.due'), order.requestedDeliveryDate ? fmtDateTR(order.requestedDeliveryDate) : dash],
-  ].map(([l, v]) => `<div><div class="ss-r-lbl">${esc(l)}</div><div class="mono ss-r-val">${esc(v)}</div></div>`).join('');
-
-  let etaBlock;
-  if (!z.isEmriVar) {
-    etaBlock = `<div class="ss-r-warn">${esc(t('ss.noWo'))}</div>`;
-  } else {
-    const kpis = [
-      { lbl: t('ss.kpiProduced'), val: `${fmtTr(z.uretilen)} / ${fmtTr(z.hedef)}`, color: 'var(--color-accent-500)' },
-      { lbl: t('ss.kpiRemaining'), val: fmtTr(Math.max(0, z.hedef - z.uretilen)), color: 'var(--color-accent-500)' },
-      { lbl: t('ss.kpiEta'), val: etaText, color: z.riskli ? 'var(--color-danger)' : 'var(--color-success)' },
-    ].map(k => `<div class="ss-kpi" style="border-top-color:${k.color};"><div class="ss-kpi-lbl">${esc(k.lbl)}</div><div class="ss-kpi-val">${esc(k.val)}</div></div>`).join('');
-    etaBlock = `<div class="ss-kpis">${kpis}</div><div class="text-muted" style="font-size:12.5px; margin-top:10px;">${esc(t('ss.etaNote'))}</div>`;
-  }
-
-  // Bölünmüş son adım (>1 iş emri): her biri ayrı ETA.
-  let splitBlock = '';
-  if (z.lastWos.length > 1) {
-    const rows = z.lastWos.map(w => {
-      // Aynı hesap: makine planı > fiili ortalama > adım kapasitesi.
-      const est = estimateCompletion(w, production, { today, fallbackRate: stepCapOf(order, w, ctx), plans: ctx.plans });
-      const eta = est.complete ? t('ss.stDone')
-        : (est.etaDate ? fmtDateTR(fmtISO(est.etaDate)) + (est.planInsufficient ? t('ss.planInsufficient') : '') : dash);
-      return `<tr><td class="mono">${esc(woLabel(w, order))}</td><td>${esc(centers.label(w.workCenterId))}</td>
-        <td class="mono" style="text-align:right;">${esc(fmtTr(w.targetQuantity))}</td>
-        <td class="mono" style="text-align:right;">${esc(fmtTr(producedByWo.get(w.id) || 0))}</td>
-        <td class="mono">${esc(eta)}</td></tr>`;
-    }).join('');
-    splitBlock = `
-      <div style="margin-top:20px;">
-        <div class="text-muted" style="font-size:12.5px; margin-bottom:8px;">${esc(t('ss.splitNote'))}</div>
-        <table class="ss-r-table">
-          <thead><tr><th>${esc(t('ss.colWo'))}</th><th>${esc(t('ss.colMachine'))}</th><th style="text-align:right;">${esc(t('ss.colTarget'))}</th><th style="text-align:right;">${esc(t('ss.colProduced'))}</th><th>${esc(t('ss.colEta'))}</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>`;
-  }
-
-  // Tüm iş emirleri (rota sırasına göre).
-  let allBlock = '';
-  if (z.isEmriVar) {
-    const sorted = z.wos.slice().sort((a, b) => (Number(a.sequence) || 0) - (Number(b.sequence) || 0));
-    const rows = sorted.map(w => {
-      const done = producedByWo.get(w.id) || 0;
-      const tgt = Number(w.targetQuantity) || 0;
-      const pct = tgt > 0 ? Math.min(100, Math.round(done / tgt * 100)) : 0;   // hesapKatalog: woProgress
-      return `<tr><td class="mono">${esc(woLabel(w, order))}</td><td>${esc(ops.label(w.operationId))}</td><td>${esc(centers.label(w.workCenterId))}</td>
-        <td><div class="ss-prog"${hk('woProgress', { done, target: tgt, pct, left: Math.max(0, tgt - done), label: 'İE-' + woLabel(w, order) })}><span class="ss-prog-bar"><i style="width:${pct}%; background:var(--color-accent-500);"></i></span><span class="mono ss-prog-pct">%${pct}</span></div></td></tr>`;
-    }).join('');
-    allBlock = `
-      <div style="margin-top:20px;">
-        <div class="ss-r-sec">${esc(t('ss.woSection'))}</div>
-        <table class="ss-r-table">
-          <thead><tr><th>${esc(t('ss.colWoNo'))}</th><th>${esc(t('ss.colOperation'))}</th><th>${esc(t('ss.colMachine'))}</th><th>${esc(t('ss.colProgress'))}</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>`;
-  }
-
-  return `
-    <div class="ss-r-info">${info}</div>
-    <div class="ss-r-eta"><div class="ss-r-sec">${esc(t('ss.etaSection'))}</div>${etaBlock}</div>
-    ${splitBlock}
-    ${allBlock}`;
 }
