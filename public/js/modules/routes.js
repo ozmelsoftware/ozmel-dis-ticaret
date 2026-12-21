@@ -376,9 +376,20 @@ export async function viewRoutes(container, params) {
 
   // Varyant etiketi + seçeneklerini aynı (ürün, sıra, operasyon) tüm iş merkezlerine yaz.
   // Her alternatif ayrı kayıt; her biri kendi updatedAt'iyle (eşzamanlılık) güncellenir.
+  // Yarıda kalırsa (biri başarılı, sonraki hata) güncellenenlerin updatedAt'i değişmiş olur:
+  // her başarılı yanıt yerel satıra yazılır, hata olursa liste yeniden yüklenir; böylece
+  // açık panelden yeniden deneme eski damga yüzünden 409 almaz ve sayfa gerçek durumu gösterir.
   async function applyVariantToGroup(group, label, options) {
-    for (const g of group) {
-      await api.update(g.id, { variantLabel: label, variants: options, updatedAt: g.updatedAt });
+    try {
+      for (const g of group) {
+        const cur = rows.find(r => r.id === g.id) || g;
+        const { data } = await api.update(g.id, { variantLabel: label, variants: options, updatedAt: cur.updatedAt });
+        const i = rows.findIndex(r => r.id === g.id);
+        if (data && i >= 0) rows[i] = data;
+      }
+    } catch (err) {
+      try { await reload(); } catch { /* yükleme de başarısızsa asıl hata gösterilir */ }
+      throw err;
     }
   }
 
