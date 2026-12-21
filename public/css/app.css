@@ -850,7 +850,7 @@ button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-
 .mp-sw.over { background: var(--color-danger-fill); border-color: var(--color-danger); }
 /* haftalık toplamlar (katlanır) */
 .mp-totals > summary { font-weight: 500; }
-.mp-sums { display: grid; gap: 16px; }
+.mp-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }   /* tablo kutusu taşmasın, kaysın */
 .mp-sum h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .mp-sum .table-wrap { box-shadow: none; border-radius: var(--r-tile); }
 .mp-sumt { font-size: 13px; }
@@ -2404,7 +2404,8 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .how > summary::-webkit-details-marker { display: none; }
 .how > summary:focus-visible { outline: none; box-shadow: var(--ring); }
 .how[open] > summary { border-bottom: 1px solid var(--line-soft); border-radius: var(--r-card) var(--r-card) 0 0; }
-.how-b { padding: 12px 16px 14px; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--color-neutral-800); }
+/* minmax(0,1fr): ızgara öğesi içeriği kadar genişlemesin; içindeki .table-wrap kaysın (telefonda sayfa yana taşmasın) */
+.how-b { padding: 12px 16px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.55; color: var(--color-neutral-800); }
 
 /* Sayaç = filtre: kart tıklanınca liste süzülür; seçili kart lacivert çerçeveli */
 .counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: var(--space-4); }
