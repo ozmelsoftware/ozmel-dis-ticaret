@@ -456,6 +456,12 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   "not: …" olarak duruyor (eski Not sütunu). Satıra tıklayınca giriş düzenleme paneli açılır;
   ⋯ menüsü İsteği aç / Düzenle / Sil. Giriş düzenlemesi artık `updatedAt` gönderiyor (başkası
   aynı anda değiştirdiyse kaydetmez; istek ayrıntısındaki giriş düzenlemesiyle aynı).
+- **Tedarikçi & Site:** Sütun başlığına tıklayarak sıralama kalktı (tasarımda yok); liste tedarikçi
+  adına, sonra şehre göre sıralı. Ülke, şehir ve site kodu ayrı sütun değil, tedarikçinin altında
+  ("Samsun, Türkiye · site kodu 1"); arama bu alanlarda ve e-postalarda da çalışıyor. Arama varken
+  sayaç "x / n site" yazıyor. Satıra tıklayınca düzenleme paneli açılır; Düzenle / Sil ⋯
+  menüsünde (eski satır içi düğmeler kalktı). Hiç site yoksa boş durum kartı, altında yine
+  kısaltmalar paneli.
 
 ## Sıra ve teslim
 

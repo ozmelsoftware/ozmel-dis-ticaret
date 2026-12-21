@@ -1088,6 +1088,41 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Tedarikçi & Site — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 20)
+
+Başlık + açıklama + "+ Yeni Site", arama + "n site · m ülke", tablo 4 sütun (Tedarikçi · site,
+Trigo sorumlusu, Kalite mühendisi (SQE), Kalite müdürü (SQM)) + ⋯ menüsü, telefonda kart; altta
+kısaltmalar paneli (SQE, SQM, Trigo RE). Form alanları ve etiketleri değişmedi.
+
+Kaldırılan: `site.subtitle`, `site.counter`, `site.colSupplier`, `site.colTrigoRE`, `site.colSqe`,
+`site.colSqm`, `site.colCountry`, `site.colCity`, `site.colCode`, `site.noResults`, `site.empty`.
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| site.desc | Tedarikçilerimizin üretim yerleri (site) ve her sitenin kalite iletişim kişileri. Giriş kalitede bir sorun çıkınca kime yazılacağı buradan bulunur. | Our suppliers' production locations (sites) and each site's quality contacts. When an incoming quality issue comes up, this is where to find whom to write to. |
+| site.sum | {sites} site · {countries} ülke | {sites} sites · {countries} countries |
+| site.sumF | {shown} / {total} site | {shown} / {total} sites |
+| site.cSupplier | Tedarikçi · site | Supplier · site |
+| site.cTrigo | Trigo sorumlusu | Trigo contact |
+| site.cSqe | Kalite mühendisi (SQE) | Quality engineer (SQE) |
+| site.cSqm | Kalite müdürü (SQM) | Quality manager (SQM) |
+| site.codeOf | site kodu {code} | site code {code} |
+| site.noName | isim girilmemiş | no name entered |
+| site.menuAria | {name} için işlemler | Actions for {name} |
+| site.emptyT | Henüz site eklenmemiş | No sites yet |
+| site.emptyB | Tedarikçinin üretim yerini ve kalite iletişim kişilerini “+ Yeni Site” ile ekleyin. | Add a supplier's production location and quality contacts with “+ New Site”. |
+| site.emptyQ | “{q}” ile eşleşen site yok | No sites match “{q}” |
+| site.loadErr | Siteler yüklenemedi | Sites could not be loaded |
+| site.defsAria | Kısaltmalar | Abbreviations |
+| site.dSqeT | Supplier Quality Engineer | Supplier Quality Engineer |
+| site.dSqe | tedarikçinin sahadaki kalite mühendisi. Ölçü, numune ve 8D konularında ilk muhatap. | the supplier's on-site quality engineer. First contact for measurements, samples and 8D. |
+| site.dSqmT | Supplier Quality Manager | Supplier Quality Manager |
+| site.dSqm | tedarikçinin kalite müdürü. Tekrarlayan sorunlarda ve onaylarda yazılır. | the supplier's quality manager. Write to them for recurring issues and approvals. |
+| site.dTrigoT | Resident Engineer | Resident Engineer |
+| site.dTrigo | Trigo kalite kontrol firmasının bu siteden sorumlu mühendisi. | the engineer from the Trigo quality-control company responsible for this site. |
+
 ### Satın Alma Girişleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 19)
 
 Başlık + "+ Giriş Kaydet", süreç şeridi (2), arama + "Son giriş en üstte · n giriş", tablo Tarih ·

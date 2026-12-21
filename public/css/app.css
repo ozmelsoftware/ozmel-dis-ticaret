@@ -1666,22 +1666,17 @@ button.ug-chip-b { cursor: var(--imlec-el); }
   .gb-mrp { grid-template-columns: 1fr; }
 }
 
-/* Tedarikçi & Site Yönetimi — sıralanabilir tablo (kolon başlığı tıklanır) + iki satırlı SQE/SQM */
-.site-tablewrap { border: 1px solid var(--color-neutral-400); background: var(--color-surface); overflow-x: auto; }
-.site-table { width: 100%; min-width: 1120px; border-collapse: collapse; font-size: 14px; }
-.site-table thead th { text-align: left; padding: 9px 14px; font-family: var(--font-mono); font-size: 10.5px;
-  letter-spacing: 0.12em; color: var(--color-neutral-700); font-weight: 500; background: var(--color-neutral-100);
-  border-bottom: 1px solid var(--color-neutral-300); white-space: nowrap; position: sticky; top: 0; }
-.site-table th.site-th { cursor: var(--imlec-el); }
-.site-table th.site-th:hover { color: var(--color-accent-800); }
-.site-table th.site-th.on { color: var(--color-accent-800); }
-.site-table tbody td { padding: 10px 14px; border-bottom: 1px solid var(--color-neutral-200); vertical-align: top; }
-.site-table td.site-c-supplier { font-weight: 500; }
-.site-table tbody tr:hover { background: var(--color-accent-100); }
-.site-mail { font-family: var(--font-mono); font-size: 12px; color: var(--color-neutral-600); margin-top: 2px; }
-.site-c-actions { white-space: nowrap; }
-.site-acts { display: flex; gap: 8px; justify-content: flex-end; }
-.site-empty { padding: 44px 24px; text-align: center; color: var(--color-neutral-600); font-size: 14.5px; }
+/* Tedarikçi & Site (yeni tasarım, ekran 20): 4 sütunlu tablo + kısaltmalar paneli */
+.table.site-t { min-width: 760px; }
+.site-ml { color: var(--color-accent-700); text-decoration: none; overflow-wrap: anywhere; }
+.site-ml:hover { text-decoration: underline; }
+.site-defs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 24px; margin-top: 16px;
+  padding: 16px 18px; background: var(--surface-card); border: 1px solid var(--line-soft);
+  border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.site-defs p { margin: 4px 0 0; font-size: 13.5px; color: var(--color-muted); line-height: 1.5; }
+.site-defs p b { color: var(--color-text); font-weight: 600; }
+.site-defs-k { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--color-accent-700); }
+@media (max-width: 900px) { .site-defs { grid-template-columns: 1fr; } }
 
 /* Görev Takibi v2 — 5 KPI + sekme şeridi + sekme tabloları/pano/hatırlatma kartları */
 .gt-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
@@ -1962,6 +1957,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .dt-steps .hd { min-height: 44px; }
   .dt-steps .hd a { display: inline-flex; align-items: center; min-height: 44px; }
   .sr-ops-f a { display: inline-flex; align-items: center; min-height: 44px; }
+  .prc-rl, .site-ml { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 /* Üretim Siparişleri — İş Emri Aç penceresi + form penceresi (liste: "ekran 5" bloğu) */
@@ -2248,11 +2244,9 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 
 /* Kart: paneller ve tablo/liste kutuları. Panellerde overflow:hidden YOK — içlerindeki
    açılır listeler (fk-select) kırpılmasın. */
-.panel, .cpanel, .site-tablewrap,
+.panel, .cpanel,
 .rt-empty-search, .wh-summary {
   border-color: var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
-.site-tablewrap { overflow: hidden; }
-.site-tablewrap { overflow-x: auto; }
 
 /* Karo: sayaç / KPI kutuları — blueprint'in üst aksan çizgisi kalkar */
 .gb-kpi, .gt-kpi, .yr-kpi, .pano-card, .cap-mstat-card {
@@ -2287,7 +2281,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   :root { --r-card: 30px; --r-tile: 24px; --r-ctl: 16px; --r-sm: 12px; --r-xs: 6px; --radius: 16px; }
   .btn, .input, .fk-control, .fk-pop, .seg, .seg-opt, .tag, .status-badge, .flag-chip, .facet-chip,
   .table-wrap, .panel, .cpanel, .kpi, .state, .skeleton, .dialog, .drawer, .toast, .hk-box,
-  .site-tablewrap, .wh-summary,
+  .site-defs, .wh-summary,
   .gb-kpi, .gt-kpi, .yr-kpi, .pano-kp, .pano-card, .pano-day, .cap-mstat-card,
   .gsearch, .uo-modal, .stok-badge, .gt-chip, .gkr-chip,
   .flow, .flow a, .mflow, .how, .counter, .more, .rmenu, .rmenu-i, .summary-box, .alert,
