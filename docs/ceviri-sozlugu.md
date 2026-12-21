@@ -942,6 +942,72 @@ Yeni:
 | imo.how1 | Eskiden iki ayrı sekmeydi; ikisi de kısa birer liste olduğu için yan yana koymak bir tıklamayı kaldırır ve "makine" ile "yapılan iş" farkını tek bakışta gösterir. | They used to be two separate tabs; since both are short lists, placing them side by side saves a click and shows the difference between "machine" and "work done" at a glance. |
 | imo.how2 | <b>Pasif</b> iş merkezi yeni planlarda seçilemez ama geçmiş kayıtlarda görünmeye devam eder. | An <b>inactive</b> work center cannot be selected in new plans but still appears in past records. |
 
+### Kapasite Yönetimi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 13)
+
+Başlık + Tanımlar şeridi (5. adım, notta Kapasite Analizi bağlantısı); Makine durumu ve veri
+kontrolü uyarıları katlanır kutu (`.how`, durum yine `localStorage`); solda ürün listesi (alt
+satır "N / gün · darboğaz: Op"), sağda adım tablosu: Adım · Operasyon · Makine (aktif hat:
+birden çok makinede seçim kutusu) · Adet/gün · Karşılaştırma çubuğu (yeni hesap kutusu türü
+`capStepRel`). Alternatif makineler ana satırın altında kendi kapasite kutusuyla. KPI kartları
+yerine özet cümlesi. Kayıt değişmedi: değer kutudan çıkınca kaydedilir.
+
+Kaldırılan (artık kullanılmıyor): `cap.subtitle`, `cap.target`, `cap.kpiTarget`,
+`cap.kpiTargetFoot`, `cap.kpiTargetNone`, `cap.kpiBottleneck`, `cap.kpiBottleneckFoot`,
+`cap.kpiUndefined`, `cap.kpiUndefinedSome`, `cap.kpiUndefinedNone`, `cap.footerNote`,
+`cap.activeLine`, `cap.perDay`, `cap.machineStatusReadonly`, `cap.machineStatusSub`,
+`cap.remaining`, `rt.noMatch`.
+
+Değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| cap.machineStatus | Makine durumu | Machine status |
+| cap.warnings | Veri kontrolü uyarıları | Data check warnings |
+| cap.targetNone | günlük kapasite hesaplanamadı | daily capacity not computable |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| cap.desc | Her ürünün her adımında makinenin günde kaç adet yapabildiğini girersiniz. En yavaş adım (darboğaz) ürünün günlük kapasitesini belirler; planlama ve projeksiyon bu sayıları kullanır. | Enter how many units the machine can make per day at each step of each product. The slowest step (bottleneck) sets the product's daily capacity; planning and projection use these numbers. |
+| cap.flowHint | Gerçekleşen değerleri {link} gösterir | Actual values are shown in {link} |
+| cap.count | {n} ürün | {n} products |
+| cap.countOf | {n} / {all} ürün | {n} / {all} products |
+| cap.pickAria | Ürün seçin | Select product |
+| cap.listMeta | {n} / gün · darboğaz: {op} | {n} / day · bottleneck: {op} |
+| cap.panelSubAll | {n} adım · hepsi tanımlı | {n} steps · all defined |
+| cap.panelSubMissing | {n} adım · {m} tanımsız | {n} steps · {m} undefined |
+| cap.sum | Bu ürün günde en fazla {n} üretilebilir. Sınırı {step} koyuyor ({wc}, {cap} adet/gün) — diğer adımlar daha hızlı olsa da parça bu adımda bekler. | This product can be made at most {n} per day. The limit is set by {step} ({wc}, {cap} units/day) — even if other steps are faster, parts wait at this step. |
+| cap.units | {n} adet | {n} units |
+| cap.stepOp | {seq}. adım {op} | step {seq} {op} |
+| cap.sumMissing | Kapasitesi tanımsız {n} adım hesaba girmedi. | {n} steps with undefined capacity were not counted. |
+| cap.sumNone | Bu ürünün günlük kapasitesi hesaplanamıyor: hiçbir adımda kapasite tanımlı değil. | This product's daily capacity cannot be calculated: no step has a capacity defined. |
+| cap.colStep | Adım | Step |
+| cap.colOp | Operasyon | Operation |
+| cap.colWc | Makine (aktif hat) | Machine (active line) |
+| cap.colCap | Adet / gün | Units / day |
+| cap.colCompare | Karşılaştırma | Comparison |
+| cap.activeAria | {seq}. adım {op}: aktif hat | Step {seq} {op}: active line |
+| cap.noActive | Aktif hat seçilmemiş | No active line selected |
+| cap.capAria | {wc}: adet / gün | {wc}: units / day |
+| cap.slowest | en yavaş adım | slowest step |
+| cap.autoSave | Değer kutudan çıkınca kaydedilir; ürünün günlük kapasitesi ve darboğazı yeniden hesaplanır. | A value is saved when you leave the field; the product's daily capacity and bottleneck are recalculated. |
+| cap.machineNote | Her makinede kaç açık iş ve ne kadar kalan miktar olduğu. Salt okunur; Durumu "Aktif" olan iş emirlerinden hesaplanır. | How many open jobs and how much remaining quantity each machine has. Read-only; calculated from work orders with status "Active". |
+| cap.howTitle | Terimler | Terms |
+| cap.how1 | <b>Darboğaz</b>: zincirin en yavaş halkası. Ürün, o adımdan daha hızlı çıkamaz; kapasiteyi artırmak için önce bu adıma bakılır. | <b>Bottleneck</b>: the slowest link in the chain. The product cannot come out faster than that step; to raise capacity, look at this step first. |
+| cap.how2 | <b>Aktif hat</b>: bir adımı birden çok makine yapabiliyorsa planlamada kullanılacak olanı. Değiştirince kapasite o makinenin değeriyle hesaplanır. | <b>Active line</b>: if several machines can do a step, the one used in planning. When you change it, capacity is calculated with that machine's value. |
+| cap.how3 | <b>Karşılaştırma</b> çubuğu adımları birbirine göre gösterir; en kısa çubuk darboğazdır. | The <b>comparison</b> bar shows steps relative to each other; the shortest bar is the bottleneck. |
+| cap.how4 | <b>Dakika/adet</b>: CNC adımlarında bir adedin kaç dakika sürdüğü girilir; günlük kapasite Çalışma Saatleri'nden otomatik hesaplanır. | <b>Minutes/unit</b>: for CNC steps, enter how many minutes one unit takes; daily capacity is calculated automatically from Working Hours. |
+| hk.capStepRel.t | Adım kapasitesi (görece) | Step capacity (relative) |
+| hk.capStepRel.f1 | {wc} günde {cap} adet yapar (bu adımın aktif hattı) | {wc} makes {cap} units per day (active line of this step) |
+| hk.capStepRel.f2 | Çubuk = {cap} ÷ Bu üründeki en yüksek adım kapasitesi {maxCap} = %{pct} | Bar = {cap} ÷ Highest step capacity in this product {maxCap} = {pct}% |
+| hk.capStepRel.n1 | Çubuk adımları birbirine göre gösterir; en kısa çubuk darboğazdır. Doluluk ya da ilerleme göstermez. | The bar compares the steps with each other; the shortest bar is the bottleneck. It does not show load or progress. |
+| hk.capStepRel.n2 | Dakika/adet girilmiş adımda kapasite Çalışma Saatleri'nden hesaplanır. Kapasitesi tanımsız adım ölçeğe girmez. | For a step with minutes/unit, capacity is calculated from Working Hours. A step with undefined capacity is not part of the scale. |
+| hk.capStepRel.d1 | Rotalar → Sıra, İş Merkezi, Aktif: {code} ürününün rota adımları | Routes → Sequence, Work Center, Active: route steps of product {code} |
+| hk.capStepRel.d2 | Kapasite Yönetimi → Kapasite (adet/gün), Dakika/adet: her adımın aktif iş merkezi | Capacity Management → Capacity (units/day), Minutes/unit: active work center of each step |
+| hk.capStepRel.x1 | Kapasite = Dakika/adet doluysa ⌊günlük net dakika ÷ Dakika/adet⌋, değilse girilen Kapasite | Capacity = if Minutes/unit is set ⌊daily net minutes ÷ Minutes/unit⌋, otherwise the entered Capacity |
+| hk.capStepRel.x2 | Çubuk = adım Kapasitesi ÷ üründeki en yüksek adım Kapasitesi × 100 · en az %2 çizilir | Bar = step Capacity ÷ highest step Capacity in the product × 100 · drawn at least 2% |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

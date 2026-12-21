@@ -42,6 +42,7 @@ export const KATALOG = {
   bottleneckRel: { f: 2, n: 2, d: 2, x: 2, src: ['routesCaps'], },
   riskFinalWoPct: { f: 1, n: 2, d: 2, x: 1, src: ['prodFinalWo', 'woTarget'], },
   machineRemainingShare: { f: 2, n: 2, d: 2, x: 2, src: ['openWoRemaining'], },
+  capStepRel: { f: 2, n: 2, d: 2, x: 2, src: ['routesCaps'], },
   taskCompletion: { f: 1, n: 1, d: 1, x: 1, src: ['taskRatio'], },
   operatorTargetPct: { f: 1, n: 2, d: 1, x: 1, src: ['prodOperator'], },
 };

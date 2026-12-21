@@ -354,6 +354,17 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   YOK**: yeni veri alanı (migration) ister — kullanıcıya soruldu, karar bekliyor. "fason" etiketi
   yok (veride karşılığı yok). Eski tablodaki arama kutusu ve sütun sıralaması kalktı (kısa
   listeler, ada göre sıralı). Satır işlemleri ⋯ menüsünde (Düzenle / Sil). Hesap yok.
+- **Kapasite Yönetimi:** tasarımdaki **Vazgeç / Kaydet düğmeleri YOK** — kayıt bugünkü gibi
+  alan alan (değer kutudan çıkınca); panelin altında bunu söyleyen not var (Üretim Girişi'ndeki
+  "satır başına kaydet kalsın" kararıyla aynı çizgi). Birden çok makinesi olan adımda tasarım
+  yalnız aktif hattın seçim kutusunu gösteriyor; alternatif makinelerin kendi kapasitesi
+  girilemez olurdu — bu yüzden alternatifler ana satırın altında kendi kapasite kutusuyla ayrı
+  satırda. CNC adımlarındaki **dakika/adet** kutusu (tasarımda yok) Adet/gün hücresinde kaldı.
+  Eski 3 KPI kartı (hedef kapasite, darboğaz istasyonu, tanımsız adım) özet cümlesine ve panel
+  alt başlığına ("6 adım · 2 tanımsız") taşındı. Veri kontrolü uyarıları (tasarımda yok) ikinci
+  katlanır kutu olarak kaldı. "fason" etiketi yok (veride karşılığı yok). Karşılaştırma çubuğu
+  yeni bir GÖSTERİM: adım kapasitesi ÷ üründeki en yüksek adım kapasitesi (hesap kutusu
+  `capStepRel`); darboğaz hesabı değişmedi.
 
 ## Sıra ve teslim
 

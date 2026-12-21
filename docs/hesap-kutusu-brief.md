@@ -57,6 +57,7 @@ veriden geldiğini gösterir.
 | Üretim Raporu | KPI ve tablolardaki gerçekleşme / fire | `periodAllPct` / `scrapPct` |
 | Genel Bakış | Doluluk / darboğaz / risk | `wcLoad` / `bottleneckRel` / `riskFinalWoPct` |
 | Kapasiteler | Makine durumu | `machineRemainingShare` |
+| Kapasiteler | Adım karşılaştırma çubuğu (yeni tasarım, 21.12) | `capStepRel` |
 | Görev Takibi | Görev ilerlemesi | `taskCompletion` |
 | Operatör Performans | Hedef % | `operatorTargetPct` |
 

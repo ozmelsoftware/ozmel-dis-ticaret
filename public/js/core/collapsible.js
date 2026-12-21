@@ -12,7 +12,7 @@ export function isCollapsed(key, defaultCollapsed = true) {
   const v = localStorage.getItem(LS_PREFIX + key);
   return v === null ? defaultCollapsed : v === '1';
 }
-function setCollapsed(key, val) { localStorage.setItem(LS_PREFIX + key, val ? '1' : '0'); }
+export function setCollapsed(key, val) { localStorage.setItem(LS_PREFIX + key, val ? '1' : '0'); }
 
 // Katlanabilir panel düğümü döndürür.
 //   key              : localStorage anahtarı (LS_PREFIX otomatik eklenir)

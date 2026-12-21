@@ -1,5 +1,10 @@
 # Claude Code brief — Kapasiteler ekranı (referans v78 düzeni)
 
+> **21.12.2026 — yeni tasarım:** ekranın görünümü Claude Design tasarımına göre yeniden yapıldı
+> (`docs/yeni-tasarim-brief.md` ekran 13): ürün listesi + adım tablosu, KPI kartları yerine özet
+> cümlesi, makine durumu ve uyarılar katlanır kutu. Aşağıdaki hesap ve kayıt kuralları AYNEN
+> geçerli; düzen tarifi (zaman çizelgesi, KPI kartları) artık geçmiş.
+
 Referans: `docs/referans/v78.html` → `viewCapacity()`, `getCapacity()`,
 `productBottleneck()`, `computeDataWarnings()`, `makineDurumu()`,
 `setActiveWorkCenter()`, `setCapacityValue()`, `setCapacityDakika()`, `csOzet()`.
