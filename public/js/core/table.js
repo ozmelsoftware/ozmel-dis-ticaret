@@ -69,7 +69,7 @@ export class DataTable {
   /** Dil değişimi: bu tablo hâlâ ekrandaysa yeniden çiz (this.all dolu -> load atlanır,
    *  durum korunur); başka modüle geçilmişse aboneliği bırak. */
   relabel() {
-    if (this._headEl && this.c.contains(this._headEl)) this.render();
+    if (this._headEl && this._headEl.isConnected && this.c.contains(this._headEl)) this.render();   // isConnected: bkz. bindLang
     else this._unsub?.();
   }
 

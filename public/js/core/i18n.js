@@ -3463,7 +3463,9 @@ export function onLangChange(cb) {
 export function bindLang(container, render) {
   let marker = container.firstElementChild;   // bu modülün kök öğesi
   const unsub = onLangChange(() => {
-    if (marker && !container.contains(marker)) { unsub(); return; }  // modül değişti -> bırak
+    // Modül değişti -> bırak. Kabuk her gezinmede yeni .page-area açtığından eski alan belgeden
+    // kopar ama işaretçiyi içermeye devam eder: belgeye bağlılık (isConnected) da bakılır.
+    if (!container.isConnected || (marker && !container.contains(marker))) { unsub(); return; }
     render();
     marker = container.firstElementChild;      // yeniden çizimden sonra işaretçiyi tazele
   });

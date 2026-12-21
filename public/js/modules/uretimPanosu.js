@@ -60,7 +60,9 @@ export async function viewUretimPanosu(container) {
   bindLang(container, render);   // dil değişince VERİ ÇEKMEDEN yeniden çiz (veri closure'da)
 
   // Yaşam döngüsü: başka modüle geçilince root DOM'dan düşer → zamanlayıcıları bırak.
-  const alive = () => container.contains(root);
+  // isConnected: kabuk her gezinmede yeni .page-area açar; eski alan belgeden kopsa da kökü
+  // içermeye devam eder (container.contains hep true kalıyordu, yenileme hiç durmuyordu).
+  const alive = () => root.isConnected;
   const stop = () => { clearInterval(clockTimer); clearInterval(refreshTimer); };
 
   // Canlı saat (1 sn) — tüm ekranı değil, yalnızca saat öğesini günceller (zıplama olmasın).
