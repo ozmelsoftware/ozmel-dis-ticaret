@@ -350,8 +350,11 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
 - **İş Merkezi ve Operasyonlar:** iki sekme tek sayfa oldu (`isMerkeziOperasyon.js`; eski
   `workCenters.js` / `operations.js` silindi). Menü kaydında öğe `merged: true` — sekme şeridi
   çizilmez, `#work-centers` ve `#operations?id=…` aynı sayfayı açar (id hangi listedeyse o satır
-  vurgulanır, gerekirse "tümünü göster" açılır). Tasarımdaki **"Türkçe karşılığı (öneri)" sütunu
-  YOK**: yeni veri alanı (migration) ister — kullanıcıya soruldu, karar bekliyor. "fason" etiketi
+  vurgulanır, gerekirse "tümünü göster" açılır). Tasarımdaki **"Türkçe karşılığı (öneri)"
+  sütunu yeni alan OLMADAN** yapıldı: mevcut Terimler listesinden (terms: original → translation,
+  operasyon adıyla birebir) okunur, salt okunur; düzenleme Terimler sayfasında (menüde gizli,
+  adresle açılır — "Nasıl okunur" kutusunda bağlantı). Tasarımın "diğer ekranlarda adın yanında
+  gri görünür" önerisi yapılmadı. "fason" etiketi
   yok (veride karşılığı yok). Eski tablodaki arama kutusu ve sütun sıralaması kalktı (kısa
   listeler, ada göre sıralı). Satır işlemleri ⋯ menüsünde (Düzenle / Sil). Hesap yok.
 - **Kapasite Yönetimi:** tasarımdaki **Vazgeç / Kaydet düğmeleri YOK** — kayıt bugünkü gibi

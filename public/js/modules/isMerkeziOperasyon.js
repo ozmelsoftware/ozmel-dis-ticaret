@@ -5,6 +5,8 @@
 //
 // Kayıt işlemleri eski modüllerdeki gibi: iş merkezi { name, isActive }, operasyon { name };
 // güncellemede updatedAt (eşzamanlılık). Modül VERİ TUTMAZ — her kayıttan sonra liste yeniden çekilir.
+// Operasyonların "Türkçe karşılığı" sütunu mevcut Terimler listesinden (terms: original →
+// translation, operasyon adıyla birebir) OKUNUR — yeni alan yok; okunamazsa sütun "—" kalır.
 
 import { resource } from '../core/api.js';
 import { openDrawer } from '../core/drawer.js';
@@ -22,9 +24,10 @@ const ALL = { wc: false, op: false };
 
 export async function viewIsMerkeziOperasyon(container, params) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
-  let centers, ops;
+  let centers, ops, terms;
   try {
-    [centers, ops] = await Promise.all([wcApi.listAll().then(r => r.data), opApi.listAll().then(r => r.data)]);
+    [centers, ops, terms] = await Promise.all([wcApi.listAll().then(r => r.data), opApi.listAll().then(r => r.data),
+      resource('terms').listAll().then(r => r.data).catch(() => [])]);
   } catch (err) {
     container.innerHTML = '';
     container.appendChild(errorState({ message: err.message, onRetry: () => viewIsMerkeziOperasyon(container, params) }));
@@ -35,6 +38,9 @@ export async function viewIsMerkeziOperasyon(container, params) {
   let focus = params?.id != null ? { list: hashKey === 'operations' ? 'op' : 'wc', id: String(params.id) } : null;
   if (focus) ALL[focus.list] = true;   // odak satırı ilk 14'ün dışında kalmasın
   let activeRow = null;                // çekmece açıkken işaretli satır ("list:id")
+
+  // Operasyon adı → Türkçe karşılığı (Terimler; ürün ağacındaki "Tüketildiği Operasyon" ile aynı eşleme)
+  const trOf = new Map(terms.filter(x => x.original && x.translation).map(x => [String(x.original).trim(), x.translation]));
 
   render();
   bindLang(container, render);
@@ -49,7 +55,7 @@ export async function viewIsMerkeziOperasyon(container, params) {
     grid.appendChild(panel('wc', [...centers].sort(byName)));
     grid.appendChild(panel('op', [...ops].sort(byName)));
     container.appendChild(grid);
-    container.appendChild(howBox([t('imo.how1'), t('imo.how2')], { title: t('imo.howTitle') }));
+    container.appendChild(howBox([t('imo.how1'), t('imo.howTr', { link: `<a href="#terms">${esc(t('menu.terms'))}</a>` }), t('imo.how2')], { title: t('imo.howTitle') }));
 
     if (focus) {
       const tr = container.querySelector(`[data-row="${focus.list}:${cssEsc(focus.id)}"]`);
@@ -79,12 +85,14 @@ export async function viewIsMerkeziOperasyon(container, params) {
     const shown = ALL[kind] ? rows : rows.slice(0, LIMIT);
     const wrap = el('div', 'table-wrap');
     const table = el('table', 'table imo-t');
-    table.innerHTML = `<thead><tr><th scope="col">${esc(t('field.name'))}</th>${isWc ? `<th scope="col">${esc(t('field.status'))}</th>` : ''}<th scope="col"><span class="imo-sr">${esc(t('ui.more'))}</span></th></tr></thead>`;
+    table.innerHTML = `<thead><tr><th scope="col">${esc(t('field.name'))}</th><th scope="col">${esc(t(isWc ? 'field.status' : 'imo.colTr'))}</th><th scope="col"><span class="imo-sr">${esc(t('ui.more'))}</span></th></tr></thead>`;
     const tbody = el('tbody');
     for (const r of shown) {
       const tr = el('tr', activeRow === `${kind}:${r.id}` ? 'is-active' : '');
       tr.dataset.row = `${kind}:${r.id}`;
-      tr.innerHTML = `<td>${esc(r.name)}</td>${isWc ? `<td><span class="status-badge ${r.isActive ? 'success' : 'neutral'}">${esc(r.isActive ? t('common.active') : t('common.inactive'))}</span></td>` : ''}`;
+      const trName = isWc ? null : trOf.get(String(r.name || '').trim());
+      tr.innerHTML = `<td>${esc(r.name)}</td>${isWc ? `<td><span class="status-badge ${r.isActive ? 'success' : 'neutral'}">${esc(r.isActive ? t('common.active') : t('common.inactive'))}</span></td>`
+        : `<td class="${trName ? '' : 'text-muted'}">${esc(trName || '—')}</td>`}`;
       const act = el('td', 'imo-act');
       if (canWrite) {
         act.appendChild(rowMenu([

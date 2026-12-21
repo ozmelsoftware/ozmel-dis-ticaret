@@ -921,7 +921,8 @@ Yeni:
 başlık, Tanımlar şeridi (3. adım), iki liste yan yana (telefonda alt alta), satırda ⋯ menüsü
 (Düzenle / Sil), ilk 14 satır + "tümünü göster". `wc.*` / `op.*` anahtarları aynen kullanılır.
 Tanımlar şeridinin sağ notu ortak anahtar oldu: `rt.flowHint` kaldırıldı, yerine `flow.defHint`
-(Rotalar da onu kullanır).
+(Rotalar da onu kullanır). Operasyonların "Türkçe karşılığı" sütunu mevcut Terimler listesinden
+okunur (`imo.colTr`, `imo.howTr`; yeni alan yok).
 
 Yeni:
 
@@ -940,6 +941,8 @@ Yeni:
 | imo.showLess | daha az göster | show less |
 | imo.howTitle | Neden iki liste yan yana? | Why two lists side by side? |
 | imo.how1 | Eskiden iki ayrı sekmeydi; ikisi de kısa birer liste olduğu için yan yana koymak bir tıklamayı kaldırır ve "makine" ile "yapılan iş" farkını tek bakışta gösterir. | They used to be two separate tabs; since both are short lists, placing them side by side saves a click and shows the difference between "machine" and "work done" at a glance. |
+| imo.colTr | Türkçe karşılığı | Turkish equivalent |
+| imo.howTr | <b>Türkçe karşılığı</b> {link} listesinden gelir (operasyon adıyla birebir eşleşen kayıt). Karşılığı olmayan operasyonda "—" görünür; eklemek ya da değiştirmek için {link} sayfasını kullanın. | The <b>Turkish equivalent</b> comes from the {link} list (the entry that exactly matches the operation name). Operations without one show "—"; to add or change it, use the {link} page. |
 | imo.how2 | <b>Pasif</b> iş merkezi yeni planlarda seçilemez ama geçmiş kayıtlarda görünmeye devam eder. | An <b>inactive</b> work center cannot be selected in new plans but still appears in past records. |
 
 ### Kapasite Yönetimi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 13)
