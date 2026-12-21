@@ -24,6 +24,7 @@ import { fmtTr, fmtDateTR } from '../core/format.js';
 import { fmtISO, parseISO, addDays } from '../core/report.js';
 import { formatPhone } from '../core/phone.js';
 import { loadStokData, createStokModel } from '../core/stokModel.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const BOLUMLER = ['tum', 'uretim', 'siparis', 'hazir', 'stok', 'gonder'];
@@ -137,13 +138,15 @@ export async function viewYonetimRaporu(container, params = {}) {
   // ---------- 1) Günlük Üretim ----------
   function htmlUretim() {
     const { totals: tt, rows } = ozet.production;
-    const kutu = (label, val, sub = '', renk = 'var(--color-text)') => `<div class="yr-kpi">
+    const kutu = (label, val, sub = '', renk = 'var(--color-text)', attrs = '') => `<div class="yr-kpi"${attrs}>
       <div class="yr-kpi-l">${esc(label)}</div><div class="yr-kpi-v" style="color:${renk};">${esc(val)}</div>${sub ? `<div class="yr-kpi-s">${esc(sub)}</div>` : ''}</div>`;
     const kpis = `<div class="yr-kpis">
       ${kutu(t('yr.kPlanned'), fmtTr(tt.planned), t('yr.kPlannedSub', { n: fmtTr(tt.dayTarget) }))}
       ${kutu(t('shift.Sabah'), fmtTr(tt.sabah))}
       ${kutu(t('shift.Öğleden Sonra'), fmtTr(tt.ogle))}
-      ${kutu(t('yr.kEntered'), fmtTr(tt.entered), t('yr.kEnteredSub', { p: tt.pct }), pctRenk(tt.pct))}
+      ${kutu(t('yr.kEntered'), fmtTr(tt.entered), t('yr.kEnteredSub', { p: tt.pct }), pctRenk(tt.pct),
+        hk('dayTotalPct', { girilen: tt.plannedEntered, hedef: tt.dayTarget, pct: tt.pct, toplam: tt.entered,
+          plansiz: Math.max(0, tt.entered - tt.plannedEntered), date: gun }))}
       ${kutu(t('yr.kClosed'), fmtTr(tt.closed || 0), tt.unplanned ? t('yr.kClosedSub', { n: fmtTr(tt.unplanned) }) : '', tt.closed ? 'var(--color-success)' : 'var(--color-text)')}
     </div>`;
     if (!rows.length) return kpis + `<div class="panel"><div class="panel-body text-muted" style="padding:18px;">${esc(t('yr.noProduction'))}</div></div>`;
@@ -179,8 +182,9 @@ export async function viewYonetimRaporu(container, params = {}) {
       <td class="mono yr-r">${r.dayTarget != null ? esc(fmtTr(r.dayTarget)) : tire}</td>
       <td class="mono yr-r">${r.sabah ? esc(fmtTr(r.sabah)) : tire}</td>
       <td class="mono yr-r">${r.ogle ? esc(fmtTr(r.ogle)) : tire}</td>
-      <td class="mono yr-r"><b>${esc(fmtTr(r.gun))}</b>${r.dayPct != null ? `<div class="yr-sub" style="color:${pctRenk(r.dayPct)};">%${r.dayPct}</div>` : ''}</td>
-      <td>${bar(r.pct)}<div class="yr-sub mono">${esc(fmtTr(r.woDone))} / ${esc(fmtTr(r.woTarget))}</div></td>
+      <td class="mono yr-r"><b>${esc(fmtTr(r.gun))}</b>${r.dayPct != null ? `<div class="yr-sub" style="color:${pctRenk(r.dayPct)};"${hk('dayPct', {
+        gun: r.gun, sabah: r.sabah, ogle: r.ogle, diger: r.diger, hedef: r.dayTarget, pct: r.dayPct, date: gun, label: 'İE-' + r.woNo })}>%${r.dayPct}</div>` : ''}</td>
+      <td><div${hk('woProgressDay', { done: r.woDone, target: r.woTarget, pct: r.pct, left: r.left, date: gun, label: 'İE-' + r.woNo })}>${bar(r.pct)}<div class="yr-sub mono">${esc(fmtTr(r.woDone))} / ${esc(fmtTr(r.woTarget))}</div></div></td>
       <td class="mono yr-r">${r.left > 0 ? esc(fmtTr(r.left)) : `<span style="color:var(--color-success);">✓</span>`}</td>
     </tr>` + detay(r, i);
     };
@@ -224,13 +228,16 @@ export async function viewYonetimRaporu(container, params = {}) {
     const o = ozet.orders;
     const kpis = `<div class="yr-kpis">
       <div class="yr-kpi"><div class="yr-kpi-l">${esc(t('yr.kOpenOrders'))}</div><div class="yr-kpi-v">${esc(fmtTr(o.count))}</div></div>
-      <div class="yr-kpi"><div class="yr-kpi-l">${esc(t('yr.kAvg'))}</div><div class="yr-kpi-v" style="color:${pctRenk(o.avgPct)};">%${o.avgPct}</div></div>
+      <div class="yr-kpi"${hk('orderAvgPct', { toplam: o.list.reduce((s, x) => s + (Number(x.pct) || 0), 0), n: o.list.length, pct: o.avgPct })}><div class="yr-kpi-l">${esc(t('yr.kAvg'))}</div><div class="yr-kpi-v" style="color:${pctRenk(o.avgPct)};">%${o.avgPct}</div></div>
       <div class="yr-kpi"><div class="yr-kpi-l">${esc(t('yr.kLate'))}</div><div class="yr-kpi-v" style="color:${o.late ? 'var(--color-danger)' : 'var(--color-text)'};">${esc(fmtTr(o.late))}</div></div>
     </div>`;
     if (!o.list.length) return kpis + `<div class="panel"><div class="panel-body text-muted" style="padding:18px;">${esc(t('sr.panoEmpty'))}</div></div>`;
     const ikon = (s) => {
       const [g, c] = s.pct >= 100 ? ['✓', 'var(--color-success)'] : s.pct > 0 ? ['◐', 'var(--color-accent)'] : ['○', 'var(--color-neutral-500)'];
-      return `<span class="yr-step" title="${esc(s.operation)} · %${s.pct}"><b style="color:${c};">${g}</b> ${esc(s.operation)}${s.pct > 0 && s.pct < 100 ? ` <span class="mono">${s.pct}</span>` : ''}</span>`;
+      // done/target BE'den (21 Aralık); eski yanıtta yoksa yalnız yüzde
+      const kv = { done: s.done ?? null, target: s.target ?? null, pct: s.pct, date: gun, label: s.operation,
+        left: s.target != null ? Math.max(0, (Number(s.target) || 0) - (Number(s.done) || 0)) : null };
+      return `<span class="yr-step"${hk('woProgressDay', kv)}><b style="color:${c};">${g}</b> ${esc(s.operation)}${s.pct > 0 && s.pct < 100 ? ` <span class="mono">${s.pct}</span>` : ''}</span>`;
     };
     return kpis + `<div class="panel"><div class="panel-body" style="display:flex; flex-direction:column; gap:12px;">${o.list.map(x => `
       <div class="yr-order">
@@ -239,9 +246,9 @@ export async function viewYonetimRaporu(container, params = {}) {
           ${x.late ? `<span class="yr-late">${esc(t('sr.panoLate'))}</span>` : ''}
           ${x.noWorkOrders ? `<span class="yr-sub" style="color:var(--color-warning);">${esc(t('sr.panoWaiting'))}</span>` : ''}
           <span class="yr-sub">${esc([x.customer, x.product, t('sr.metaQty', { n: fmtTr(x.qty) }), t('sr.metaDue', { date: x.due ? fmtDateTR(x.due) : '—' })].filter(Boolean).join(' · '))}</span>
-          <span style="margin-left:auto;" class="mono"><b style="color:${pctRenk(x.pct)};">%${x.pct}</b></span>
+          <span style="margin-left:auto;" class="mono"${hk('orderStepsPct', adimSay(x, gun))}><b style="color:${pctRenk(x.pct)};">%${x.pct}</b></span>
         </div>
-        ${bar(x.pct, true)}
+        <div${hk('orderStepsPct', adimSay(x, gun))}>${bar(x.pct, true)}</div>
         ${x.steps.length ? `<div class="yr-steps">${x.steps.map(ikon).join('')}</div>` : ''}
       </div>`).join('')}</div></div>`;
   }
@@ -453,6 +460,15 @@ export async function viewYonetimRaporu(container, params = {}) {
     catch (err) { toast(err instanceof ValidationError || err instanceof ApiError ? err.message : t('err.GENERIC'), 'danger'); }
     await viewYonetimRaporu(container, { gun, bolum: 'gonder' });
   }
+}
+
+// Sipariş % kutusu: biten iş emri / iş emri sayısı (BE ManagementReport::summary ile aynı kural).
+// Eski yanıtta adımın done/target'ı yoksa yüzdeden (≥ 100) sayılır.
+function adimSay(x, gun) {
+  const n = x.steps.length;
+  const done = x.steps.filter(s => (s.target != null
+    ? (Number(s.target) > 0 && Number(s.done) >= Number(s.target)) : s.pct >= 100)).length;
+  return { done, n, pct: x.pct, date: gun, orderNo: x.orderNo };
 }
 
 function pctRenk(p) { return p >= 100 ? 'var(--color-success)' : p >= 50 ? 'var(--color-accent-800, var(--color-accent))' : p > 0 ? 'var(--color-warning)' : 'var(--color-neutral-600)'; }

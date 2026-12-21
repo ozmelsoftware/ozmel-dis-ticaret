@@ -84,6 +84,7 @@
     // oluşur; kabuk ile modül farklı dile düşer.) htaccess no-cache zaten tazeler.
     import { t, getLang, setLang, onLangChange } from './js/core/i18n.js';
     import { initGlobalSearch } from './js/core/search.js';
+    import { installHesapKutusu } from './js/core/hesapKutusu.js';
     import { toLogin } from './js/core/session.js';
     // Oturum jetonu: giriş ekranı localStorage'a yazar; geliştirmede ?token= ile de gelebilir.
     const params = new URLSearchParams(location.search);
@@ -456,6 +457,7 @@
 
     paintChrome();
     initGlobalSearch();   // üst şerit arama düğmesi + Cmd/Ctrl+K + "/" kısayolu
+    installHesapKutusu();   // ilerleme çubuğu / yüzde üstünde "nasıl hesaplandı" kutusu
     window.addEventListener('hashchange', route);
     route();
   </script>

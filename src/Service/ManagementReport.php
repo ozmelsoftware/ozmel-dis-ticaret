@@ -65,9 +65,9 @@ final class ManagementReport
                 'dayTarget' => $dayTarget, 'sabah' => (float) $r['sabah'], 'ogle' => (float) $r['ogle'],
                 'diger' => (float) $r['diger'], 'gun' => $gun,
                 'woTarget' => $woTarget, 'woDone' => $done,
-                'pct' => $woTarget > 0 ? (int) min(100, round($done / $woTarget * 100)) : 0,
+                'pct' => $woTarget > 0 ? (int) min(100, round($done / $woTarget * 100)) : 0,   // hesapKatalog: woProgressDay
                 'left' => max(0.0, $woTarget - $done),
-                'dayPct' => $dayTarget > 0 ? (int) round($gun / $dayTarget * 100) : null,
+                'dayPct' => $dayTarget > 0 ? (int) round($gun / $dayTarget * 100) : null,   // hesapKatalog: dayPct
                 'entries' => $kay,
             ];
         };
@@ -76,7 +76,7 @@ final class ManagementReport
         usort($rows, static fn($a, $b) => [$a['center'], $a['woNo']] <=> [$b['center'], $b['woNo']]);
         $tot['entered'] = $tot['sabah'] + $tot['ogle'] + $tot['diger'];
         // % = planli is emirlerinin girisleri / gunluk hedef (plansiz girisler hedefe eklenmez)
-        $tot['pct'] = $tot['dayTarget'] > 0 ? (int) round($tot['plannedEntered'] / $tot['dayTarget'] * 100) : 0;
+        $tot['pct'] = $tot['dayTarget'] > 0 ? (int) round($tot['plannedEntered'] / $tot['dayTarget'] * 100) : 0;   // hesapKatalog: dayTotalPct
 
         // --- Siparisler (pano: uretimi bitmemis + sevk edilmemis) ---
         $orders = $repo->openSalesOrders();
@@ -95,7 +95,9 @@ final class ManagementReport
                 $tgt = (float) $s['target_quantity'];
                 $d = (float) $s['done'];
                 if ($tgt > 0 && $d >= $tgt) $doneSteps++;
-                $stepOut[] = ['operation' => (string) $s['operation'], 'pct' => $tgt > 0 ? (int) min(100, round($d / $tgt * 100)) : 0];
+                // done/target: "nasil hesaplandi" kutusu icin (21 Aralik; hesapKatalog: woProgressDay)
+                $stepOut[] = ['operation' => (string) $s['operation'], 'pct' => $tgt > 0 ? (int) min(100, round($d / $tgt * 100)) : 0,
+                              'done' => $d, 'target' => $tgt];
             }
             if ($steps !== [] && $doneSteps === count($steps)) {   // uretimi bitti → panoda yok, Sevke Hazir'da
                 $son = array_filter(array_map(static fn($s) => $s['last_date'], $steps));
@@ -112,7 +114,7 @@ final class ManagementReport
                 'orderNo' => (string) ($o['order_no'] ?: $o['sales_order_no']),
                 'customer' => (string) $o['customer'], 'product' => (string) $o['product'],
                 'qty' => (float) $o['target_quantity'], 'due' => $o['requested_delivery_date'],
-                'pct' => $steps ? (int) round($doneSteps / count($steps) * 100) : 0,
+                'pct' => $steps ? (int) round($doneSteps / count($steps) * 100) : 0,   // hesapKatalog: orderStepsPct
                 'late' => $o['requested_delivery_date'] !== null && $o['requested_delivery_date'] < $date,
                 'noWorkOrders' => $steps === [],
                 'steps' => $stepOut,
@@ -121,7 +123,7 @@ final class ManagementReport
         usort($list, static fn($a, $b) => strcmp($a['due'] ?? '9999-99-99', $b['due'] ?? '9999-99-99'));
         $ord = [
             'count' => count($list),
-            'avgPct' => $list ? (int) round(array_sum(array_column($list, 'pct')) / count($list)) : 0,
+            'avgPct' => $list ? (int) round(array_sum(array_column($list, 'pct')) / count($list)) : 0,   // hesapKatalog: orderAvgPct
             'late' => count(array_filter($list, static fn($x) => $x['late'])),
             'list' => $list,
         ];
