@@ -585,6 +585,38 @@ anahtarlar: `ug.subtitle`, `ug.shiftAuto`, `ug.shiftManual`, `ug.daySummary`, `u
 | ug.howDowntime | Duruş: makine durduysa "+ Duruş" (ya da ⋯ → Duruş ekle) ile başlangıç, bitiş ve nedeni girin. Mola süresi duruştan otomatik düşülür. | Downtime: if the machine stopped, enter the start, end and reason with "+ Downtime" (or ⋯ → Add downtime). Break time is deducted from downtime automatically. |
 | ug.howRows | Her satır kendi Kaydet düğmesiyle kaydedilir. Aynı makinede ikinci bir operatör çalıştıysa ⋯ → "Başka operatör için satır ekle". | Each row is saved with its own Save button. If a second operator worked on the same machine, use ⋯ → "Add a row for another operator". |
 
+### Üretim Siparişleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 5)
+
+4 KPI + filtre düğmeleri → 5 sayaç-filtre; 11 sütunlu sıralanabilir tablo → 6 sütun (Sipariş,
+Ürün, Üretilen / hedef, Teslim, Aşama, ⋯). Saklanan 9 aşamalı durum Aşama çubuğunun altında
+"Durum: …" satırı; Risk sütunu Teslim alt satırına geçti ("tahmini 30.12 · 16 gün geç",
+"kapasite yetmiyor"). Hesaplar değişmedi. Yeniden kullanılan: `wo.stepsDone`, `wo.lateDays`,
+`wo.onTime`, `stage.*`. Kaldırılan anahtarlar: `uo.subtitle`, `uo.counter`, `uo.kpiActive`,
+`uo.kpiWaiting`, `uo.kpiRisk`, `uo.kpiOpenWo`, `uo.fAll`, `uo.fActive`, `uo.fWaiting`, `uo.fRisk`,
+`uo.fDone`, `uo.colOrderNo`, `uo.colSource`, `uo.colTarget`, `uo.colProduced`, `uo.colRemaining`,
+`uo.colEta`, `uo.colStatus`, `uo.colRisk`, `uo.colWo`, `uo.stWaiting`, `uo.stCapacity`, `uo.stRisk`.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| uo.desc | Üretilecek her ürün burada bir satırdır. Satış siparişinden otomatik gelir ya da elle açılır; "İş emri aç" ile üretime alınır. | Each product to be made is one row here. Rows come from sales orders automatically or are added by hand; "Open work orders" puts them into production. |
+| uo.flowHint | Buradasınız: siparişi üretime alma | You are here: putting the order into production |
+| uo.cAll / uo.cAllD | Tümü / Açık, biten ve iptal bütün siparişler | All / All orders: open, finished and cancelled |
+| uo.cProd / uo.cProdD | Üretimde / İş emri açık, sipariş kapanmadı | In production / Work orders opened, order not closed |
+| uo.cWait / uo.cWaitD | İş emri bekliyor / Henüz üretime alınmadı | Awaiting work orders / Not yet put into production |
+| uo.cRisk / uo.cRiskD | Termin riski / Tahmini bitiş teslimden sonra ya da kapasite yetmiyor | Due date risk / Estimated finish after the due date, or capacity falls short |
+| uo.cDone / uo.cDoneD | Tamamlandı / Durumu Tamamlandı olan siparişler | Completed / Orders with status Completed |
+| uo.searchAria | Siparişlerde ara | Search orders |
+| uo.sumN / uo.sumOf / uo.sumWo | {n} sipariş / {shown} / {total} sipariş / {n} açık iş emri | {n} orders / {shown} / {total} orders / {n} open work orders |
+| uo.colOrder / uo.colProduct / uo.colQty / uo.colDue / uo.colStage / uo.colActions | Sipariş / Ürün / Üretilen / hedef / Teslim / Aşama / İşlem (görünmez) | Order / Product / Produced / target / Due / Stage / Actions (hidden) |
+| uo.menuAria | {no} işlemleri | Actions for {no} |
+| uo.qtyOf | {done} / {target} adet | {done} / {target} pcs |
+| uo.etaShort / uo.dueDone / uo.capShort | tahmini {date} / bitti / kapasite yetmiyor | est. {date} / finished / capacity falls short |
+| uo.notStarted / uo.waitShip / uo.statusLine | üretim başlamadı / sevk bekliyor / Durum: {s} | production not started / awaiting shipment / Status: {s} |
+| uo.viewWo / uo.openWo | İş emirlerini gör / İş emri aç (önce: İş Emirlerini Görüntüle / İş Emri Aç) | View work orders / Open work orders |
+| uo.howStageT / uo.howStage | Aşama çubuğu / siparişin 5 adımdan hangisinde olduğunu gösterir: … Altındaki "Durum", siparişe elle verilen durumdur; Düzenle ile değişir. | Stage bar / shows which of the 5 stages the order is in: … "Status" below it is set on the order by hand; change it with Edit. |
+| uo.howQtyT / uo.howQty | Üretilen / hedef / rotanın son adımından çıkan (bitmiş) adettir. Ara adımlardaki ilerleme "8 / 10 adım bitti" diye yazılır; … | Produced / target / is the finished quantity coming out of the last route step. … |
+| uo.howEtaT / uo.howEta | Tahmini bitiş / son adımın son 7 üretim kaydının ortalama hızıyla kalan adetten hesaplanır. … "Kapasite yetmiyor": kalan adet, darboğaz makinenin günlük kapasitesiyle teslime kadar bitmez. | Estimated finish / is calculated from the remaining quantity at the average rate of the last step's last 7 production records. … |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

@@ -1,21 +1,22 @@
-// Üretim Siparişleri v2 — planlamacının ekranı. Tasarım: Uretim-Siparisleri-v2.dc.html.
-// Referans: v78 viewOrders. Tüm siparişleri (her kaynak) gösterir; asıl yenilik İŞ EMRİ AÇ akışı.
+// Üretim Siparişleri — yeni tasarım (Claude Design, ekran 5; docs/yeni-tasarim-brief.md).
+// Planlamacının ekranı: her kaynaktan (satış, üretim, stok) sipariş; asıl iş "İş emri aç".
+// İlk sürüm: Uretim-Siparisleri-v2.dc.html, referans v78 viewOrders.
 //
 // Durum modeli: orders.status 9 aşamalı akış KORUNUR (Order::STATUSES; karar: 9-aşamayı koru).
-//   "Aktif" = açık sipariş (status ∉ {Tamamlandı, İptal}) — KPI/filtre bunu kullanır.
-//   "Durduruldu" kavramı YOK (gerekirse İptal). İki AYRI kolon: DURUM (saklanan 9-aşama) ve
-//   RİSK (hesaplanan: Kapasite Yetersiz / Termin Riski / İş Emri Bekliyor; risk yoksa boş).
-// İlerleme SON rota adımından.
+//   Listede 5 parçalı aşama çubuğu (veriden: sevk / üretim bitti / üretimde / iş emri açıldı /
+//   sipariş alındı) ve altında saklanan durum ("Durum: …") birlikte görünür.
+//   "Açık" = status ∉ {Tamamlandı, İptal}. Sayaçlar: Tümü = Üretimde (açık, iş emri var) +
+//   İş emri bekliyor (açık, iş emri yok) + Tamamlandı + İptal; Termin riski açıkların alt kümesi.
+// İlerleme SON rota adımından (hesap değişmedi).
 //
 // Ortak core: eta.js (estimateCompletion), bottleneck.js (getCapacity/productBottleneck).
 // i18n: uo.* (brief 'us.*' diyor ama o önek Kullanıcılar'da — çakışmayı önlemek için uo.*).
-// Not: iş emri açımı tek BE işlemi değil (toplu uç yok); sıralı yazılır, hata olursa
-// açılanlar geri silinir (telafi) — sonuç "hepsi ya da hiçbiri".
+// İş emri açımı tek BE işlemi: POST work-orders/batch (hepsi ya da hiçbiri).
 
 import { resource, request } from '../core/api.js';
 import { FkSelect } from '../core/fkselect.js';
 import { toast } from '../core/toast.js';
-import { confirmDialog, errorState, esc } from '../core/states.js';
+import { confirmDialog, errorState, emptyState, esc } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, tStatus } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
@@ -23,34 +24,14 @@ import { fmtISO, parseISO, startOfDay } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
 import { hk } from '../core/hesapKutusu.js';
+import { pageHead, flowStrip, counterFilter, howBox, stageBar, stageOf, rowMenu, mobileCards, progressBar } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 
 const api = resource('orders');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const DAY_MS = 86400000;
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY_MS);
 const isOpen = (o) => o.status !== 'Tamamlandı' && o.status !== 'İptal';
-const srcLabel = (v) => v ? t('src.' + v) : '—';
-// Saklanan 9-aşama durumu -> rozet tonu (yalnızca sunum). Liste tek kaynak /order-statuses.
-const STATUS_TONE = {
-  'Hammadde Bekleniyor': 'warning', 'Üretimde': 'accent', 'Kalite Kontrolde': 'warning',
-  'Sevke Hazır': 'accent', 'Kısmi Sevk': 'accent', 'Sevk Edildi': 'success',
-  'İade': 'danger', 'Tamamlandı': 'success', 'İptal': 'neutral',
-};
-
-const COLUMNS = [
-  ['orderNo', 'uo.colOrderNo', '150px', 'left'],
-  ['source', 'uo.colSource', '90px', 'left'],
-  ['productCodeId', 'uo.colProduct', '200px', 'left'],
-  ['targetQuantity', 'uo.colTarget', '90px', 'right'],
-  ['uretilen', 'uo.colProduced', '100px', 'right'],
-  ['kalan', 'uo.colRemaining', '90px', 'right'],
-  ['requestedDeliveryDate', 'uo.colDue', '140px', 'left'],
-  ['eta', 'uo.colEta', '140px', 'left'],
-  ['durum', 'uo.colStatus', '170px', 'left'],
-  ['risk', 'uo.colRisk', '150px', 'left'],   // hesaplanan; sıralanmaz
-  ['woCount', 'uo.colWo', '120px', 'left'],
-];
-const FILTERS = [['hepsi', 'uo.fAll'], ['aktif', 'uo.fActive'], ['bekleyen', 'uo.fWaiting'], ['geride', 'uo.fRisk'], ['tamam', 'uo.fDone']];
 const SEARCH_FIELDS = ['orderNo', 'customer', 'salesOrderNo', 'note'];
 
 export async function viewOrders(container, params) {
@@ -83,8 +64,6 @@ export async function viewOrders(container, params) {
 
   let search = '';
   let filter = 'hepsi';
-  let sortKey = null;
-  let sortDir = 1;
 
   // Rota adımları (sequence grupları) — İş Emri Aç modalı + form önizlemesi.
   function routeSteps(productId) {
@@ -125,16 +104,21 @@ export async function viewOrders(container, params) {
     const kapasiteYetersiz = !!(isOpen(o) && cap > 0 && kalan > 0 && remDays != null && remDays >= 0 && (kalan / cap > remDays));
     return { wos, lastWos, lastSeq, hedef, uretilen, kalan, pct, tamamMi, due, eta, riskli, kapasiteYetersiz, isEmriVar: wos.length > 0 };
   }
-
-  // İki AYRI bilgi: (1) saklanan iş-akışı durumu (9 aşama), (2) hesaplanan risk.
-  // Risk yoksa boş; kapanmış siparişte risk gösterilmez.
-  function riskOf(o, z) {
-    if (!isOpen(o)) return null;
-    if (z.kapasiteYetersiz) return { text: t('uo.stCapacity'), cls: 'danger' };
-    if (z.riskli) return { text: t('uo.stRisk'), cls: 'danger' };
-    if (!z.isEmriVar) return { text: t('uo.stWaiting'), cls: 'warning' };
-    return null;
+  // Sipariş adımları (sequence grupları): "8 / 10 adım bitti" — İş Emirleri ile aynı kural:
+  // adım bitti = Σhedef > 0 ve Σüretilen ≥ Σhedef.
+  function stepCounts(o) {
+    const bySeq = new Map();
+    for (const w of woByOrder.get(o.id) || []) {
+      const s = w.sequence ?? 0;
+      const c = bySeq.get(s) || { target: 0, done: 0 };
+      c.target += Number(w.targetQuantity) || 0;
+      c.done += producedByWo.get(w.id) || 0;
+      bySeq.set(s, c);
+    }
+    const steps = [...bySeq.values()];
+    return { n: steps.length, done: steps.filter(s => s.target > 0 && s.done >= s.target).length };
   }
+  function hasWo(o) { return (woByOrder.get(o.id) || []).length > 0; }
 
   function visible() {
     const q = search.trim().toLocaleLowerCase('tr');
@@ -143,138 +127,204 @@ export async function viewOrders(container, params) {
         const hay = [...SEARCH_FIELDS.map(k => o[k] || ''), products.byId.get(o.productCodeId)?.code || '', products.byId.get(o.productCodeId)?.name || ''].join(' ').toLocaleLowerCase('tr');
         if (!hay.includes(q)) return false;
       }
-      if (filter === 'aktif') return isOpen(o);
+      if (filter === 'uretimde') return isOpen(o) && hasWo(o);
       if (filter === 'bekleyen') return isOpen(o) && !(woByOrder.get(o.id) || []).length;
       if (filter === 'geride') { const z = summary(o); return isOpen(o) && (z.kapasiteYetersiz || z.riskli); }
       if (filter === 'tamam') return o.status === 'Tamamlandı';
       return true;
     });
-    if (sortKey == null) {
-      // Varsayılan: açık → İptal → Tamamlandı; grup içinde teslime göre.
-      const rank = (o) => o.status === 'Tamamlandı' ? 2 : o.status === 'İptal' ? 1 : 0;
-      return rows.sort((a, b) => rank(a) - rank(b) || String(a.requestedDeliveryDate || '~').localeCompare(String(b.requestedDeliveryDate || '~')));
-    }
-    const val = (o) => {
-      if (sortKey === 'targetQuantity') return Number(o.targetQuantity) || 0;
-      if (sortKey === 'uretilen') return summary(o).uretilen;
-      if (sortKey === 'kalan') return summary(o).kalan;
-      if (sortKey === 'durum') return o.status || '';
-      if (sortKey === 'woCount') return (woByOrder.get(o.id) || []).length;
-      if (sortKey === 'eta') { const e = summary(o).eta; return e ? e.getTime() : Infinity; }
-      if (sortKey === 'productCodeId') return products.byId.get(o.productCodeId)?.code || '';
-      return o[sortKey] || '';
-    };
-    return rows.sort((a, b) => {
-      const va = val(a), vb = val(b);
-      if (typeof va === 'number' && typeof vb === 'number') return sortDir * (va - vb);
-      return sortDir * String(va).localeCompare(String(vb), 'tr', { numeric: true });
-    });
+    // Açık → İptal → Tamamlandı; grup içinde teslime göre.
+    const rank = (o) => o.status === 'Tamamlandı' ? 2 : o.status === 'İptal' ? 1 : 0;
+    return rows.sort((a, b) => rank(a) - rank(b) || String(a.requestedDeliveryDate || '~').localeCompare(String(b.requestedDeliveryDate || '~')));
   }
 
   render();
   if (params?.id != null) setTimeout(() => focusRow(Number(params.id)), 0);
 
   function render() {
-    // KPI'lar
     const open = orders.filter(isOpen);
     const waiting = open.filter(o => !(woByOrder.get(o.id) || []).length).length;
     const risk = open.filter(o => { const z = summary(o); return z.kapasiteYetersiz || z.riskli; }).length;
-    const openWoCount = open.reduce((s, o) => s + (woByOrder.get(o.id) || []).length, 0);
-    const kpis = [
-      { label: t('uo.kpiActive'), value: fmtTr(open.length), top: 'var(--color-accent-500)' },
-      { label: t('uo.kpiWaiting'), value: fmtTr(waiting), top: 'var(--color-warning)' },
-      { label: t('uo.kpiRisk'), value: fmtTr(risk), top: risk ? 'var(--color-danger)' : 'var(--color-success)' },
-      { label: t('uo.kpiOpenWo'), value: fmtTr(openWoCount), top: 'var(--color-accent-500)' },
-    ];
+    const done = orders.filter(o => o.status === 'Tamamlandı').length;
 
-    container.innerHTML = `
-      <div class="module-head">
-        <div>
-          <h2>${esc(t('menu.orders'))}</h2>
-          <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('uo.subtitle'))}</div>
-        </div>
-        <button class="btn btn-primary" id="uo-new"${canWrite ? '' : ` disabled title="${esc(t('common.readonlyHint'))}"`}>${esc(t('uo.new'))}</button>
-      </div>
-      <div class="uo-kpis">
-        ${kpis.map(k => `<div class="uo-kpi" style="border-top-color:${k.top};"><div class="uo-kpi-label">${esc(k.label)}</div><div class="uo-kpi-value">${esc(k.value)}</div></div>`).join('')}
-      </div>
-      <div class="toolbar" style="align-items:center; gap:12px; flex-wrap:wrap;">
-        <div class="search"><input class="input" type="search" id="uo-search" placeholder="${esc(t('uo.searchPlaceholder'))}" value="${esc(search)}"></div>
-        <div class="ss-filters">${FILTERS.map(([id, lbl]) => `<button type="button" class="ss-filter${id === filter ? ' on' : ''}" data-f="${id}">${esc(t(lbl))}</button>`).join('')}</div>
-        <span class="mono text-muted" id="uo-count" style="font-size:12px; margin-left:auto;"></span>
-      </div>
-      <div id="uo-table"></div>`;
+    container.innerHTML = '';
+    const newBtn = el('button', 'btn btn-primary', esc(t('uo.new')));
+    newBtn.type = 'button';
+    newBtn.id = 'uo-new';
+    if (!canWrite) { newBtn.disabled = true; newBtn.title = t('common.readonlyHint'); }
+    newBtn.addEventListener('click', () => { if (canWrite) openForm(null); });
+    container.appendChild(pageHead({ title: t('menu.orders'), desc: t('uo.desc'), actions: [newBtn] }));
+    container.appendChild(flowStrip('production', { current: 2, hint: esc(t('uo.flowHint')) }));
+    container.appendChild(counterFilter({
+      items: [
+        { id: 'hepsi', n: orders.length, label: t('uo.cAll'), desc: t('uo.cAllD') },
+        { id: 'uretimde', n: open.length - waiting, label: t('uo.cProd'), desc: t('uo.cProdD') },
+        { id: 'bekleyen', n: waiting, label: t('uo.cWait'), desc: t('uo.cWaitD') },
+        { id: 'geride', n: risk, label: t('uo.cRisk'), desc: t('uo.cRiskD'), tone: risk ? 'da' : '' },
+        { id: 'tamam', n: done, label: t('uo.cDone'), desc: t('uo.cDoneD') },
+      ],
+      active: filter,
+      onChange: (id) => { filter = id; paint(); },
+    }));
 
-    const inp = container.querySelector('#uo-search');
+    const tools = el('div', 'toolbar uo-tools');
+    tools.innerHTML = `
+      <div class="search"><input class="input" type="search" id="uo-search" placeholder="${esc(t('uo.searchPlaceholder'))}" aria-label="${esc(t('uo.searchAria'))}" value="${esc(search)}"></div>
+      <span class="uo-sum" id="uo-sum"></span>`;
+    container.appendChild(tools);
+    const host = el('div', 'uo-list');
+    host.id = 'uo-table';
+    container.appendChild(host);
+    container.appendChild(howBox([
+      `<b>${esc(t('uo.howStageT'))}</b> ${esc(t('uo.howStage'))}`,
+      `<b>${esc(t('uo.howQtyT'))}</b> ${esc(t('uo.howQty'))}`,
+      `<b>${esc(t('uo.howEtaT'))}</b> ${esc(t('uo.howEta'))}`,
+    ]));
+
+    const inp = tools.querySelector('#uo-search');
     inp.addEventListener('input', () => { search = inp.value; paint(); });
-    container.querySelector('#uo-new').addEventListener('click', () => { if (canWrite) openForm(null); });
-    container.querySelectorAll('.ss-filter').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; render(); }));
     paint();
   }
 
   function paint() {
     const list = visible();
-    container.querySelector('#uo-count').textContent = t('uo.counter', { shown: list.length, total: orders.length });
-    const arrow = (k) => sortKey === k ? (sortDir === 1 ? ' ↑' : ' ↓') : '';
-    const head = COLUMNS.map(([key, lbl, w, al]) => key === 'risk'
-      ? `<th style="width:${w}; text-align:${al};">${esc(t(lbl))}</th>`   // hesaplanan — sıralanmaz
-      : `<th class="ss-th${sortKey === key ? ' on' : ''}" data-key="${key}" style="width:${w}; text-align:${al};">${esc(t(lbl))}${arrow(key)}</th>`).join('') + '<th class="ss-th-actions"></th>';
-    const dash = t('common.dash');
+    const openWo = orders.filter(isOpen).reduce((s, o) => s + (woByOrder.get(o.id) || []).length, 0);
+    const n = list.length === orders.length
+      ? t('uo.sumN', { n: fmtTr(orders.length) })
+      : t('uo.sumOf', { shown: fmtTr(list.length), total: fmtTr(orders.length) });
+    container.querySelector('#uo-sum').innerHTML = `<b>${esc(n)}</b> · ${esc(t('uo.sumWo', { n: fmtTr(openWo) }))}`;
 
-    const rows = list.map(o => {
-      const z = summary(o);
-      const tone = STATUS_TONE[o.status] || 'neutral';
-      const risk = riskOf(o, z);
-      const p = products.byId.get(o.productCodeId) || {};
-      const overdue = !z.tamamMi && z.due && z.due < today;
-      const woCell = z.isEmriVar ? `<span class="mono">${esc(fmtTr(z.wos.length))}</span>` : `<span class="ss-badge ss-badge-warning">${esc(t('uo.stWaiting'))}</span>`;
-      return `
-        <tr data-id="${o.id}">
-          <td class="mono ss-strong">${esc(o.orderNo || dash)}</td>
-          <td><span class="tag tag-neutral">${esc(srcLabel(o.source))}</span></td>
-          <td><div class="mono">${esc(p.code || ('#' + o.productCodeId))}</div><div class="ss-sub">${esc(p.name || '')}</div></td>
-          <td class="mono" style="text-align:right;">${esc(fmtTr(o.targetQuantity))}</td>
-          <td class="mono" style="text-align:right;">${esc(z.isEmriVar ? fmtTr(z.uretilen) : dash)}</td>
-          <td class="mono" style="text-align:right;">${esc(z.isEmriVar ? fmtTr(z.kalan) : dash)}</td>
-          <td class="mono"${overdue ? ' style="color:var(--color-danger);"' : ''}>${esc(o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash)}</td>
-          <td class="mono">${esc(z.eta ? fmtDateTR(fmtISO(z.eta)) : dash)}</td>
-          <td>
-            <span class="ss-badge ss-badge-${tone}">${esc(tStatus(o.status))}</span>
-            <div class="ss-prog"${z.isEmriVar ? hk('orderRouteLastStepPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, seq: z.lastSeq, orderNo: o.orderNo || '' }) : ''}><span class="ss-prog-bar"><i style="width:${z.isEmriVar ? Math.min(z.pct, 100) : 0}%; background:${badgeColor(tone)};"></i></span><span class="mono ss-prog-pct">${z.isEmriVar ? '%' + z.pct : dash}</span></div>
-          </td>
-          <td>${risk ? `<span class="ss-badge ss-badge-${risk.cls}">${esc(risk.text)}</span>` : ''}</td>
-          <td>${woCell}</td>
-          <td class="ss-c-actions">
-            <div class="ss-acts">
-              <button class="btn btn-ghost btn-sm" data-viewwo="${o.id}">${esc(t('uo.viewWo'))}</button>
-              ${canWrite ? `<button class="btn btn-primary btn-sm" data-openwo="${o.id}">${esc(t('uo.openWo'))}</button>` : ''}
-              ${canWrite ? `<button class="btn btn-ghost btn-sm" data-edit="${o.id}">${esc(t('action.edit'))}</button>` : ''}
-              ${canWrite ? `<button class="btn btn-danger btn-sm" data-del="${o.id}">${esc(t('action.delete'))}</button>` : ''}
-            </div>
-          </td>
-        </tr>`;
-    }).join('');
+    const host = container.querySelector('#uo-table');
+    host.innerHTML = '';
+    if (!list.length) { host.appendChild(emptyState({ title: t('uo.empty') })); return; }
 
-    container.querySelector('#uo-table').innerHTML = `
-      <div class="ss-tablewrap"><table class="ss-table" style="min-width:1400px;">
-        <thead><tr>${head}</tr></thead>
-        <tbody>${list.length ? rows : `<tr><td colspan="${COLUMNS.length + 1}" class="ss-empty">${esc(t('uo.empty'))}</td></tr>`}</tbody>
-      </table></div>`;
-
-    container.querySelectorAll('.ss-th').forEach(th => th.addEventListener('click', () => {
-      const k = th.dataset.key; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; } paint();
+    const infos = new Map(list.map(o => [o.id, info(o)]));
+    const box = el('div', 'has-cards');
+    const wrap = el('div', 'table-wrap');
+    wrap.innerHTML = `<table class="table uo-t">
+      <thead><tr>
+        <th scope="col">${esc(t('uo.colOrder'))}</th><th scope="col">${esc(t('uo.colProduct'))}</th>
+        <th scope="col">${esc(t('uo.colQty'))}</th><th scope="col">${esc(t('uo.colDue'))}</th>
+        <th scope="col">${esc(t('uo.colStage'))}</th><th scope="col" class="actions" aria-label="${esc(t('uo.colActions'))}"></th>
+      </tr></thead>
+      <tbody>${list.map(o => rowHtml(o, infos.get(o.id))).join('')}</tbody></table>`;
+    wrap.querySelectorAll('tr[data-id]').forEach(tr => {
+      const o = orders.find(x => x.id === Number(tr.dataset.id));
+      const items = menuItems(o);
+      if (items.length) tr.querySelector('.uo-act').appendChild(rowMenu(items, { label: t('uo.menuAria', { no: o.orderNo || '' }) }));
+    });
+    box.appendChild(wrap);
+    box.appendChild(mobileCards(list, {
+      rowId: (o) => o.id,
+      title: (o) => `<span class="mono">${esc(o.orderNo || t('common.dash'))}</span>`,
+      sub: (o) => esc(subOf(o)),
+      fields: [
+        { label: () => t('uo.colProduct'), html: (o) => productHtml(o), wide: true },
+        { label: () => t('uo.colQty'), html: (o) => qtyHtml(o, infos.get(o.id)), wide: true },
+        { label: () => t('uo.colDue'), html: (o) => dueHtml(o, infos.get(o.id)), wide: true },
+        { label: () => t('uo.colStage'), html: (o) => stageHtml(o, infos.get(o.id)), wide: true },
+      ],
+      menu: (o) => menuItems(o),
     }));
-    container.querySelectorAll('[data-viewwo]').forEach(b => b.addEventListener('click', () => { location.hash = `#work-orders?id=${b.dataset.viewwo}`; }));
-    if (canWrite) {
-      container.querySelectorAll('[data-openwo]').forEach(b => b.addEventListener('click', () => { const o = orders.find(x => x.id === Number(b.dataset.openwo)); if (o) openWoModal(o); }));
-      container.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { const o = orders.find(x => x.id === Number(b.dataset.edit)); if (o) openForm(o); }));
-      container.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { const o = orders.find(x => x.id === Number(b.dataset.del)); if (o) remove(o); }));
-    }
+    // Bekleyen siparişte Aşama'nın altındaki "İş emri aç" (tablo satırı ve telefon kartı)
+    box.querySelectorAll('[data-openwo]').forEach(b => b.addEventListener('click', () => {
+      const o = orders.find(x => x.id === Number(b.closest('[data-id]')?.dataset.id));
+      if (o) openWoModal(o);
+    }));
+    host.appendChild(box);
   }
 
+  // Satır için hazır özet + aşama (hesap summary()'de; burada yalnız sunum).
+  function info(o) {
+    const z = summary(o);
+    const started = z.wos.some(w => (producedByWo.get(w.id) || 0) > 0);
+    const stage = stageOf({ shipped: o.status === 'Sevk Edildi', finished: z.tamamMi, started, hasWorkOrders: z.isEmriVar });
+    return { z, st: stepCounts(o), stage };
+  }
+
+  function rowHtml(o, x) {
+    return `<tr data-id="${o.id}">
+      <td class="uo-c-o"><b class="mono">${esc(o.orderNo || t('common.dash'))}</b>${cellSub(esc(subOf(o)))}</td>
+      <td class="uo-c-p">${productHtml(o)}</td>
+      <td class="uo-c-q">${qtyHtml(o, x)}</td>
+      <td class="uo-c-d">${dueHtml(o, x)}</td>
+      <td class="uo-c-s">${stageHtml(o, x)}</td>
+      <td class="actions"><div class="uo-act"></div></td>
+    </tr>`;
+  }
+
+  function subOf(o) { return [o.source ? t('src.' + o.source) : '', o.customer || ''].filter(Boolean).join(' · '); }
+  function cellSub(html, cls = '') { return html ? `<span class="cell-sub${cls ? ' ' + cls : ''}">${html}</span>` : ''; }
+
+  function productHtml(o) {
+    const p = products.byId.get(o.productCodeId) || {};
+    return `<span class="mono">${esc(p.code || ('#' + o.productCodeId))}</span>${cellSub(esc(p.name || ''))}`;
+  }
+
+  // Üretilen / hedef: son rota adımı (summary). İş emri yoksa yalnız hedef.
+  function qtyHtml(o, x) {
+    const z = x.z;
+    if (!z.isEmriVar) return `<span class="uo-qt"><span class="mono">${esc(t('uo.qtyOf', { done: t('common.dash'), target: fmtTr(z.hedef) }))}</span></span>`;
+    return `<div class="uo-pg"${hk('orderRouteLastStepPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, seq: z.lastSeq, orderNo: o.orderNo || '' })}>` +
+      progressBar(z.pct, { tone: z.tamamMi ? 'ok' : '' }) +
+      `<span class="uo-qt"><span class="mono">${esc(t('uo.qtyOf', { done: fmtTr(z.uretilen), target: fmtTr(z.hedef) }))}</span>` +
+      `<span class="mono">%${z.pct}</span></span></div>`;
+  }
+
+  // Teslim: istenen tarih (geçtiyse kırmızı) + tahmini bitiş ve gecikme / kapasite uyarısı.
+  function dueHtml(o, x) {
+    const z = x.z;
+    const overdue = !z.tamamMi && z.due && z.due < today;
+    const date = o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : t('common.dash');
+    let line = '';
+    let cls = '';
+    if (o.status === 'İptal') line = '';
+    else if (z.tamamMi) { line = t('uo.dueDone'); cls = 'r-ok'; }
+    else {
+      const parts = [];
+      if (z.eta) {
+        parts.push(t('uo.etaShort', { date: shortDate(z.eta) }));
+        if (z.due) { const n = daysBetween(z.due, z.eta); parts.push(n > 0 ? t('wo.lateDays', { n }) : t('wo.onTime')); }
+      }
+      if (z.kapasiteYetersiz) parts.push(t('uo.capShort'));
+      line = parts.join(' · ');
+      cls = z.riskli || z.kapasiteYetersiz ? 'r-da' : '';
+    }
+    return `<span class="mono${overdue ? ' r-da' : ''}">${esc(date)}</span>${cellSub(esc(line), cls)}`;
+  }
+  // Bu yılsa "22.12", değilse "04.01.2027".
+  function shortDate(d) {
+    const s = fmtDateTR(fmtISO(d));
+    return d.getFullYear() === today.getFullYear() ? s.slice(0, 5) : s;
+  }
+
+  // Aşama (5 parça, veriden) + saklanan 9 aşamalı durum. İptal: yalnız rozet.
+  function stageHtml(o, x) {
+    if (o.status === 'İptal') return `<span class="status-badge neutral">${esc(tStatus(o.status))}</span>`;
+    const sub = x.stage === 3 ? t('wo.stepsDone', { d: x.st.done, n: x.st.n })
+      : x.stage === 2 ? t('uo.notStarted')
+      : x.stage === 4 && o.source === 'satis' ? t('uo.waitShip') : '';
+    const openBtn = canWrite && isOpen(o) && !x.z.isEmriVar
+      ? `<button type="button" class="btn btn-sm btn-primary uo-openwo" data-openwo>${esc(t('uo.openWo'))}</button>` : '';
+    return stageBar(x.stage, { sub }).outerHTML + cellSub(esc(t('uo.statusLine', { s: tStatus(o.status) }))) + openBtn;
+  }
+
+  function menuItems(o) {
+    return [
+      { label: t('uo.viewWo'), onClick: () => { location.hash = `#work-orders?id=${o.id}`; } },
+      canWrite ? { label: t('uo.openWo'), onClick: () => openWoModal(o) } : null,
+      canWrite ? { label: t('action.edit'), onClick: () => openForm(o) } : null,
+      canWrite ? { label: t('action.delete'), danger: true, onClick: () => remove(o) } : null,
+    ].filter(Boolean);
+  }
+
+  // Tablo satırı ve telefon kartı (hangisi görünüyorsa) — #orders?id= ve iş emri açımı sonrası.
   function focusRow(id) {
-    const tr = container.querySelector(`#uo-table tr[data-id="${id}"]`);
-    if (tr) { tr.scrollIntoView({ block: 'center' }); tr.classList.add('row-flash'); setTimeout(() => tr.classList.remove('row-flash'), 1600); }
+    container.querySelectorAll(`#uo-table [data-id="${id}"]`).forEach(n => {
+      n.scrollIntoView({ block: 'center' });
+      n.classList.add('row-flash');
+      setTimeout(() => n.classList.remove('row-flash'), 1600);
+    });
   }
 
   async function reload() {
@@ -298,14 +348,14 @@ export async function viewOrders(container, params) {
     const mo = steps.map(s => ({ ...s, picks: [s.activeWc], variantValue: '' }));
 
     const bd = el('div', 'uo-modal-backdrop');
-    bd.innerHTML = `<div class="uo-modal" style="width:720px; max-width:100%;">
-      <div class="uo-modal-head"><span class="uo-modal-title">${esc(t('uo.openTitle', { no: order.orderNo || '' }))}</span><button class="btn btn-ghost" data-x>×</button></div>
+    bd.innerHTML = `<div class="uo-modal uo-modal-lg" role="dialog" aria-modal="true" aria-labelledby="uo-wo-title">
+      <div class="uo-modal-head"><span class="uo-modal-title" id="uo-wo-title">${esc(t('uo.openTitle', { no: order.orderNo || '' }))}</span>${closeBtn()}</div>
       <div class="uo-modal-body">
-        <div class="text-muted" style="font-size:13px; margin-bottom:14px;">${esc(t('uo.openHelp'))}</div>
+        <p class="uo-help">${esc(t('uo.openHelp'))}</p>
         <div id="uo-steps"></div>
       </div>
       <div class="uo-modal-foot">
-        <span class="mono text-muted" id="uo-wo-count" style="margin-right:auto;"></span>
+        <span class="mono text-muted uo-wo-count" id="uo-wo-count"></span>
         <button class="btn btn-secondary" data-x>${esc(t('action.cancel'))}</button>
         <button class="btn btn-primary" id="uo-wo-save">${esc(t('uo.openConfirm'))}</button>
       </div>
@@ -422,8 +472,8 @@ export async function viewOrders(container, params) {
   function openForm(row) {
     const editing = !!row;
     const bd = el('div', 'uo-modal-backdrop');
-    bd.innerHTML = `<div class="uo-modal" style="width:640px; max-width:100%;">
-      <div class="uo-modal-head"><span class="uo-modal-title">${esc(t(editing ? 'uo.editTitle' : 'uo.newTitle'))}</span><button class="btn btn-ghost" data-x>×</button></div>
+    bd.innerHTML = `<div class="uo-modal uo-modal-md" role="dialog" aria-modal="true" aria-labelledby="uo-f-title">
+      <div class="uo-modal-head"><span class="uo-modal-title" id="uo-f-title">${esc(t(editing ? 'uo.editTitle' : 'uo.newTitle'))}</span>${closeBtn()}</div>
       <div class="uo-modal-body">
         <div class="field"><label>${esc(t('field.product'))} <span class="req">*</span></label><div id="uo-f-product"></div></div>
         <div id="uo-f-preview" class="uo-preview"></div>
@@ -444,7 +494,7 @@ export async function viewOrders(container, params) {
             <select class="input" id="uo-f-status">${statuses.map(s => `<option value="${esc(s)}"${(row?.status || statuses[0]) === s ? ' selected' : ''}>${esc(tStatus(s))}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>${esc(t('field.note'))}</label><input type="text" class="input" id="uo-f-note" value="${esc(row?.note || '')}"></div>
-        <div class="uo-form-err" id="uo-f-err" style="display:none;"></div>
+        <div class="uo-form-err" id="uo-f-err" role="alert" hidden></div>
       </div>
       <div class="uo-modal-foot">
         <button class="btn btn-secondary" data-x>${esc(t('action.cancel'))}</button>
@@ -494,7 +544,11 @@ export async function viewOrders(container, params) {
     });
   }
 
-  function showErr(el2, msg) { el2.textContent = msg; el2.style.display = ''; }
+  function showErr(el2, msg) { el2.textContent = msg; el2.hidden = false; }
+  // Pencere kapatma: ortalanmış SVG ×
+  function closeBtn() {
+    return `<button type="button" class="btn btn-ghost btn-ico" data-x aria-label="${esc(t('action.close'))}">${icon('close', 18)}</button>`;
+  }
 
   // Üretim/stok siparişi için takip no: SP-<yıl>-<sıra>.
   function nextOrderNo() {
@@ -515,7 +569,3 @@ export async function viewOrders(container, params) {
 }
 
 function el(tag, cls, html) { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
-function badgeColor(cls) {
-  return cls === 'success' ? 'var(--color-success)' : cls === 'danger' ? 'var(--color-danger)'
-    : cls === 'warning' ? 'var(--color-warning)' : cls === 'neutral' ? 'var(--color-neutral-500)' : 'var(--color-accent-500)';
-}

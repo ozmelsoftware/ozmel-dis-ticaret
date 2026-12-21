@@ -217,6 +217,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
 - **Üretim Girişi özeti:** tasarımın "2 dolduruldu · 6 bekliyor" sayısı kaydedilmemiş satırları
   sayıyor (toplu kayıt). Satır başına kayıt kaldığı için sayı "girildi" oldu: bu vardiyada en az bir
   kaydı olan iş. Başlıktaki vardiya yüzdesi (`shiftHeaderPct`, hesap kutulu) tasarımda yok ama kaldı.
+- **Üretim Siparişleri sayaçları:** tasarımda "Üretimde = iş emri açık, hedefe ulaşmadı", "Tamamlandı
+  = hedef adet üretildi". Bugünkü tanımlar kaldı: Üretimde = açık (durumu Tamamlandı / İptal değil) ve
+  iş emri olan; Tamamlandı = durumu Tamamlandı. Eski "Aktif" sayacı (bütün açıklar) Üretimde + İş emri
+  bekliyor diye ikiye ayrıldı; Tümü = Üretimde + İş emri bekliyor + Tamamlandı + İptal. Termin riski
+  aynı (tahmini bitiş teslimden sonra ya da kapasite yetmiyor).
+- **Üretim Siparişleri aşama çubuğu:** yeni sunum, yeni hesap yok. Aşama veriden: durum Sevk Edildi →
+  5; son adım hedefe ulaştı ya da durum Tamamlandı → 4; herhangi bir iş emrinde üretim var → 3; iş emri
+  var → 2; yoksa 1. "x / y adım bitti" İş Emirleri'yle aynı kural. Çubuk ve yüzde bugünkü son adım
+  hesabı (`orderRouteLastStepPct`); tahmini bitişin açıklaması bugünkü hesabı anlatıyor (son 7 kayıt).
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -253,6 +262,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   seçildi" notu kalktı (vardiya hâlâ saate göre seçilir). Tarih alanı tarayıcının tarih seçicisi
   (tasarımda yazı alanı). Operatör seçiminde sicil no yok (yalnız ad). ≤900 px'te kartlar (tasarımın
   tablet kartı); tabletteki "+ 3 makine daha" katlaması yok, bütün kartlar görünür.
+- **Üretim Siparişleri:** saklanan 9 aşamalı durum, Aşama çubuğunun altında "Durum: …" satırı olarak
+  kaldı (karar: 9 aşamayı koru; tasarımda yok). İptal siparişte çubuk yerine "İptal" rozeti. Ayrı
+  Risk sütunu yok: "kapasite yetmiyor" ve "N gün geç" Teslim'in alt satırında. Tamamlanan siparişte
+  "05.12'de bitti" yerine "bitti" (bitiş tarihi tutulmuyor). "Sevk bekliyor" yalnız satış
+  siparişinde (stok / üretim siparişi sevk edilmez). İş emri olmayan açık siparişte Aşama'nın altında
+  "İş emri aç" düğmesi (tasarımda yalnız ⋯; açıklama bu eylemi öne çıkarıyor). Sütun başlığına
+  tıklayıp sıralama kalktı; sıra açık → iptal → tamamlandı, her grupta teslime göre. Kaynak ve
+  müşteri sipariş no'nun altında ("Satış · Mosdorfer CCL"). Pencerelerde × simgesi SVG, ortalı.
+  Telefonda kartlar (≤600 px).
 
 ## Sıra ve teslim
 

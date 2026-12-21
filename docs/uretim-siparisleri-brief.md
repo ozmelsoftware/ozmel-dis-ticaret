@@ -1,5 +1,10 @@
 # Claude Code brief — Üretim Siparişleri v2 (mevcut ekranın yenilenmesi)
 
+> **21.12.2026:** liste görünümü Claude Design tuvaline (`UretimSiparisleri.dc.html`, Mobil) geçti —
+> bkz. `docs/yeni-tasarim-brief.md` ekran 5. 4 KPI → 5 sayaç-filtre, 11 sütun → 6 (aşama çubuğu +
+> "Durum: …" satırı, Teslim altında tahmini bitiş / gecikme / kapasite), satır işlemleri ⋯ menüsünde,
+> sütun sıralaması yok. Hesaplar, İş Emri Aç penceresi ve form DEĞİŞMEDİ (yalnız × simgesi).
+
 Tasarım kaynağı: `tasarim/Uretim-Siparisleri-v2.dc.html`
 Referans mantık: `docs/referans/v78.html` → `viewOrders()`
 
