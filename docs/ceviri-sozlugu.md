@@ -617,6 +617,47 @@ anahtarlar: `ug.subtitle`, `ug.shiftAuto`, `ug.shiftManual`, `ug.daySummary`, `u
 | uo.howQtyT / uo.howQty | Üretilen / hedef / rotanın son adımından çıkan (bitmiş) adettir. Ara adımlardaki ilerleme "8 / 10 adım bitti" diye yazılır; … | Produced / target / is the finished quantity coming out of the last route step. … |
 | uo.howEtaT / uo.howEta | Tahmini bitiş / son adımın son 7 üretim kaydının ortalama hızıyla kalan adetten hesaplanır. … "Kapasite yetmiyor": kalan adet, darboğaz makinenin günlük kapasitesiyle teslime kadar bitmez. | Estimated finish / is calculated from the remaining quantity at the average rate of the last step's last 7 production records. … |
 
+### Kapasite Analizi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 6)
+
+Başlık altı uzun açıklama; 6 sayaç-filtre (öneri türü); 11 sıralanabilir sütun + Uygula → 7 sütun
+(Ürün · operasyon, Makine, Tanımlı / gün, Gerçek / gün, Fark, Duruş payı, Öneri). Gün ve kayıt sayısı
+Makine'nin, duruşlu günlük Gerçek'in alt satırına geçti; toplam adet sütunu kalktı. "Nasıl
+hesaplanıyor?" ve "Hesaba katılmayan kayıtlar" katlanır kutu. Hesaplar değişmedi. Değeri değişen
+anahtarlar yukarıdaki Kapasite Analizi tablosunda güncel. Kaldırılan anahtarlar: `ka.subtitle`, `ka.methodHtml`, `ka.colProduct`, `ka.colOperation`, `ka.colDay`, `ka.colTotal`, `ka.colDowntimeless`, `ka.colRecords`, `ka.colQty`, `ka.rowCount`, `ka.exclTitle`.
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ka.desc | Her makinenin gerçekte günde kaç adet çıkardığını üretim kayıtlarından hesaplar ve sistemde tanımlı kapasiteyle karşılaştırır. Fark büyükse ne yapılacağını önerir. | Calculates from production records how many pieces each machine actually makes per day and compares it with the capacity defined in the system. When the gap is large, it suggests what to do. |
+| ka.modeAria | Dönem | Period |
+| ka.machineAria | Makine seç | Select machine |
+| ka.cAll | Tümü | All |
+| ka.cAllD | Ürün · operasyon · makine | Product · operation · machine |
+| ka.cOk | Uygun | OK |
+| ka.cOkD | Tanımlıdan fark en çok %10 | Within 10% of the defined value |
+| ka.cLower | Düşürülmeli | Should be lowered |
+| ka.cLowerD | Makine tanımlı kadar yapamıyor | The machine cannot reach the defined rate |
+| ka.cRaise | Artırılmalı | Should be raised |
+| ka.cRaiseD | Makine tanımlıdan fazlasını yapıyor | The machine does more than defined |
+| ka.cUndef | Tanımsız | Undefined |
+| ka.cUndefD | Kapasite hiç girilmemiş | No capacity entered |
+| ka.cLow | Az veri | Little data |
+| ka.cLowD | En az {min} üretim günü yok | Fewer than {min} production days |
+| ka.colProdOp | Ürün · operasyon | Product · operation |
+| ka.daysRecords | {g} gün · {k} kayıt | {g} days · {k} records |
+| ka.withDowntime | duruşlarla {n} | with downtime {n} |
+| ka.nQty | {n} adet | {n} pcs |
+| ka.howTitle | Nasıl hesaplanıyor? | How is it calculated? |
+| ka.howDayT | 1 gün | 1 day |
+| ka.howDay | = sabah {sabah} dk + öğleden sonra {ogle} dk = {gun} dk net çalışma (molalar hariç). Mesai vardiyası hesaba katılmaz. | = morning {sabah} min + afternoon {ogle} min = {gun} min net working time (breaks excluded). The overtime shift is not counted. |
+| ka.howRateT | Gerçek / gün | Actual / day |
+| ka.howRate | = toplam adet ÷ (planlı süre − duruş süresi) × 1 gün; yani makine hiç durmasaydı günde kaç adet yapardı. Altındaki "duruşlarla" sayısı duruşlar dahil gerçekleşendir (toplam adet ÷ planlı süre × 1 gün). | = total quantity ÷ (planned time − downtime) × 1 day, i.e. how many pieces the machine would make per day if it never stopped. The "with downtime" figure below it is the actual rate including downtime (total quantity ÷ planned time × 1 day). |
+| ka.howShare | Aynı makinede aynı gün ve vardiyada birden çok iş emri çalıştıysa vardiya süresi eşit bölünür; bu paylaşım satırın süresinin %30 ve üstündeyse satırda ⚑ uyarısı çıkar. | If several work orders ran on the same machine on the same day and shift, the shift time is split equally; if this sharing is 30% or more of the row's time, the row shows a ⚑ warning. |
+| ka.howSugT | Öneri | Suggestion |
+| ka.howSug | duruşsuz günlük değerin en yakın 50 katına yuvarlanmış hâlidir; yalnız en az {min} üretim günü olan satırlarda ve fark ±%10 sınırını aşınca çıkar. "Uygula" tanımlı kapasiteyi bu değerle günceller. | is the downtime-free daily rate rounded to the nearest 50; it appears only on rows with at least {min} production days and when the gap exceeds ±10%. "Apply" updates the defined capacity with this value. |
+| ka.excIntro | Stok girişi ya da iş emri kapatmak için yapılmış kayıtlar gerçek üretim hızını bozar; bu tarihler hesaptan çıkarılır. | Records made for stock entry or to close a work order distort the real production rate; these dates are left out of the calculation. |
+| ka.exclSum | Hesaba katılmayan kayıtlar · {d} tarih, {n} kayıt | Excluded records · {d} dates, {n} records |
+| ka.excSave | Hariç tut | Exclude |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):
@@ -845,63 +886,52 @@ Operatörler ekranı iki sekme (`localStorage: ozmel.opr.tab`): **Operatör List
 | Anahtar | Türkçe | English |
 |---|---|---|
 | menu.kapasite-analizi | Kapasite Analizi | Capacity Analysis |
-| ka.subtitle | Gerçekleşen üretimden makine/ürün/operasyon başına günlük kapasiteyi hesaplar, tanımlı kapasiteyle karşılaştırır ve öneri verir. | Estimates daily capacity per machine/product/operation from actual production, compares it with defined capacity and suggests a value. |
 | ka.emptyNoProd | Henüz üretim kaydı yok | No production records yet |
 | ka.emptyNoProdHint | Üretim Girişi'nden kayıt girildiğinde kapasite analizi burada görünür. | Capacity analysis appears here once records are entered from Production Entry. |
 | ka.emptyNoWh | Çalışma saatleri tanımlı değil | Working hours not defined |
 | ka.emptyNoWhHint | Önce Çalışma Saatleri modülünden vardiya saatlerini girin. | First enter shift hours from the Working Hours module. |
-| ka.modeAll | Tüm Zamanlar | All Time |
+| ka.modeAll | Tüm zamanlar | All time |
 | ka.modeMonthly | Aylık | Monthly |
 | ka.modeWeekly | Haftalık | Weekly |
-| ka.shownValue | Gösterilen değer: | Shown value: |
+| ka.shownValue | Gösterilen değer | Shown value |
 | ka.valDowntimeless | Duruşsuz günlük | Downtime-free daily |
 | ka.valActual | Gerçekleşen günlük (duruşlu) | Actual daily (with downtime) |
 | ka.allMachines | Tüm makineler | All machines |
 | ka.searchPlaceholder | Ürün / operasyon ara | Search product / operation |
-| ka.methodHtml | <b>Nasıl hesaplanıyor?</b> "Günlük" = bir tam gün (Sabah {sabah} dk + Öğleden Sonra {ogle} dk = {gun} dk net, mola hariç). <b>Gerçekleşen günlük (duruşlu)</b> = toplam adet ÷ planlı vardiya süresi × tam gün. <b>Duruşsuz günlük</b> = toplam adet ÷ (planlı süre − duruş) × tam gün. Aynı makinede aynı gün ve vardiyada birden çok iş emri çalıştıysa süre eşit bölünür. Mesai vardiyası hesaba katılmaz. <b>Öneri</b>, duruşsuz değer tanımlıdan %10'dan fazla saptığında ve en az {min} üretim günü olan satırlarda çıkar. | <b>How is it calculated?</b> "Daily" = one full day (Morning {sabah} min + Afternoon {ogle} min = {gun} min net, breaks excluded). <b>Actual daily (with downtime)</b> = total qty ÷ planned shift time × full day. <b>Downtime-free daily</b> = total qty ÷ (planned time − downtime) × full day. If several work orders ran on the same machine on the same day and shift, the shift time is split equally. The overtime shift is not counted. A <b>suggestion</b> appears where the downtime-free value deviates more than 10% from the defined value, and on rows with at least {min} production days. |
-| ka.colProduct | ÜRÜN | PRODUCT |
-| ka.colOperation | OPERASYON | OPERATION |
-| ka.colMachine | MAKİNE | MACHINE |
-| ka.colDay | GÜN | DAYS |
-| ka.colTotal | TOPLAM ADET | TOTAL QTY |
-| ka.colDefined | TANIMLI GÜNLÜK | DEFINED DAILY |
-| ka.colDefinedShort | TANIMLI | DEFINED |
-| ka.colActual | GERÇEKLEŞEN GÜNLÜK (DURUŞLU) | ACTUAL DAILY (WITH DOWNTIME) |
-| ka.colDowntimeless | DURUŞSUZ GÜNLÜK | DOWNTIME-FREE DAILY |
-| ka.colDowntimePct | DURUŞ % | DOWNTIME % |
-| ka.colDiff | FARK | DIFF |
-| ka.colSuggestion | ÖNERİ | SUGGESTION |
-| ka.colDate | TARİH | DATE |
-| ka.colRecords | KAYIT | RECORDS |
-| ka.colQty | ADET | QTY |
-| ka.colNote | AÇIKLAMA | NOTE |
+| ka.colMachine | Makine | Machine |
+| ka.colDefined | Tanımlı / gün | Defined / day |
+| ka.colDefinedShort | Tanımlı | Defined |
+| ka.colActual | Gerçek / gün | Actual / day |
+| ka.colDowntimePct | Duruş payı | Downtime share |
+| ka.colDiff | Fark | Gap |
+| ka.colSuggestion | Öneri | Suggestion |
+| ka.colDate | Tarih | Date |
+| ka.colNote | Açıklama | Note |
 | ka.nRecords | {n} kayıt | {n} records |
 | ka.nDays | {n} gün | {n} days |
 | ka.undefined | tanımsız | undefined |
 | ka.noMatch | Filtreye uyan kayıt yok. | No records match the filter. |
-| ka.rowCount | {n} satır · ürün + operasyon + makine bazında | {n} rows · by product + operation + machine |
 | ka.weeklyHint | Sütun başlığı haftanın pazartesi günüdür (gün.ay). Hücrenin altındaki sayı o dönemdeki üretim günü sayısıdır. Renk: tanımlı kapasiteye göre — yeşil ±%10, kırmızı düşük, mavi yüksek. | Column header is the Monday of the week (day.month). The number below each cell is the production days in that period. Color: vs defined capacity — green ±10%, red low, blue high. |
 | ka.monthlyHint | Hücrenin altındaki sayı o dönemdeki üretim günü sayısıdır. Renk: tanımlı kapasiteye göre — yeşil ±%10, kırmızı düşük, mavi yüksek. | The number below each cell is the production days in that period. Color: vs defined capacity — green ±10%, red low, blue high. |
-| ka.shareWarn | ⚑ %{p} süre paylaşımlı | ⚑ {p}% time shared |
-| ka.shareWarnTitle | Bu satırın süresinin %{p}'i aynı makinede aynı vardiyada başka iş emirleriyle paylaşıldı; makine birden fazla tezgâhı temsil ediyorsa rakam yüksek çıkabilir, uygulamadan önce doğrulayın. | {p}% of this row's time was shared with other work orders on the same machine and shift; if the machine represents multiple stations the figure may be high — verify before applying. |
+| ka.shareWarn | ⚑ süre paylaşımı %{p} — sonuç şişmiş olabilir | ⚑ time shared {p}% — result may be inflated |
+| ka.shareWarnTitle | Bu satırda sürenin %{p} kadarı aynı makinede aynı vardiyada başka iş emirleriyle paylaşıldı; makine birden fazla tezgâhı temsil ediyorsa rakam yüksek çıkabilir, uygulamadan önce doğrulayın. | {p}% of this row's time was shared with other work orders on the same machine and shift; if the machine represents multiple stations the figure may be high — verify before applying. |
 | ka.apply | Uygula | Apply |
 | ka.sugOk | Uygun | OK |
-| ka.sugLower | Düşür → {n} | Lower → {n} |
-| ka.sugRaise | Artır → {n} | Raise → {n} |
-| ka.sugDefine | Tanımla → {n} | Define → {n} |
+| ka.sugLower | Tanımlıyı düşür: | Lower the defined value to |
+| ka.sugRaise | Tanımlıyı artır: | Raise the defined value to |
+| ka.sugDefine | Tanımla: | Define as |
 | ka.sugLowData | Az veri | Low data |
-| ka.sugLowDataTitle | Güvenilir sonuç için en az {n} üretim günü gerekir | At least {n} production days are needed for a reliable result |
-| ka.exclTitle | Analize dahil edilmeyen kayıtlar | Records excluded from analysis |
+| ka.sugLowDataTitle | öneri için en az {n} üretim günü gerekir | at least {n} production days are needed for a suggestion |
 | ka.included | Hesaba katılan: {k} üretim kaydı, {g} gün | Included: {k} production records, {g} days |
 | ka.noExclusions | Hariç tutulan tarih yok. | No excluded dates. |
-| ka.includeBack | Dahil et | Include |
+| ka.includeBack | Hesaba geri kat | Count again |
 | ka.excNotePlaceholder | Açıklama (örn. stok girişi) | Note (e.g. stock entry) |
-| ka.excAdd | + Tarihi Hariç Tut | + Exclude Date |
+| ka.excAdd | + Tarih hariç tut | + Exclude a date |
 | ka.noteFilter | Notunda "iş emri kapamak için" veya "giriş yapılmıştır" geçen kayıtları da hariç tut ({n} kayıt, {adet} adet) | Also exclude records whose note contains "iş emri kapamak için" or "giriş yapılmıştır" ({n} records, {adet} pcs) |
 | ka.excludedSummary | Ayrıca {bos} boş kaydedilmiş satır (0 adet, duruşsuz) ve {mesai} mesai kaydı hesaba katılmadı. Tarihlerin toplam hariç kayıt sayısı: {tar}. | Also {bos} empty rows (0 qty, no downtime) and {mesai} overtime records were not counted. Total excluded records across dates: {tar}. |
 | ka.applyTitle | Kapasite güncellensin mi? | Update capacity? |
 | ka.applyBody | {urun} · {makine} — Tanımlı günlük kapasite {n} adet olarak güncellenecek. Bu rakam haftalık plan hedeflerini ve verimlilik hesabını etkiler. | {urun} · {makine} — Defined daily capacity will be updated to {n} pcs. This figure affects weekly plan targets and the productivity calculation. |
-| ka.applyShareWarn | ⚠ Bu satırın süresinin %{p}'i başka iş emirleriyle paylaşıldı; rakamı doğrulayın. | ⚠ {p}% of this row's time was shared with other work orders; verify the figure. |
+| ka.applyShareWarn | ⚠ Bu satırda sürenin %{p} kadarı başka iş emirleriyle paylaşıldı; rakamı doğrulayın. | ⚠ {p}% of this row's time was shared with other work orders; verify the figure. |
 | ka.applyConfirm | Güncelle | Update |
 | ka.applied | Kapasite {n} olarak güncellendi | Capacity updated to {n} |
 | ka.excDatePick | Tarih seçin | Select a date |

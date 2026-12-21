@@ -1,5 +1,10 @@
 # Brief — Kapasite Analizi (yeni modül)
 
+> **21.12.2026:** görünüm Claude Design tuvaline (`KapasiteAnalizi.dc.html`, Mobil) geçti — bkz.
+> `docs/yeni-tasarim-brief.md` ekran 6. 6 sayaç-filtre (öneri türü), 11 sütun → 7, "Nasıl
+> hesaplanıyor?" ve "Hesaba katılmayan kayıtlar" katlanır kutu, sütun sıralaması yok, telefonda kart.
+> Hesaplar, Uygula yazımı ve hariç tarih ekle / kaldır DEĞİŞMEDİ.
+
 Kaynak: referans `docs/referans/2026-10-13.html` → `viewKapasiteAnalizi` + yardımcıları.
 Tasarım: `Kapasite Analizi.html` (Claude Design, index'le birebir).
 Fark analizi: `docs/staging-v81-fark.md` §1.

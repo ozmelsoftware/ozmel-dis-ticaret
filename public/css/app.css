@@ -1029,6 +1029,42 @@ button.ug-chip-b { cursor: var(--imlec-el); }
   .uo-openwo { min-height: 44px; }
 }
 
+/* — Kapasite Analizi (yeni tasarım, ekran 6): 6 sayaç-filtre · 7 sütun · hariç kayıtlar katlanır — */
+.ka-tools { gap: 10px; }
+.ka-sp { flex: 1; }
+.ka-tools select.input { width: auto; max-width: 240px; }
+.ka-tools .search { flex: 0 1 260px; }
+.ka-t { min-width: 900px; }
+.ka-t td, .ka-mt td { vertical-align: top; }
+.ka-t .num, .ka-mt .num { text-align: right; }
+.ka-t th:nth-child(1) { width: 18%; }
+.ka-t th:nth-child(2) { width: 20%; }
+.ka-c-sug { min-width: 230px; }
+.ka-sug { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ka-sug .btn { white-space: nowrap; }
+.ka-mt { min-width: 640px; }
+.ka-mt td:first-child, .ka-mt td:nth-child(2) { white-space: nowrap; }
+.ka-note { display: block; margin: 0 0 var(--space-3); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.ka-exc { margin-top: var(--space-4); }
+.ka-exc-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ka-exc-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 6px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-ctl); font-size: 13.5px; }
+.ka-exc-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ka-exc-form .input[type="date"] { width: auto; }
+.ka-exc-form .input[type="text"] { flex: 1 1 240px; min-width: 0; }
+.ka-chk { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; font-weight: 400; cursor: pointer; }
+.ka-chk input { margin-top: 3px; }
+.ka-exc .ka-note { margin: 0; }
+@media (max-width: 600px) {
+  .ka-tools .seg { display: flex; flex: 1 1 100%; }
+  .ka-tools .seg-opt { flex: 1 1 0; justify-content: center; min-height: 44px; white-space: nowrap; }
+  .ka-sp { display: none; }
+  .ka-tools select.input, .ka-tools .search { flex: 1 1 100%; max-width: none; }
+}
+@media (pointer: coarse) {
+  .ka-chk input { width: 20px; height: 20px; }
+}
+
 /* — üretim raporu (salt okunur pano) — */
 .ur-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .ur-modes { display: flex; gap: 4px; }

@@ -1,11 +1,15 @@
-// Kapasite Analizi — v2 modülü (yeni ekran). Tasarım: "Kapasite Analizi.html" / referans v81
-// viewKapasiteAnalizi. Gerçekleşen üretimden (production) makine/ürün/operasyon başına GÜNLÜK
-// kapasiteyi hesaplar, tanımlı kapasiteyle (capacities) karşılaştırır, sapma >%10 ve ≥3 gün
-// veri olan satırlarda öneri verir. "Uygula" öneriyi capacities'e yazar.
+// Kapasite Analizi — yeni tasarım (Claude Design, ekran 6; docs/yeni-tasarim-brief.md).
+// İlk sürüm: "Kapasite Analizi.html" / referans v81 viewKapasiteAnalizi. Gerçekleşen üretimden
+// (production) makine/ürün/operasyon başına GÜNLÜK kapasiteyi hesaplar, tanımlı kapasiteyle
+// (capacities) karşılaştırır, sapma >%10 ve ≥3 gün veri olan satırlarda öneri verir. "Uygula"
+// öneriyi capacities'e yazar.
 //
-// Veri istemcide türetilir (listAll — yeni OKUMA ucu yok). Hariç tutulan günler yeni
+// Veri istemcide türetilir (listAll — yeni OKUMA ucu yok). Hariç tutulan günler
 // capacity-exclusions ucundan (migration 045). Çalışma saati / duruş / kapasite çözümü
 // core/capacity.js'ten, dönem yardımcıları core/report.js'ten paylaşılır.
+//
+// Görünüm: 6 sayaç-filtre (öneri türü; yalnız "Tüm zamanlar"da), 7 sütun, telefonda kart.
+// Aylık / Haftalık dönem tablosu ayrı. "Hesaba katılmayan kayıtlar" katlanır kutu.
 //
 // "Uygula" geri yazımı: öneri GÜNLÜK bir sayı; v2 kapasite modeli capacityPerShift + opsiyonel
 // minutes (dk/adet). capacities.js'in kendi kuralıyla tutarlı olsun diye minutes = gunDk/öneri
@@ -15,7 +19,7 @@
 // Makine/ürün/operasyon adları sunucudan geldiği gibi basılır (lookup.label).
 
 import { resource, request, ValidationError, ApiError } from '../core/api.js';
-import { errorState, esc, confirmDialog } from '../core/states.js';
+import { errorState, emptyState, esc, confirmDialog } from '../core/states.js';
 import { toast } from '../core/toast.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
@@ -23,16 +27,20 @@ import { shiftWorkMinutes, resolveCapacity } from '../core/capacity.js';
 import { hesaplaKayitlar, grupla, metrik } from '../core/capacityAnalysis.js';
 import { MONTHS, mondayOf, parseISO, fmtISO } from '../core/report.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
+import { pageHead, counterFilter, howBox, mobileCards } from '../core/ui.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const MIN_GUN = 3;                                             // güvenilir öneri için en az gün
 
 // Oturum boyu modül düzeyinde durum (modüle dönünce korunur).
 // notDisla varsayılan AÇIK: referansla uyum (KAP_AN_NOT_DISLA = true, ref satır 5361).
-const S = { mod: 'tum', deger: 'durussuz', makine: '', arama: '', sirala: null, yon: 1, notDisla: true };
+// filtre: sayaç (öneri türü) · excOpen/excForm: "Hesaba katılmayan kayıtlar" kutusu açık / ekleme formu.
+const S = { mod: 'tum', deger: 'durussuz', makine: '', arama: '', filtre: 'hepsi', notDisla: true, excOpen: false, excForm: false };
 
 const r50 = (v) => Math.round(v / 50) * 50;
 const kn = (v) => v === null || v === undefined ? '—' : Math.round(v).toLocaleString('tr-TR');
+// Öneri türünün liste sırası: işlem bekleyenler önce (eşitlikte toplam adet çok olan önce).
+const TIP_SIRA = { dusur: 0, artir: 0, tanimla: 0, uygun: 1, az: 2, yok: 3 };
 
 export async function viewKapasiteAnalizi(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
@@ -81,7 +89,8 @@ export async function viewKapasiteAnalizi(container) {
   const prodCode = (id) => { const r = products.byId.get(id); return r && r.code ? r.code : ('#' + id); };   // ÜRÜN sütunu: referans gibi sadece kod
   const opLabel = (id) => id == null ? '—' : operations.label(id);
   const wcLabel = (id) => id == null ? '—' : centers.label(id);
-  const farkRenk = (p) => p === null ? 'var(--ink)' : Math.abs(p) <= 10 ? 'var(--good)' : p < 0 ? 'var(--flag)' : 'var(--accent)';
+  // Fark rengi (tanımlıya göre): ±%10 yeşil, düşük kırmızı, yüksek mavi — tablo ve dönem hücreleri aynı
+  const farkTon = (p) => p === null ? '' : Math.abs(p) <= 10 ? 'ok' : p < 0 ? 'da' : 'ac';
 
   // Dönem anahtar + etiket
   const aylikKey = (iso) => iso.slice(0, 7);
@@ -128,6 +137,7 @@ export async function viewKapasiteAnalizi(container) {
       const { data } = await excApi.create({ date: tarih, note: not });
       exclusions.push(data);
       toast(t('ka.excAdded', { d: fmtDateTR(tarih) }), 'success');
+      S.excForm = false;
       render();
     } catch (err) {
       if (err instanceof ValidationError) toast(Object.values(err.fields)[0] || t('err.GENERIC'), 'danger');
@@ -156,14 +166,18 @@ export async function viewKapasiteAnalizi(container) {
     return [prodLabel(g.productCodeId), opLabel(g.operationId), wcLabel(g.workCenterId)].some(v => String(v).toLocaleLowerCase('tr').includes(q));
   }
 
-  let KAP_SATIRLAR = [];   // "Tüm Zamanlar" tablosundaki hesaplanmış satırlar (Uygula closure'u)
+  let KAP_SATIRLAR = [];   // "Tüm zamanlar" tablosundaki görünen satırlar (Uygula closure'u)
 
   render();
   bindLang(container, render);
 
+  // Kabuk: başlık, araç çubuğu, gövde (sayaçlar + tablo), hariç kayıtlar. Arama yazarken yalnız
+  // gövde yenilenir (odak kaybolmasın).
   function render() {
-    if (production.length === 0) { container.innerHTML = ''; container.appendChild(emptyBox(t('ka.emptyNoProd'), t('ka.emptyNoProdHint'))); return; }
-    if (!gunDk || gunDk <= 0) { container.innerHTML = ''; container.appendChild(emptyBox(t('ka.emptyNoWh'), t('ka.emptyNoWhHint'))); return; }
+    container.innerHTML = '';
+    container.appendChild(pageHead({ title: t('menu.kapasite-analizi'), desc: t('ka.desc') }));
+    if (production.length === 0) { container.appendChild(emptyState({ title: t('ka.emptyNoProd'), message: t('ka.emptyNoProdHint') })); return; }
+    if (!gunDk || gunDk <= 0) { container.appendChild(emptyState({ title: t('ka.emptyNoWh'), message: t('ka.emptyNoWhHint') })); return; }
 
     const A = hesaplaKayitlar(production, workOrders, wh, exclusions, { notDisla: S.notDisla });
     const tumKayit = A.kayitlar;
@@ -171,51 +185,60 @@ export async function viewKapasiteAnalizi(container) {
     const gunSayisi = new Set(tumKayit.map(a => a.tarih)).size;
     const toplamHaricTarih = Object.values(A.haric.tarih).reduce((s, h) => s + h.n, 0);
 
-    container.innerHTML = `
-      <div class="module-head"><div>
-        <h2>${esc(t('menu.kapasite-analizi'))}</h2>
-        <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('ka.subtitle'))}</div>
-      </div></div>
-      <div id="ka-ust"></div>
-      ${renderYontem()}
-      <div id="ka-govde"></div>
-      <div id="ka-haric"></div>`;
-
-    container.querySelector('#ka-ust').innerHTML = renderUst(makineIds);
-    container.querySelector('#ka-govde').innerHTML = (S.mod === 'tum') ? renderTum(tumKayit) : renderMatris(tumKayit);
-    container.querySelector('#ka-haric').innerHTML = renderHaric(A, tumKayit.length, gunSayisi, toplamHaricTarih);
-    bindEvents();
+    container.appendChild(toolsEl(makineIds));
+    const cnt = el('div', 'ka-cnt');
+    cnt.id = 'ka-cnt';
+    container.appendChild(cnt);
+    container.appendChild(methodBox());
+    const govde = el('div', 'ka-govde');
+    govde.id = 'ka-govde';
+    container.appendChild(govde);
+    container.appendChild(haricEl(A, tumKayit.length, gunSayisi, toplamHaricTarih));
+    paintGovde(tumKayit);
+    bindEvents(tumKayit);
   }
 
-  function renderUst(makineIds) {
-    const segBtn = (id, label, grp, cur) => `<button class="btn btn-sm ${cur === id ? 'btn-primary' : 'btn-ghost'}" data-seg="${grp}" data-val="${id}">${esc(label)}</button>`;
-    return `
-    <div class="panel"><div class="panel-body" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
-      <div style="display:flex;gap:6px;">
-        ${segBtn('tum', t('ka.modeAll'), 'mod', S.mod)}${segBtn('aylik', t('ka.modeMonthly'), 'mod', S.mod)}${segBtn('haftalik', t('ka.modeWeekly'), 'mod', S.mod)}
-      </div>
-      ${S.mod === 'tum' ? '' : `
-      <div style="display:flex;gap:6px;align-items:center;"><span class="field-hint">${esc(t('ka.shownValue'))}</span>
-        ${segBtn('durussuz', t('ka.valDowntimeless'), 'deger', S.deger)}${segBtn('gercek', t('ka.valActual'), 'deger', S.deger)}
-      </div>`}
-      <div style="display:flex;gap:8px;align-items:center;">
-        <select id="ka-makine" class="input" style="padding:6px 8px;">
-          <option value="">${esc(t('ka.allMachines'))}</option>
-          ${makineIds.map(id => `<option value="${id}" ${S.makine === String(id) ? 'selected' : ''}>${esc(wcLabel(id))}</option>`).join('')}
-        </select>
-        <input type="text" id="ka-arama" placeholder="${esc(t('ka.searchPlaceholder'))}" value="${esc(S.arama)}" style="padding:6px 8px;width:180px;">
-      </div>
-    </div></div>`;
+  function segHtml(name, aria, items, active) {
+    return `<div class="seg" role="radiogroup" aria-label="${esc(aria)}">${items.map(([id, label]) =>
+      `<label class="seg-opt"><input type="radio" name="${name}" value="${id}"${id === active ? ' checked' : ''}>${esc(label)}</label>`).join('')}</div>`;
   }
 
-  function renderYontem() {
-    return `
-    <div class="panel"><div class="panel-body text-muted" style="font-size:12.5px;line-height:1.6;">
-      ${t('ka.methodHtml', { sabah: fmtTr(vmin['Sabah']), ogle: fmtTr(vmin['Öğleden Sonra']), gun: fmtTr(gunDk), min: MIN_GUN })}
-    </div></div>`;
+  function toolsEl(makineIds) {
+    const d = el('div', 'toolbar ka-tools');
+    d.innerHTML = `
+      ${segHtml('ka-mod', t('ka.modeAria'), [['tum', t('ka.modeAll')], ['aylik', t('ka.modeMonthly')], ['haftalik', t('ka.modeWeekly')]], S.mod)}
+      ${S.mod === 'tum' ? '' : segHtml('ka-deger', t('ka.shownValue'), [['durussuz', t('ka.valDowntimeless')], ['gercek', t('ka.valActual')]], S.deger)}
+      <span class="ka-sp"></span>
+      <select id="ka-makine" class="input" aria-label="${esc(t('ka.machineAria'))}">
+        <option value="">${esc(t('ka.allMachines'))}</option>
+        ${makineIds.map(id => `<option value="${id}" ${S.makine === String(id) ? 'selected' : ''}>${esc(wcLabel(id))}</option>`).join('')}
+      </select>
+      <div class="search"><input type="search" id="ka-arama" class="input" placeholder="${esc(t('ka.searchPlaceholder'))}" aria-label="${esc(t('ka.searchPlaceholder'))}" value="${esc(S.arama)}"></div>`;
+    return d;
   }
 
-  function renderTum(tumKayit) {
+  // Sayaçlar (yalnız "Tüm zamanlar") + tablo; ardından Uygula düğmeleri bağlanır.
+  function paintGovde(tumKayit) {
+    const c = container.querySelector('#ka-cnt');
+    const g = container.querySelector('#ka-govde');
+    c.innerHTML = '';
+    g.innerHTML = '';
+    if (S.mod === 'tum') renderTum(c, g, tumKayit);
+    else renderMatris(g, tumKayit);
+    container.querySelectorAll('[data-apply]').forEach(b => b.addEventListener('click', () => uygula(KAP_SATIRLAR[Number(b.dataset.apply)])));
+  }
+
+  // "Nasıl hesaplanıyor?" — bugünkü formül (capacityAnalysis.metrik + oneriHesapla)
+  function methodBox() {
+    return howBox([
+      `<b>${esc(t('ka.howDayT'))}</b> ${esc(t('ka.howDay', { sabah: fmtTr(vmin['Sabah']), ogle: fmtTr(vmin['Öğleden Sonra']), gun: fmtTr(gunDk) }))}`,
+      `<b>${esc(t('ka.howRateT'))}</b> ${esc(t('ka.howRate'))}`,
+      esc(t('ka.howShare')),
+      `<b>${esc(t('ka.howSugT'))}</b> ${esc(t('ka.howSug', { min: MIN_GUN }))}`,
+    ], { title: t('ka.howTitle') });
+  }
+
+  function renderTum(cntHost, host, tumKayit) {
     let satirlar = grupla(tumKayit, null).filter(grupFiltre).map(g => {
       const m = metrik(g, gunDk);
       const tanimli = tanimliGunluk(g.productCodeId, g.workCenterId, g.operationId);
@@ -223,42 +246,88 @@ export async function viewKapasiteAnalizi(container) {
       const fark = (tanimli && m.dsiz !== null) ? (m.dsiz - tanimli) / tanimli * 100 : null;
       return { ...g, ...m, tanimli, oneri, farkSayi: fark };
     });
-    satirlar = sirala(satirlar);
+    const say = (tip) => satirlar.filter(s => s.oneri.tip === tip).length;
+    cntHost.appendChild(counterFilter({
+      items: [
+        { id: 'hepsi', n: satirlar.length, label: t('ka.cAll'), desc: t('ka.cAllD') },
+        { id: 'uygun', n: say('uygun'), label: t('ka.cOk'), desc: t('ka.cOkD'), tone: 'ok' },
+        { id: 'dusur', n: say('dusur'), label: t('ka.cLower'), desc: t('ka.cLowerD'), tone: 'da' },
+        { id: 'artir', n: say('artir'), label: t('ka.cRaise'), desc: t('ka.cRaiseD'), tone: 'ac' },
+        { id: 'tanimla', n: say('tanimla'), label: t('ka.cUndef'), desc: t('ka.cUndefD') },
+        { id: 'az', n: say('az'), label: t('ka.cLow'), desc: t('ka.cLowD', { min: MIN_GUN }) },
+      ],
+      active: S.filtre,
+      onChange: (id) => { S.filtre = id; paintGovde(tumKayit); },
+    }));
+
+    if (S.filtre !== 'hepsi') satirlar = satirlar.filter(s => s.oneri.tip === S.filtre);
+    satirlar.sort((a, b) => (TIP_SIRA[a.oneri.tip] ?? 9) - (TIP_SIRA[b.oneri.tip] ?? 9) || b.adet - a.adet);
     KAP_SATIRLAR = satirlar;   // Uygula closure'u için
+    if (!satirlar.length) { host.appendChild(emptyState({ title: t('ka.noMatch') })); return; }
 
-    const cols = [
-      ['urun', t('ka.colProduct'), 'left'], ['op', t('ka.colOperation'), 'left'], ['makine', t('ka.colMachine'), 'left'],
-      ['gun', t('ka.colDay'), 'right'], ['adet', t('ka.colTotal'), 'right'], ['tanimli', t('ka.colDefined'), 'right'],
-      ['gercek', t('ka.colActual'), 'right'], ['dsiz', t('ka.colDowntimeless'), 'right'], ['durusYuzde', t('ka.colDowntimePct'), 'right'],
-      ['farkSayi', t('ka.colDiff'), 'right'], ['oneri', t('ka.colSuggestion'), 'left'],
-    ];
-    const th = cols.map(([id, label, hiza]) => {
-      const ok = S.sirala === id ? (S.yon === 1 ? ' ↑' : ' ↓') : '';
-      return `<th data-sort="${id}" style="text-align:${hiza};cursor:var(--imlec-el);${S.sirala === id ? 'color:var(--accent);' : ''}">${esc(label)}${ok}</th>`;
-    }).join('') + '<th></th>';
-
-    const body = satirlar.length === 0
-      ? `<tr><td colspan="12" style="text-align:center;color:var(--ink-faint);padding:20px;">${esc(t('ka.noMatch'))}</td></tr>`
-      : satirlar.map((s, i) => `<tr>
-          <td class="mono"><b>${esc(prodCode(s.productCodeId))}</b></td>
-          <td>${esc(opLabel(s.operationId))}</td>
-          <td>${esc(wcLabel(s.workCenterId))}</td>
-          <td class="mono">${s.gun}<div class="field-hint">${t('ka.nRecords', { n: s.kayit })}</div></td>
-          <td class="mono" style="text-align:right;">${kn(s.adet)}</td>
-          <td class="mono" style="text-align:right;">${s.tanimli != null ? kn(s.tanimli) : `<span class="field-hint">${esc(t('ka.undefined'))}</span>`}</td>
-          <td class="mono" style="text-align:right;">${kn(s.gercek)}</td>
-          <td class="mono" style="text-align:right;"><b>${kn(s.dsiz)}</b></td>
-          <td class="mono" style="text-align:right;">${s.durusYuzde > 0 ? '%' + s.durusYuzde.toFixed(1).replace('.', ',') : '—'}</td>
-          <td class="mono" style="text-align:right;color:${farkRenk(s.farkSayi)};">${s.farkSayi === null ? '—' : (s.farkSayi > 0 ? '+' : '') + Math.round(s.farkSayi) + '%'}</td>
-          <td>${oneriRozet(s.oneri)}${s.paylasimYuzde >= 30 ? `<div class="field-hint" style="color:var(--flag);cursor:help;" title="${esc(t('ka.shareWarnTitle', { p: Math.round(s.paylasimYuzde) }))}">${esc(t('ka.shareWarn', { p: Math.round(s.paylasimYuzde) }))}</div>` : ''}</td>
-          <td>${canWrite && ['dusur', 'artir', 'tanimla'].includes(s.oneri.tip) ? `<button class="btn btn-sm btn-ghost" data-apply="${i}">${esc(t('ka.apply'))}</button>` : ''}</td>
-        </tr>`).join('');
-
-    return `<div class="panel"><div class="panel-head"><h3>${esc(t('ka.modeAll'))}</h3><span class="field-hint">${t('ka.rowCount', { n: satirlar.length })}</span></div>
-      <div class="table-wrap" style="overflow-x:auto;"><table class="table"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+    const box = el('div', 'has-cards');
+    const wrap = el('div', 'table-wrap');
+    wrap.innerHTML = `<table class="table ka-t">
+      <thead><tr>
+        <th scope="col">${esc(t('ka.colProdOp'))}</th><th scope="col">${esc(t('ka.colMachine'))}</th>
+        <th scope="col" class="num">${esc(t('ka.colDefined'))}</th><th scope="col" class="num">${esc(t('ka.colActual'))}</th>
+        <th scope="col" class="num">${esc(t('ka.colDiff'))}</th><th scope="col" class="num">${esc(t('ka.colDowntimePct'))}</th>
+        <th scope="col">${esc(t('ka.colSuggestion'))}</th>
+      </tr></thead>
+      <tbody>${satirlar.map((s, i) => `<tr>
+        <td>${prodOpHtml(s)}</td>
+        <td>${makineHtml(s)}</td>
+        <td class="num">${tanimliHtml(s)}</td>
+        <td class="num">${gercekHtml(s)}</td>
+        <td class="num">${farkHtml(s)}</td>
+        <td class="num">${durusHtml(s)}</td>
+        <td class="ka-c-sug">${oneriHtml(s, i)}</td>
+      </tr>`).join('')}</tbody></table>`;
+    box.appendChild(wrap);
+    box.appendChild(mobileCards(satirlar, {
+      title: (s) => `<span class="mono"><b>${esc(prodCode(s.productCodeId))}</b></span>`,
+      sub: (s) => esc(opLabel(s.operationId)),
+      fields: [
+        { label: () => t('ka.colMachine'), html: makineHtml, wide: true },
+        { label: () => t('ka.colDefined'), html: tanimliHtml },
+        { label: () => t('ka.colActual'), html: gercekHtml },
+        { label: () => t('ka.colDiff'), html: farkHtml },
+        { label: () => t('ka.colDowntimePct'), html: durusHtml },
+        { label: () => t('ka.colSuggestion'), html: (s) => oneriHtml(s, satirlar.indexOf(s)), wide: true },
+      ],
+    }));
+    host.appendChild(box);
   }
 
-  function renderMatris(tumKayit) {
+  function prodOpHtml(s) { return `<span class="mono"><b>${esc(prodCode(s.productCodeId))}</b></span><span class="cell-sub">${esc(opLabel(s.operationId))}</span>`; }
+  function makineHtml(s) { return `${esc(wcLabel(s.workCenterId))}<span class="cell-sub">${esc(t('ka.daysRecords', { g: s.gun, k: s.kayit }))}</span>`; }
+  function tanimliHtml(s) { return s.tanimli != null ? `<span class="mono">${kn(s.tanimli)}</span>` : `<span class="text-muted">${esc(t('ka.undefined'))}</span>`; }
+  function gercekHtml(s) { return `<b class="mono">${kn(s.dsiz)}</b><span class="cell-sub">${esc(t('ka.withDowntime', { n: kn(s.gercek) }))}</span>`; }
+  function farkHtml(s) {
+    if (s.farkSayi === null) return '<span class="text-muted">—</span>';
+    const r = Math.round(s.farkSayi);
+    const txt = (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '%';
+    const ton = s.oneri.tip === 'az' ? 'neutral' : { ok: 'success', da: 'danger', ac: 'accent' }[farkTon(s.farkSayi)];
+    return `<span class="status-badge ${ton} mono">${esc(txt)}</span>`;
+  }
+  function durusHtml(s) { return s.durusYuzde > 0 ? `<span class="mono">${'%' + s.durusYuzde.toFixed(1).replace('.', ',')}</span>` : '<span class="text-muted">—</span>'; }
+
+  // Öneri: metin + Uygula; Uygun / Az veri rozet. Süre paylaşımı ≥%30 ise ⚑ alt satırı.
+  function oneriHtml(s, i) {
+    const o = s.oneri;
+    let h;
+    if (o.tip === 'dusur' || o.tip === 'artir' || o.tip === 'tanimla') {
+      const key = o.tip === 'dusur' ? 'ka.sugLower' : o.tip === 'artir' ? 'ka.sugRaise' : 'ka.sugDefine';
+      h = `<div class="ka-sug"><span>${esc(t(key))} <b class="mono">${kn(o.hedef)}</b></span>` +
+        (canWrite ? `<button type="button" class="btn btn-sm btn-secondary" data-apply="${i}">${esc(t('ka.apply'))}</button>` : '') + '</div>';
+    } else if (o.tip === 'uygun') h = `<span class="status-badge success">${esc(t('ka.sugOk'))}</span>`;
+    else if (o.tip === 'az') h = `<span class="status-badge neutral">${esc(t('ka.sugLowData'))}</span><span class="cell-sub">${esc(t('ka.sugLowDataTitle', { n: MIN_GUN }))}</span>`;
+    else h = '<span class="text-muted">—</span>';
+    if (s.paylasimYuzde >= 30) h += `<span class="cell-sub r-wa" title="${esc(t('ka.shareWarnTitle', { p: Math.round(s.paylasimYuzde) }))}">${esc(t('ka.shareWarn', { p: Math.round(s.paylasimYuzde) }))}</span>`;
+    return h;
+  }
+
+  function renderMatris(host, tumKayit) {
     const haftalik = S.mod === 'haftalik';
     const donemFn = haftalik ? haftaKey : aylikKey;
     const gruplar = grupla(tumKayit, donemFn);
@@ -271,105 +340,76 @@ export async function viewKapasiteAnalizi(container) {
     }
     const satirlar = Object.values(satirMap).filter(grupFiltre).sort((a, b) => b.adetToplam - a.adetToplam);
     const etiket = haftalik ? haftaEtiket : aylikEtiket;
-    const baslik = haftalik ? t('ka.modeWeekly') : t('ka.modeMonthly');
-    const degerAd = S.deger === 'durussuz' ? t('ka.valDowntimeless') : t('ka.valActual');
 
-    const head = `<tr><th>${esc(t('ka.colProduct'))}</th><th>${esc(t('ka.colOperation'))}</th><th>${esc(t('ka.colMachine'))}</th><th style="text-align:right;">${esc(t('ka.colDefinedShort'))}</th>${donemler.map(d => `<th style="text-align:right;" title="${esc(d)}">${esc(etiket(d))}</th>`).join('')}</tr>`;
-    const body = satirlar.length === 0
-      ? `<tr><td colspan="${donemler.length + 4}" style="text-align:center;color:var(--ink-faint);padding:20px;">${esc(t('ka.noMatch'))}</td></tr>`
-      : satirlar.map(s => {
+    host.appendChild(el('p', 'ka-note', esc(haftalik ? t('ka.weeklyHint') : t('ka.monthlyHint'))));
+    if (!satirlar.length) { host.appendChild(emptyState({ title: t('ka.noMatch') })); return; }
+    const wrap = el('div', 'table-wrap');
+    wrap.innerHTML = `<table class="table ka-mt">
+      <thead><tr><th scope="col">${esc(t('ka.colProdOp'))}</th><th scope="col">${esc(t('ka.colMachine'))}</th><th scope="col" class="num">${esc(t('ka.colDefinedShort'))}</th>${donemler.map(d => `<th scope="col" class="num" title="${esc(d)}">${esc(etiket(d))}</th>`).join('')}</tr></thead>
+      <tbody>${satirlar.map(s => {
         const tanimli = tanimliGunluk(s.productCodeId, s.workCenterId, s.operationId);
         return `<tr>
-          <td class="mono"><b>${esc(prodCode(s.productCodeId))}</b></td><td>${esc(opLabel(s.operationId))}</td><td>${esc(wcLabel(s.workCenterId))}</td>
-          <td class="mono" style="text-align:right;">${tanimli != null ? kn(tanimli) : '<span class="field-hint">—</span>'}</td>
+          <td>${prodOpHtml(s)}</td><td>${esc(wcLabel(s.workCenterId))}</td>
+          <td class="num">${tanimli != null ? `<span class="mono">${kn(tanimli)}</span>` : '<span class="text-muted">—</span>'}</td>
           ${donemler.map(d => {
-          const m = s.donemler[d];
-          const v = m ? (S.deger === 'durussuz' ? m.dsiz : m.gercek) : null;
-          if (v === null || v === undefined) return '<td class="mono" style="text-align:right;"><span class="field-hint">—</span></td>';
-          const fark = tanimli ? (v - tanimli) / tanimli * 100 : null;
-          return `<td class="mono" style="text-align:right;"><b style="color:${farkRenk(fark)};">${kn(v)}</b><div class="field-hint">${t('ka.nDays', { n: m.gun })}</div></td>`;
-        }).join('')}
+            const m = s.donemler[d];
+            const v = m ? (S.deger === 'durussuz' ? m.dsiz : m.gercek) : null;
+            if (v === null || v === undefined) return '<td class="num"><span class="text-muted">—</span></td>';
+            const fark = tanimli ? (v - tanimli) / tanimli * 100 : null;
+            const ton = farkTon(fark);
+            return `<td class="num"><b class="mono${ton ? ' r-' + ton : ''}">${kn(v)}</b><span class="cell-sub">${esc(t('ka.nDays', { n: m.gun }))}</span></td>`;
+          }).join('')}
         </tr>`;
-      }).join('');
-
-    return `<div class="panel"><div class="panel-head"><h3>${esc(baslik)} — ${esc(degerAd)}</h3>
-      <span class="field-hint">${esc(haftalik ? t('ka.weeklyHint') : t('ka.monthlyHint'))}</span></div>
-      <div class="table-wrap" style="overflow-x:auto;"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+      }).join('')}</tbody></table>`;
+    host.appendChild(wrap);
   }
 
-  function renderHaric(A, katilanKayit, gunSayisi, toplamHaricTarih) {
+  // "Hesaba katılmayan kayıtlar" — katlanır kutu: hariç tarihler (geri kat), tarih ekle, not süzgeci, özet.
+  function haricEl(A, katilanKayit, gunSayisi, toplamHaricTarih) {
     const liste = [...exclusions].sort((a, b) => b.date.localeCompare(a.date));
-    const satirlar = liste.length === 0
-      ? `<div class="field-hint">${esc(t('ka.noExclusions'))}</div>`
-      : `<div class="table-wrap" style="overflow-x:auto;"><table class="table">
-          <thead><tr><th>${esc(t('ka.colDate'))}</th><th style="text-align:right;">${esc(t('ka.colRecords'))}</th><th style="text-align:right;">${esc(t('ka.colQty'))}</th><th>${esc(t('ka.colNote'))}</th><th></th></tr></thead>
-          <tbody>${liste.map(h => { const s = A.haric.tarih[h.date] || { n: 0, adet: 0 }; return `<tr>
-            <td class="mono">${esc(fmtDateTR(h.date))}</td><td class="mono" style="text-align:right;">${s.n}</td><td class="mono" style="text-align:right;">${kn(s.adet)}</td>
-            <td style="font-size:12px;">${esc(h.note || '')}</td>
-            <td>${canWrite ? `<button class="btn btn-sm btn-ghost" data-exc-del="${h.id}">${esc(t('ka.includeBack'))}</button>` : ''}</td></tr>`; }).join('')}</tbody>
-        </table></div>`;
-
-    const ekle = canWrite ? `<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;">
-        <input type="date" id="ka-haric-tarih" style="padding:6px 8px;">
-        <input type="text" id="ka-haric-not" placeholder="${esc(t('ka.excNotePlaceholder'))}" style="padding:6px 8px;min-width:240px;">
-        <button class="btn btn-sm btn-ghost" id="ka-haric-ekle">${esc(t('ka.excAdd'))}</button></div>` : '';
-
-    return `<div class="panel">
-      <div class="panel-head"><h3>${esc(t('ka.exclTitle'))}</h3>
-        <span class="field-hint">${t('ka.included', { k: katilanKayit, g: gunSayisi })}</span></div>
-      <div class="panel-body">
-        ${satirlar}
-        ${ekle}
-        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;font-weight:400;">
-          <input type="checkbox" id="ka-not-disla" ${S.notDisla ? 'checked' : ''}>
-          ${t('ka.noteFilter', { n: A.haric.not.n, adet: kn(A.haric.not.adet) })}
-        </label>
-        <div class="field-hint" style="margin-top:6px;">${t('ka.excludedSummary', { bos: A.haric.bos.n, mesai: A.haric.mesai.n, tar: toplamHaricTarih })}</div>
-      </div>
-    </div>`;
+    const items = [
+      `${esc(t('ka.excIntro'))} ${esc(t('ka.included', { k: katilanKayit, g: gunSayisi }))}`,
+      liste.length === 0 ? `<span class="text-muted">${esc(t('ka.noExclusions'))}</span>`
+        : `<ul class="ka-exc-list">${liste.map(h => {
+          const s = A.haric.tarih[h.date] || { n: 0, adet: 0 };
+          return `<li><span><span class="mono">${esc(fmtDateTR(h.date))}</span>${h.note ? ' · ' + esc(h.note) : ''} · ${esc(t('ka.nRecords', { n: s.n }))} · ${esc(t('ka.nQty', { n: kn(s.adet) }))}</span>` +
+            (canWrite ? `<button type="button" class="btn btn-sm btn-ghost" data-exc-del="${h.id}">${esc(t('ka.includeBack'))}</button>` : '') + '</li>';
+        }).join('')}</ul>`,
+    ];
+    if (canWrite) {
+      items.push(S.excForm
+        ? `<div class="ka-exc-form">
+            <input type="date" id="ka-haric-tarih" class="input mono" aria-label="${esc(t('ka.colDate'))}">
+            <input type="text" id="ka-haric-not" class="input" placeholder="${esc(t('ka.excNotePlaceholder'))}" aria-label="${esc(t('ka.colNote'))}">
+            <button type="button" class="btn btn-sm btn-primary" id="ka-haric-ekle">${esc(t('ka.excSave'))}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-exc-cancel>${esc(t('action.cancel'))}</button>
+          </div>`
+        : `<div><button type="button" class="btn btn-sm btn-secondary" data-exc-open>${esc(t('ka.excAdd'))}</button></div>`);
+    }
+    items.push(`<label class="ka-chk"><input type="checkbox" id="ka-not-disla" ${S.notDisla ? 'checked' : ''}> <span>${esc(t('ka.noteFilter', { n: A.haric.not.n, adet: kn(A.haric.not.adet) }))}</span></label>`);
+    items.push(`<span class="ka-note">${esc(t('ka.excludedSummary', { bos: A.haric.bos.n, mesai: A.haric.mesai.n, tar: toplamHaricTarih }))}</span>`);
+    const d = howBox(items, { title: t('ka.exclSum', { d: liste.length, n: toplamHaricTarih }), open: S.excOpen });
+    d.classList.add('ka-exc');
+    d.addEventListener('toggle', () => { S.excOpen = d.open; });
+    return d;
   }
 
-  function sirala(satirlar) {
-    if (!S.sirala) return satirlar.sort((a, b) => b.adet - a.adet);
-    const a = S.sirala, y = S.yon;
-    const val = (x) => {
-      if (a === 'urun') return prodCode(x.productCodeId);
-      if (a === 'op') return opLabel(x.operationId);
-      if (a === 'makine') return wcLabel(x.workCenterId);
-      if (a === 'tanimli') return x.tanimli;
-      return x[a];
-    };
-    return [...satirlar].sort((x, z) => {
-      const vx = val(x), vz = val(z);
-      if (typeof vx === 'number' || typeof vz === 'number') return y * ((vx ?? -1e9) - (vz ?? -1e9));
-      return y * String(vx || '').localeCompare(String(vz || ''), 'tr', { numeric: true });
-    });
-  }
-
-  function oneriRozet(o) {
-    if (o.tip === 'uygun') return `<span class="badge badge-good">${esc(t('ka.sugOk'))}</span>`;
-    if (o.tip === 'dusur') return `<span class="badge badge-warn">${esc(t('ka.sugLower', { n: kn(o.hedef) }))}</span>`;
-    if (o.tip === 'artir') return `<span class="badge badge-neutral">${esc(t('ka.sugRaise', { n: kn(o.hedef) }))}</span>`;
-    if (o.tip === 'tanimla') return `<span class="badge badge-neutral">${esc(t('ka.sugDefine', { n: kn(o.hedef) }))}</span>`;
-    if (o.tip === 'az') return `<span class="badge badge-neutral" title="${esc(t('ka.sugLowDataTitle', { n: MIN_GUN }))}">${esc(t('ka.sugLowData'))}</span>`;
-    return '<span class="field-hint">—</span>';
-  }
-
-  function bindEvents() {
-    container.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => { S[b.dataset.seg] = b.dataset.val; render(); }));
-    const mk = container.querySelector('#ka-makine'); if (mk) mk.addEventListener('change', (e) => { S.makine = e.target.value; render(); });
-    const ar = container.querySelector('#ka-arama'); if (ar) ar.addEventListener('change', (e) => { S.arama = e.target.value; render(); });
-    container.querySelectorAll('[data-sort]').forEach(th => th.addEventListener('click', () => { const id = th.dataset.sort; S.yon = S.sirala === id ? -S.yon : 1; S.sirala = id; render(); }));
-    container.querySelectorAll('[data-apply]').forEach(b => b.addEventListener('click', () => uygula(KAP_SATIRLAR[Number(b.dataset.apply)])));
+  function bindEvents(tumKayit) {
+    container.querySelectorAll('input[name="ka-mod"]').forEach(r => r.addEventListener('change', () => { S.mod = r.value; render(); }));
+    container.querySelectorAll('input[name="ka-deger"]').forEach(r => r.addEventListener('change', () => { S.deger = r.value; paintGovde(tumKayit); }));
+    const mk = container.querySelector('#ka-makine'); if (mk) mk.addEventListener('change', (e) => { S.makine = e.target.value; paintGovde(tumKayit); });
+    const ar = container.querySelector('#ka-arama'); if (ar) ar.addEventListener('input', (e) => { S.arama = e.target.value; paintGovde(tumKayit); });
     container.querySelectorAll('[data-exc-del]').forEach(b => b.addEventListener('click', () => haricKaldir(Number(b.dataset.excDel))));
+    container.querySelector('[data-exc-open]')?.addEventListener('click', () => { S.excForm = true; S.excOpen = true; render(); container.querySelector('#ka-haric-tarih')?.focus(); });
+    container.querySelector('[data-exc-cancel]')?.addEventListener('click', () => { S.excForm = false; render(); });
     const he = container.querySelector('#ka-haric-ekle'); if (he) he.addEventListener('click', haricEkle);
     const nd = container.querySelector('#ka-not-disla'); if (nd) nd.addEventListener('change', (e) => { S.notDisla = e.target.checked; render(); });
   }
+}
 
-  function emptyBox(title, hint) {
-    const d = document.createElement('div');
-    d.className = 'panel';
-    d.innerHTML = `<div class="panel-body" style="text-align:center;padding:48px 24px;"><div style="font-size:18px;font-weight:600;">${esc(title)}</div><div class="text-muted" style="margin-top:8px;font-size:14px;">${esc(hint)}</div></div>`;
-    return d;
-  }
+function el(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
 }

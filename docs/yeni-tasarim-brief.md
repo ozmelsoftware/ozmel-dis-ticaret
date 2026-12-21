@@ -226,6 +226,12 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   5; son adım hedefe ulaştı ya da durum Tamamlandı → 4; herhangi bir iş emrinde üretim var → 3; iş emri
   var → 2; yoksa 1. "x / y adım bitti" İş Emirleri'yle aynı kural. Çubuk ve yüzde bugünkü son adım
   hesabı (`orderRouteLastStepPct`); tahmini bitişin açıklaması bugünkü hesabı anlatıyor (son 7 kayıt).
+- **Kapasite Analizi sayaçları:** yeni sunum, yeni hesap yok. Sayaçlar bugünkü öneri türünü sayar
+  (`oneriHesapla`: Uygun ±%10, Düşür / Artır, Tanımla, Az veri < 3 gün); duruşsuz değeri olmayan satır
+  ("—") yalnız Tümü'de. Sayaçlar makine ve arama süzgecine uyar. Tasarımın "1 gün = 195 + 315 dk"
+  örneği yerine çalışma saatlerinden gelen gerçek süre yazılır. Fark rozeti yuvarlanmış yüzdeden
+  işaret alır (önce "+0%" çıkabiliyordu, şimdi "0%"); renk kuralı aynı (±%10 yeşil, düşük kırmızı,
+  yüksek mavi), az veri satırında gri.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -271,6 +277,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   tıklayıp sıralama kalktı; sıra açık → iptal → tamamlandı, her grupta teslime göre. Kaynak ve
   müşteri sipariş no'nun altında ("Satış · Mosdorfer CCL"). Pencerelerde × simgesi SVG, ortalı.
   Telefonda kartlar (≤600 px).
+- **Kapasite Analizi:** toplam adet sütunu yok (tasarım); gün ve kayıt sayısı Makine'nin altında,
+  duruşlu günlük Gerçek'in altında ("duruşlarla …"). Sütun başlığına tıklayıp sıralama kalktı; sıra:
+  işlem bekleyenler (Düşür / Artır / Tanımla) → Uygun → Az veri, her grupta toplam adede göre.
+  Sayaçlar yalnız "Tüm zamanlar"da; Aylık / Haftalık dönem tablosu ve "Gösterilen değer" seçimi
+  korunur (tasarımda dönem görünümü çizilmemiş). Tasarımın "Tanımlıyı 2.610'a düşür" metni
+  "Tanımlıyı düşür: 2.610" oldu (Türkçe sayı eki yok). "Hesaba katılmayan kayıtlar" kutusunda
+  tarihler satır satır ve "Hesaba geri kat" düğmeli; not süzgeci ve boş / mesai özeti de bu kutuda.
+  "+ Tarih hariç tut" kutunun içinde tarih + açıklama formu açar. Arama yazarken süzer (önce Enter /
+  alan dışına çıkınca). Telefonda kartlar (≤600 px).
 
 ## Sıra ve teslim
 
