@@ -39,8 +39,14 @@ const VIEWS = [['liste', 'gt.vList'], ['kisi', 'gt.vPerson'], ['pano', 'gt.vBoar
 // Enum gösterimi (BE TR): anahtar yoksa ham değer.
 const statusLabel = (v) => { if (!v) return t('common.dash'); const k = 'ts.' + v; const s = t(k); return s === k ? v : s; };
 const prioLabel = (v) => { if (!v) return t('common.dash'); const k = 'prio.' + v; const s = t(k); return s === k ? v : s; };
-const statusOptions = (cur) => withCurrent(TASK_STATUS_OPTIONS.map(o => ({ value: o.value, label: t('ts.' + o.value) })), cur);
-const prioOptions = (cur) => withCurrent(TASK_PRIORITY_OPTIONS.map(o => ({ value: o.value, label: t('prio.' + o.value) })), cur);
+// Boş seçenek: öncelik isteğe bağlı (her zaman); durum yalnız kayıtta boşsa (ETL) — yoksa select
+// ilk seçeneği gösterir ve kaydet boş değeri sessizce "Yüksek"/"Başlamadı" yapardı.
+const BLANK = () => ({ value: '', label: t('common.dash') });
+const statusOptions = (cur, editing) => {
+  const opts = withCurrent(TASK_STATUS_OPTIONS.map(o => ({ value: o.value, label: t('ts.' + o.value) })), cur);
+  return editing && !cur ? [BLANK(), ...opts] : opts;
+};
+const prioOptions = (cur) => [BLANK(), ...withCurrent(TASK_PRIORITY_OPTIONS.map(o => ({ value: o.value, label: t('prio.' + o.value) })), cur)];
 const STATUS_TONE = { 'Başlamadı': 'neutral', 'Devam Ediyor': 'accent', 'Beklemede': 'warn', [DONE]: 'success' };
 const PRIO_CLS = { 'Yüksek': 'y', 'Orta': 'o', 'Düşük': 'd' };
 const statusBadge = (v) => `<span class="status-badge ${STATUS_TONE[v] || 'neutral'}">${esc(statusLabel(v))}</span>`;
@@ -607,7 +613,8 @@ export async function viewTasks(container, params = {}) {
     openDrawer({
       title: () => t(editing ? 'tsk.editTitle' : 'tsk.newTitle'),
       submitLabel: () => t(editing ? 'action.update' : 'action.add'),
-      values: editing ? { ...row } : { status: 'Başlamadı' },
+      // Yeni görevde varsayılanlar önceki gibi (boş seçenek eklenmeden önce ilk seçenek "Yüksek"ti).
+      values: editing ? { ...row } : { status: 'Başlamadı', priority: 'Yüksek' },
       fields: [
         { name: 'secId', type: 'section', label: () => t('tsk.secTask') },
         { name: 'sequence', label: () => t('field.sequence'), type: 'number' },
@@ -618,11 +625,14 @@ export async function viewTasks(container, params = {}) {
         { name: 'primaryAssigneeId', label: () => t('tsk.primary'), type: 'fk', fk: primaryFk },
         { name: 'secondaryAssigneeId', label: () => t('tsk.secondary'), type: 'fk', fk: secondaryFk },
         { name: 'dueDate', label: () => t('field.dueDate'), type: 'date' },
-        { name: 'status', label: () => t('field.status'), type: 'select', options: statusOptions(row?.status) },
+        { name: 'status', label: () => t('field.status'), type: 'select', options: statusOptions(row?.status, editing) },
         { name: 'completionRatio', label: () => t('tsk.completionRatio'), type: 'number', step: 'any', help: () => t('tsk.completionHelp') },
         { name: 'notes', label: () => t('tsk.notes'), type: 'textarea', help: () => t('gt.oldNotesHelp') },
       ],
-      onSubmit: async (v) => (editing ? await api.update(row.id, v) : await api.create(v)).data,
+      onSubmit: async (v) => {
+        if (v.status === '') delete v.status;   // boş durum seçili kaldı: kayıttaki (boş) değer korunur
+        return (editing ? await api.update(row.id, v) : await api.create(v)).data;
+      },
       onSaved: async (saved) => {
         toast(t(editing ? 'tsk.updated' : 'tsk.added'), 'success');
         if (!editing && saved?.id) { await reloadTasks(); location.hash = '#tasks?id=' + saved.id; return; }
