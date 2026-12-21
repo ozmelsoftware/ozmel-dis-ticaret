@@ -14,9 +14,12 @@ import { fmtTr, fmtDateTR } from './format.js';
 import { request } from './api.js';
 import { KATALOG } from './hesapKatalog.js';
 
-/** Şablon dizgesine eklenecek nitelikler: data-hk, data-hk-v (JSON), tabindex. */
-export function hk(kind, vars = {}) {
-  return ` data-hk="${esc(kind)}" data-hk-v="${esc(JSON.stringify(vars))}" tabindex="0"`;
+/**
+ * Şablon dizgesine eklenecek nitelikler: data-hk, data-hk-v (JSON), tabindex.
+ * { odak: false } → tabindex yok (öğe zaten bir <button> içindeyse; iç içe odak olmasın).
+ */
+export function hk(kind, vars = {}, { odak = true } = {}) {
+  return ` data-hk="${esc(kind)}" data-hk-v="${esc(JSON.stringify(vars))}"${odak ? ' tabindex="0"' : ''}`;
 }
 
 /** DOM'dan güncellenen öğe için (ör. Üretim Girişi canlı ilerleme). Açıksa kutu tazelenir. */
@@ -68,7 +71,7 @@ export function kutuHTML(kind, vars, teknik = false) {
   const k = KATALOG[kind];
   if (!k) return `<div class="hk-title">${esc(kind)}</div>`;
   const v = bicimle(vars);
-  const p = `hk.${kind}.`;
+  const p = `hk.${k.txt || kind}.`;   // txt: metni başka türle paylaş
   let h = `<div class="hk-title">${esc(t(p + 't', v))}</div>`;
   for (let i = 1; i <= (k.f || 1); i++) h += `<div class="hk-formula">${esc(t(p + 'f' + i, v))}</div>`;
   if (k.src && k.src.length) {

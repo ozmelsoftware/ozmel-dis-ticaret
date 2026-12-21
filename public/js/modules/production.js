@@ -25,6 +25,7 @@ import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, getLang, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDuration, fmtDateTR, fmtPct } from '../core/format.js';
 import { shiftRatio, shiftTarget, downtimeMinutes } from '../core/capacity.js';
+import { hk, setHk } from '../core/hesapKutusu.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const api = resource('production');
@@ -129,7 +130,7 @@ export async function viewProduction(container) {
     const totDone = entries
       .filter(e => e.date === date && e.shift === shift && woIds.has(e.workOrderId))
       .reduce((s, e) => s + (e.actualQuantity || 0), 0);
-    const gunPct = totTarget > 0 ? Math.round(totDone / totTarget * 100) : 0;
+    const gunPct = totTarget > 0 ? Math.round(totDone / totTarget * 100) : 0;   // hesapKatalog: shiftHeaderPct
     const [pctC, pctF] = statusColors(gunPct);
 
     container.innerHTML = `
@@ -154,7 +155,9 @@ export async function viewProduction(container) {
 
         <div style="margin-left:auto; flex:none; display:flex; align-items:baseline; gap:12px; font-family:'IBM Plex Mono',monospace; font-size:13.5px;">
           <span style="color:var(--color-neutral-700);">${esc(t('ug.daySummary', { n: gunun.length, target: fmtTr(totTarget, '0'), done: fmtTr(totDone, '0') }))}</span>
-          <span style="padding:3px 10px; border:1px solid ${pctC}; background:${pctF}; color:${pctC}; font-size:14px;">${esc(fmtPct(gunPct))}</span>
+          <span style="padding:3px 10px; border:1px solid ${pctC}; background:${pctF}; color:${pctC}; font-size:14px;"${hk('shiftHeaderPct', {
+            done: totDone, target: totTarget, pct: gunPct, n: gunun.length, oran: fmtPct(shiftRatio(wh, shift) * 100),
+            date, shift: t('shift.' + shift), shiftDb: shift })}>${esc(fmtPct(gunPct))}</span>
         </div>
       </div>
 
@@ -369,8 +372,10 @@ export async function viewProduction(container) {
     const paintProgress = () => {
       const v = elUret.value === '' ? 0 : Number(elUret.value);
       const toplam = digerUretim + (isFinite(v) ? v : 0);
-      const pct = woHedef > 0 ? Math.min(100, Math.round(toplam / woHedef * 100)) : 0;
+      const pct = woHedef > 0 ? Math.min(100, Math.round(toplam / woHedef * 100)) : 0;   // hesapKatalog: woProgressEntry
       const kalanAdet = Math.max(0, woHedef - toplam);
+      setHk(q('.ug-woprog'), 'woProgressEntry', { kayitli: digerUretim, bu: isFinite(v) ? v : 0, toplam, target: woHedef, pct,
+        left: kalanAdet, label: 'İE-' + (wo.woNo || '') + (wo.splitLabel ? '/' + wo.splitLabel : '') });
       const renk = pct >= 100 ? 'var(--color-success)' : pct > 0 ? 'var(--color-accent)' : 'var(--color-neutral-500)';
       q('.ug-wp-pct').textContent = '%' + pct;
       q('.ug-wp-pct').style.color = renk;

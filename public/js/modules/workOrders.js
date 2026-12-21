@@ -21,6 +21,7 @@ import { fmtTr, fmtDateTR, fmtDuration } from '../core/format.js';
 import { startOfDay, parseISO } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
 import { downtimeMinutes, shiftTarget } from '../core/capacity.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const TAB_LS = 'ozmel.wo.tab';
 const TABS = [['siparis', 'wo.tabOrder'], ['liste', 'wo.tabList'], ['durus', 'wo.tabDowntime']];
@@ -114,7 +115,7 @@ export async function viewWorkOrders(container, params) {
     const wos = woByOrder.get(o.id) || [];
     const hedef = wos.reduce((s, w) => s + (Number(w.targetQuantity) || 0), 0);
     const uretilen = wos.reduce((s, w) => s + Math.min(produced(w), Number(w.targetQuantity) || 0), 0);
-    const pct = hedef > 0 ? Math.min(100, Math.round(uretilen / hedef * 100)) : 0;
+    const pct = hedef > 0 ? Math.min(100, Math.round(uretilen / hedef * 100)) : 0;   // hesapKatalog: orderQtyPct
     const tamamMi = o.status === 'Tamamlandı' || (hedef > 0 && uretilen >= hedef);
     const due = o.requestedDeliveryDate ? parseISO(o.requestedDeliveryDate) : null;
     let eta = null;
@@ -395,7 +396,7 @@ export async function viewWorkOrders(container, params) {
           <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(o.orderNo)}</span>
         </div>
         <div style="font-size:12.5px; color:var(--color-neutral-700); margin-top:3px;">${esc(t('wo.orderMeta', { qty: fmtTr(o.targetQuantity), date: fmtDateTR(o.requestedDeliveryDate) || '—' }))}</div>
-        <div style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-top:7px;"${hk('orderQtyPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, n: z.wos.length, orderNo: o.orderNo }, { odak: false })}>
           <span style="display:block; flex:1; height:8px; background:var(--color-neutral-200); position:relative; min-width:60px;">
             <i style="position:absolute; left:0; top:0; bottom:0; width:${z.pct}%; background:${barColor};"></i>
           </span>
@@ -578,7 +579,7 @@ export async function viewWorkOrders(container, params) {
   }
 
   function buildStep(o, s, i, total, firstOpen) {
-    const pct = s.target > 0 ? Math.min(100, Math.round(s.done / s.target * 100)) : 0;
+    const pct = s.target > 0 ? Math.min(100, Math.round(s.done / s.target * 100)) : 0;   // hesapKatalog: stepPct
     const tamam = s.target > 0 && s.done >= s.target;
     const devam = !tamam && s.done > 0;
     const rep = s.group[0];
@@ -607,6 +608,7 @@ export async function viewWorkOrders(container, params) {
     const machines = [...new Set(s.group.map(w => centers.label(w.workCenterId)).filter(Boolean))].join(' / ');
     const opName = ops.label(rep.operationId) || '—';
     const woLabel = (w) => 'İE-' + w.woNo + (w.splitLabel ? '/' + w.splitLabel : '');
+    const adimHk = { done: s.done, target: s.target, pct, n: s.group.length, labels: s.group.map(woLabel).join(', '), seq: s.sequence };
 
     const row = document.createElement('div');
     row.style.cssText = 'display:grid; grid-template-columns:34px minmax(0, 1fr); gap:12px;';
@@ -622,11 +624,11 @@ export async function viewWorkOrders(container, params) {
           ${gecikme ? `<span style="flex:none; padding:2px 8px; font-size:12px; border:1px solid var(--color-danger); background:var(--color-danger-fill); color:var(--color-danger); white-space:nowrap;">⚠ ${esc(t('wo.delayDays', { n: gecikmeGun }))}</span>` : ''}
           <span style="margin-left:auto; flex:none; display:flex; align-items:baseline; gap:12px;">
             <span style="font-family:'IBM Plex Mono',monospace; font-size:14px;">${esc(fmtTr(s.done))} / ${esc(fmtTr(s.target))}</span>
-            <span style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:500; width:52px; text-align:right; color:${pc};">%${pct}</span>
+            <span style="font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:500; width:52px; text-align:right; color:${pc};"${hk('stepPct', adimHk, { odak: false })}>%${pct}</span>
           </span>
         </button>
         <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
-          <span style="display:block; flex:1; height:8px; background:var(--color-neutral-200); position:relative; min-width:80px;">
+          <span style="display:block; flex:1; height:8px; background:var(--color-neutral-200); position:relative; min-width:80px;"${hk('stepPct', adimHk)}>
             <i style="position:absolute; left:0; top:0; bottom:0; width:${pct}%; background:${pc};"></i>
           </span>
           <span style="flex:none; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(s.split ? '' : woLabel(rep))}</span>
@@ -651,10 +653,10 @@ export async function viewWorkOrders(container, params) {
       s.group.map(w => {
         const tgt = Number(w.targetQuantity) || 0;
         const done = produced(w);
-        const bp = tgt > 0 ? Math.min(100, Math.round(done / tgt * 100)) : 0;
+        const bp = tgt > 0 ? Math.min(100, Math.round(done / tgt * 100)) : 0;   // hesapKatalog: woProgress
         const [bc] = pctStyle(bp, false);
         const label = w.splitLabel || '—';
-        return `<div style="display:flex; align-items:center; gap:10px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100); padding:8px 10px; flex-wrap:wrap;">
+        return `<div style="display:flex; align-items:center; gap:10px; border:1px solid var(--color-neutral-300); background:var(--color-neutral-100); padding:8px 10px; flex-wrap:wrap;"${hk('woProgress', { done, target: tgt, pct: bp, left: Math.max(0, tgt - done), label: woLabel(w) })}>
           <span style="flex:none; width:22px; height:22px; display:grid; place-items:center; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--color-accent-700); background:var(--color-accent); color:#fff;">${esc(label)}</span>
           <span style="flex:none; font-size:13.5px;">${esc(centers.label(w.workCenterId) || '—')}</span>
           <span style="flex:none; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--color-neutral-600);">${esc(woLabel(w))}</span>
@@ -950,7 +952,7 @@ export async function viewWorkOrders(container, params) {
     const hedef = Number(w.targetQuantity) || 0;
     const done = produced(w);
     const kalan = Math.max(0, hedef - done);
-    const pct = hedef > 0 ? Math.min(100, Math.round(done / hedef * 100)) : 0;
+    const pct = hedef > 0 ? Math.min(100, Math.round(done / hedef * 100)) : 0;   // hesapKatalog: woProgress
     const [pc, pf] = pctStyle(pct, false);
     const durum = listDurum(w, done, hedef);
     const due = o?.requestedDeliveryDate ? parseISO(o.requestedDeliveryDate) : null;
@@ -968,7 +970,7 @@ export async function viewWorkOrders(container, params) {
       <td style="${td('right', mono + 'font-size:13px;')}">${esc(fmtTr(hedef))}</td>
       <td style="${td('right', mono + 'font-size:13px;')}">${esc(fmtTr(done))}</td>
       <td style="${td('right', mono + 'font-size:13px;')}">${esc(fmtTr(kalan))}</td>
-      <td style="${td('center')}"><span style="display:inline-block; padding:2px 7px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid ${pc}; background:${pf}; color:${pc};">%${pct}</span></td>
+      <td style="${td('center')}"><span style="display:inline-block; padding:2px 7px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid ${pc}; background:${pf}; color:${pc};"${hk('woProgress', { done, target: hedef, pct, left: kalan, label: woLabelFull(w) })}>%${pct}</span></td>
       <td style="${td('left')}"><span style="display:inline-block; padding:2px 8px; font-size:12.5px; border:1px solid ${durum.c}; background:${durum.f}; color:${durum.c}; white-space:nowrap;">${esc(durum.label)}</span></td>
       <td style="${td('left', mono + 'font-size:13px; white-space:nowrap; color:' + (etaLate ? 'var(--color-danger)' : 'var(--color-text)') + ';')}">${esc(etaTxt)}</td>
       <td style="${td('right', 'white-space:nowrap;')}">${plansiz ? `<button type="button" class="wo-planadd" style="height:30px; padding:0 12px; font-size:13px; cursor:pointer; background:transparent; border:1px solid var(--color-accent-700); color:var(--color-accent-800);">${esc(t('wo.planAdd'))}</button>` : ''}</td>
