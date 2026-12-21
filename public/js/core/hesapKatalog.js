@@ -64,4 +64,16 @@ export const KATALOG = {
     tech: ['production.actual_quantity · SUM · date = {date} · shift = {shiftDb}', 'machine_plans.target_quantity × shiftRatio (working_hours)'],
     where: ['public/js/modules/production.js → render() (gunPct)', 'public/js/core/capacity.js → shiftTarget()'],
   },
+
+  // ---------- Satış Siparişleri / Üretim Siparişleri ----------
+  orderLastStepPct: {
+    f: 1, n: 2, src: ['lastStepProd', 'lastStepTarget'],
+    tech: ['production.actual_quantity · SUM · work_order.sequence = MAX(sequence) · order = {orderNo}', 'work_orders.target_quantity · SUM · sequence = MAX(sequence)'],
+    where: 'public/js/modules/_orderReport.js → orderSummary()',
+  },
+  orderRouteLastStepPct: {
+    f: 1, n: 2, src: ['lastStepProd', 'orderQty', 'routeLast'],
+    tech: ['production.actual_quantity · SUM · work_order.sequence = {seq} · order = {orderNo}', 'orders.target_quantity', 'routes.sequence · MAX · product_code'],
+    where: 'public/js/modules/orders.js → summary()',
+  },
 };

@@ -960,6 +960,18 @@ const DICT = {
     'hk.shiftHeaderPct.f2': 'Vardiya hedefi = günlük plan hedefi × vardiya payı ({oran}); {n} planlı iş emri.',
     'hk.shiftHeaderPct.n1': 'Buradaki günlük plan hedefleri iş emrinde kalan miktarla sınırlanmaz; kartlardaki Vardiya Hedefi sınırlanır. Bu yüzde kartlar "hedefe ulaşıldı" derken düşük kalabilir.',
     'hk.shiftHeaderPct.n2': 'Yalnız o gün planlı iş emirlerinin bu vardiyadaki girişleri sayılır.',
+    'hk.src.lastStepProd': 'Üretim Girişi kayıtları — son adımın iş emirleri, {kapsam} (sağlam adet)',
+    'hk.src.lastStepTarget': 'İş Emirleri — son adımdaki iş emirlerinin hedefleri',
+    'hk.src.orderQty': 'Üretim Siparişleri — siparişin adedi',
+    'hk.src.routeLast': 'Rotalar — ürünün rotasındaki en büyük sıra',
+    'hk.orderLastStepPct.t': 'Sipariş ilerlemesi (son adım)',
+    'hk.orderLastStepPct.f1': 'Son adımda üretilen {uretilen} ÷ Son adım hedefi {hedef} = %{pct}',
+    'hk.orderLastStepPct.n1': 'Son adım = siparişin iş emirleri içinde sırası en büyük adım ({n} iş emri). Önceki adımlar hesaba girmez.',
+    'hk.orderLastStepPct.n2': 'Hedefle sınırlanmaz; fazla üretimde %100\'ü geçebilir (çubuk %100\'de durur).',
+    'hk.orderRouteLastStepPct.t': 'Sipariş ilerlemesi (rotanın son adımı)',
+    'hk.orderRouteLastStepPct.f1': 'Son adımda üretilen {uretilen} ÷ Sipariş adedi {hedef} = %{pct}',
+    'hk.orderRouteLastStepPct.n1': 'Son adım = ürünün rotasındaki en büyük sıra ({seq}); rota yoksa iş emirlerinin en büyük sırası. Rotaya sonradan adım eklenirse o adımın iş emri olmadığı için %0 görünür.',
+    'hk.orderRouteLastStepPct.n2': 'Hedefle sınırlanmaz; fazla üretimde %100\'ü geçebilir (çubuk %100\'de durur).',
     // hk:tr-son
   },
   en: {
@@ -1914,6 +1926,18 @@ const DICT = {
     'hk.shiftHeaderPct.f2': 'Shift target = daily plan target × shift share ({oran}); {n} planned work orders.',
     'hk.shiftHeaderPct.n1': 'The daily plan targets here are not capped at the quantity left on the work order; the Shift Target on the cards is. So this figure can stay low while the cards say "target reached".',
     'hk.shiftHeaderPct.n2': 'Only this shift\'s entries on work orders planned that day are counted.',
+    'hk.src.lastStepProd': 'Production Entry records — work orders of the last step, {kapsam} (good quantity)',
+    'hk.src.lastStepTarget': 'Work Orders — targets of the work orders in the last step',
+    'hk.src.orderQty': 'Production Orders — order quantity',
+    'hk.src.routeLast': 'Routes — highest sequence in the product\'s route',
+    'hk.orderLastStepPct.t': 'Order progress (last step)',
+    'hk.orderLastStepPct.f1': 'Produced in last step {uretilen} ÷ Last step target {hedef} = {pct}%',
+    'hk.orderLastStepPct.n1': 'Last step = the step with the highest sequence among the order\'s work orders ({n} work orders). Earlier steps are not counted.',
+    'hk.orderLastStepPct.n2': 'Not capped at the target; over-production can exceed 100% (the bar stops at 100%).',
+    'hk.orderRouteLastStepPct.t': 'Order progress (last route step)',
+    'hk.orderRouteLastStepPct.f1': 'Produced in last step {uretilen} ÷ Order quantity {hedef} = {pct}%',
+    'hk.orderRouteLastStepPct.n1': 'Last step = highest sequence in the product\'s route ({seq}); without a route, the highest work order sequence. If a step is added to the route later, it has no work order yet, so 0% is shown.',
+    'hk.orderRouteLastStepPct.n2': 'Not capped at the target; over-production can exceed 100% (the bar stops at 100%).',
     // hk:en-son
   }
 };

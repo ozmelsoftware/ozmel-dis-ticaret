@@ -16,6 +16,7 @@ import { t } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
 import { fmtISO, parseISO, addDays } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
+import { hk } from '../core/hesapKutusu.js';
 
 // İş emri etiketi (referans woNoGoster): sipariş varsa CANLI üretilir — ${orderNo}-${sequence},
 // bölünmüşse sonuna /${splitLabel}. Sipariş yoksa kayıtlı woNo'ya düşer.
@@ -39,7 +40,7 @@ export function orderSummary(order, ctx) {
   const hedef = lastWos.reduce((s, w) => s + (Number(w.targetQuantity) || 0), 0);
   const uretilen = lastWos.reduce((s, w) => s + (ctx.producedByWo.get(w.id) || 0), 0);
   const kalan = Math.max(0, hedef - uretilen);
-  const pct = hedef > 0 ? Math.round(uretilen / hedef * 100) : 0;
+  const pct = hedef > 0 ? Math.round(uretilen / hedef * 100) : 0;   // hesapKatalog: orderLastStepPct
   // Hesaplanan tamamlanma — YALNIZ ETA etiketi/eta atlaması için (rozet DEĞİL; rozet
   // Tamamlandı'yı yalnız sipariş durumundan alır). 20.000/20.000 ama durumu Aktif olan
   // sipariş "Zamanında" rozeti alır, bitiş kutusunda "Tamamlandı" yazar — referans böyle.
@@ -162,9 +163,9 @@ export function orderReportBody(order, z, ctx) {
     const rows = sorted.map(w => {
       const done = producedByWo.get(w.id) || 0;
       const tgt = Number(w.targetQuantity) || 0;
-      const pct = tgt > 0 ? Math.min(100, Math.round(done / tgt * 100)) : 0;
+      const pct = tgt > 0 ? Math.min(100, Math.round(done / tgt * 100)) : 0;   // hesapKatalog: woProgress
       return `<tr><td class="mono">${esc(woLabel(w, order))}</td><td>${esc(ops.label(w.operationId))}</td><td>${esc(centers.label(w.workCenterId))}</td>
-        <td><div class="ss-prog"><span class="ss-prog-bar"><i style="width:${pct}%; background:var(--color-accent-500);"></i></span><span class="mono ss-prog-pct">%${pct}</span></div></td></tr>`;
+        <td><div class="ss-prog"${hk('woProgress', { done, target: tgt, pct, left: Math.max(0, tgt - done), label: 'İE-' + woLabel(w, order) })}><span class="ss-prog-bar"><i style="width:${pct}%; background:var(--color-accent-500);"></i></span><span class="mono ss-prog-pct">%${pct}</span></div></td></tr>`;
     }).join('');
     allBlock = `
       <div style="margin-top:20px;">

@@ -16,6 +16,7 @@ import { startOfDay, fmtISO } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
 import { collapsiblePanel } from '../core/collapsible.js';
 import { orderSummary, orderStatus, orderReportBody, uretimBittiMi, sevkEdildiMi } from './_orderReport.js';
+import { hk } from '../core/hesapKutusu.js';
 
 // Görünüm + açık pano satırları oturum boyu korunur (modüle dönünce aynı kalır).
 const SR = { view: 'liste', panoOpen: new Set() };
@@ -60,6 +61,7 @@ export async function viewSalesReports(container) {
   const todayISO = fmtISO(today);
   const stepsOf = (o) => (woByOrder.get(o.id) || []).slice().sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
   const woDone = (w) => producedByWo.get(w.id) || 0;
+  // hesapKatalog: woProgress (woPct), orderStepsPct (genelYuzde)
   const woPct = (w) => { const tgt = w.targetQuantity || 0; return tgt > 0 ? Math.min(100, Math.round(woDone(w) / tgt * 100)) : 0; };
   const genelYuzde = (o) => { const s = stepsOf(o); if (!s.length) return 0; const done = s.filter(w => (w.targetQuantity || 0) > 0 && woDone(w) >= w.targetQuantity).length; return Math.round(done / s.length * 100); };
   const tamamMi = (o) => uretimBittiMi(o, ctx);
@@ -136,14 +138,16 @@ export async function viewSalesReports(container) {
                 ${gecikmis ? `<span style="font-size:12px; color:#f85149; font-weight:600;">${esc(t('sr.panoLate'))}</span>` : ''}
                 <span class="sr-pano-meta">${esc(o.customer || dash)} · <b>${esc(p.code || ('#' + o.productCodeId))}</b> · ${esc(t('sr.metaQty', { n: fmtTr(o.targetQuantity) }))} · ${esc(t('sr.metaDue', { date: o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : dash }))}</span>
               </div>
-              <span style="font-family:var(--font-mono); font-weight:700; font-size:19px; color:#e6edf3; text-shadow:0 1px 2px rgba(0,0,0,.4);">%${gy}</span>
+              <span style="font-family:var(--font-mono); font-weight:700; font-size:19px; color:#e6edf3; text-shadow:0 1px 2px rgba(0,0,0,.4);"${hk('orderStepsPct', {
+                done: steps.filter(w => (w.targetQuantity || 0) > 0 && woDone(w) >= w.targetQuantity).length, n: steps.length, pct: gy, orderNo: o.orderNo || o.salesOrderNo || '' })}>%${gy}</span>
             </div>
           </div>
           ${acik ? `<div style="background:#161b22; border:1px solid #30363d; border-top:none; border-radius:0 0 8px 8px; padding:16px 20px;">
             ${steps.length === 0 ? '' : `<div style="display:flex; flex-direction:column; gap:9px;">${steps.map(w => {
               const pct = woPct(w);
               const barRenk = pct >= 100 ? '#3fb950' : pct > 0 ? '#58a6ff' : '#30363d';
-              return `<div style="display:grid; grid-template-columns:140px 1fr 42px; align-items:center; gap:10px;">
+              return `<div style="display:grid; grid-template-columns:140px 1fr 42px; align-items:center; gap:10px;"${hk('woProgress', {
+                done: woDone(w), target: w.targetQuantity || 0, pct, left: Math.max(0, (w.targetQuantity || 0) - woDone(w)), label: ops.label(w.operationId) })}>
                 <span style="font-size:14px; color:${pct > 0 ? '#e6edf3' : '#6e7681'};">${esc(ops.label(w.operationId))}</span>
                 <div style="height:10px; background:#21262d; border-radius:5px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${barRenk};"></div></div>
                 <span style="font-size:14px; font-family:var(--font-mono); color:#8b949e; text-align:right;">${pct}</span>

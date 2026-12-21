@@ -22,6 +22,7 @@ import { fmtTr, fmtDateTR } from '../core/format.js';
 import { fmtISO, parseISO, startOfDay } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const api = resource('orders');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
@@ -111,7 +112,7 @@ export async function viewOrders(container, params) {
     const hedef = Number(o.targetQuantity) || 0;
     const uretilen = lastWos.reduce((s, w) => s + (producedByWo.get(w.id) || 0), 0);
     const kalan = Math.max(0, hedef - uretilen);
-    const pct = hedef > 0 ? Math.round(uretilen / hedef * 100) : 0;
+    const pct = hedef > 0 ? Math.round(uretilen / hedef * 100) : 0;   // hesapKatalog: orderRouteLastStepPct
     const tamamMi = o.status === 'Tamamlandı' || (hedef > 0 && uretilen >= hedef);
     const due = o.requestedDeliveryDate ? parseISO(o.requestedDeliveryDate) : null;
     // ETA — son adım iş emirlerinin en geç bitişi.
@@ -122,7 +123,7 @@ export async function viewOrders(container, params) {
     const cap = productBottleneck(o.productCodeId).bottleneck?.capacity ?? null;
     const remDays = due ? daysBetween(today, due) : null;
     const kapasiteYetersiz = !!(isOpen(o) && cap > 0 && kalan > 0 && remDays != null && remDays >= 0 && (kalan / cap > remDays));
-    return { wos, lastWos, hedef, uretilen, kalan, pct, tamamMi, due, eta, riskli, kapasiteYetersiz, isEmriVar: wos.length > 0 };
+    return { wos, lastWos, lastSeq, hedef, uretilen, kalan, pct, tamamMi, due, eta, riskli, kapasiteYetersiz, isEmriVar: wos.length > 0 };
   }
 
   // İki AYRI bilgi: (1) saklanan iş-akışı durumu (9 aşama), (2) hesaplanan risk.
@@ -239,7 +240,7 @@ export async function viewOrders(container, params) {
           <td class="mono">${esc(z.eta ? fmtDateTR(fmtISO(z.eta)) : dash)}</td>
           <td>
             <span class="ss-badge ss-badge-${tone}">${esc(tStatus(o.status))}</span>
-            <div class="ss-prog"><span class="ss-prog-bar"><i style="width:${z.isEmriVar ? Math.min(z.pct, 100) : 0}%; background:${badgeColor(tone)};"></i></span><span class="mono ss-prog-pct">${z.isEmriVar ? '%' + z.pct : dash}</span></div>
+            <div class="ss-prog"${z.isEmriVar ? hk('orderRouteLastStepPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, seq: z.lastSeq, orderNo: o.orderNo || '' }) : ''}><span class="ss-prog-bar"><i style="width:${z.isEmriVar ? Math.min(z.pct, 100) : 0}%; background:${badgeColor(tone)};"></i></span><span class="mono ss-prog-pct">${z.isEmriVar ? '%' + z.pct : dash}</span></div>
           </td>
           <td>${risk ? `<span class="ss-badge ss-badge-${risk.cls}">${esc(risk.text)}</span>` : ''}</td>
           <td>${woCell}</td>

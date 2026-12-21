@@ -32,6 +32,7 @@ import { fmtTr, fmtDateTR } from '../core/format.js';
 import { startOfDay, fmtISO, parseISO } from '../core/report.js';
 import { createCapacityHelpers } from '../core/bottleneck.js';
 import { orderSummary, orderStatus, orderReportBody, uretimBittiMi, sevkEdildiMi } from './_orderReport.js';
+import { hk } from '../core/hesapKutusu.js';
 
 const api = resource('orders');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
@@ -204,7 +205,7 @@ export async function viewSatisSiparisleri(container, params) {
           <td class="mono"${overdue ? ' style="color:var(--color-danger);"' : ''}>${esc(o.requestedDeliveryDate ? fmtDateTR(o.requestedDeliveryDate) : t('common.dash'))}</td>
           <td>
             <span class="ss-badge ss-badge-${st.cls}">${esc(st.text)}</span>
-            <div class="ss-prog"><span class="ss-prog-bar"><i style="width:${z.isEmriVar ? Math.min(z.pct, 100) : 0}%; background:${badgeColor(st.cls)};"></i></span><span class="mono ss-prog-pct">${z.isEmriVar ? '%' + z.pct : t('common.dash')}</span></div>
+            <div class="ss-prog"${z.isEmriVar ? hk('orderLastStepPct', { uretilen: z.uretilen, hedef: z.hedef, pct: z.pct, n: z.lastWos.length, orderNo: o.orderNo || '' }) : ''}><span class="ss-prog-bar"><i style="width:${z.isEmriVar ? Math.min(z.pct, 100) : 0}%; background:${badgeColor(st.cls)};"></i></span><span class="mono ss-prog-pct">${z.isEmriVar ? '%' + z.pct : t('common.dash')}</span></div>
           </td>
           <td class="ss-c-actions">
             <div class="ss-acts">
