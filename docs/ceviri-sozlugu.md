@@ -1088,6 +1088,103 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Satış Siparişleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 16)
+
+Liste: başlık + "+ Yeni Satış Siparişi", süreç şeridi (1 ve 6), 5 sayaç = filtre (Açık siparişler,
+İş emri bekliyor, Gecikme riski, Sevke hazır, Sevk edildi — eski "Güncel / Sevk Edilenler"
+sekmeleri bunlara geçti), "Sıradaki iş" uyarısı, tablo Sipariş · Müşteri · Ürün · Miktar ·
+Teslim · Aşama + Sevk Et / ⋯. Rapor penceresi kalktı; yerine ayrıntı sayfası
+(`#satis-siparisleri?id=…`): özet, "Sipariş nerede?", kalem tablosu, sipariş bilgileri, Sevk.
+
+Kaldırılan: `ss.subtitle`, `ss.fAll`, `ss.fWaiting`, `ss.fRisk`, `ss.colSalesNo`, `ss.colOrderNo`,
+`ss.colCustomer`, `ss.colProduct`, `ss.colQty`, `ss.colOrderDate`, `ss.colDue`, `ss.colStatus`,
+`ss.stInProd`, `ss.report`, `ss.footNote`, `ss.reportTitle`, `ss.tabCurrent`, `ss.tabShipped`,
+`ss.tabCurrentHint`, `ss.tabShippedHint`, `ss.stReady`, `ss.colShipQty`, `ss.colShipDate`,
+`ss.colDelivery`, `ss.colNote`, `ss.daysLate`. Rapor gövdesi anahtarları (`ss.kpi*`, `ss.col*`
+iş emri tablosu, `ss.etaSection` …) Satış Raporları'nda kullanıldığı için kaldı.
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ss.desc | Müşteriden gelen siparişler. Kaydedilince Üretim Siparişleri'ne düşer; üretim bitince buradan “Sevk Et” ile kapatılır. | Orders from customers. Once saved they appear in Production Orders; when production is done they are closed here with “Ship”. |
+| ss.flowHint | Buradasınız: sipariş girişi (1) ve sevk (6) | You are here: order entry (1) and shipping (6) |
+| ss.cOpen | Açık siparişler | Open orders |
+| ss.cOpenD | Henüz sevk edilmedi | Not shipped yet |
+| ss.cWait | İş emri bekliyor | Awaiting work order |
+| ss.cWaitD | Üretime alınmadı | Not in production yet |
+| ss.cRisk | Gecikme riski | Delay risk |
+| ss.cRiskD | Teslim tarihi kaçacak | Will miss the due date |
+| ss.cReady | Sevke hazır | Ready to ship |
+| ss.cReadyD | Üretim bitti, sevk bekliyor | Production done, awaiting shipment |
+| ss.cShipped | Sevk edildi | Shipped |
+| ss.cShippedD | Kapanmış siparişler | Closed orders |
+| ss.nextT | Sıradaki iş: | Next up: |
+| ss.nextBody | {n} siparişin üretimi bitti. Malzeme çıkınca satırdaki “Sevk Et” düğmesine basın; sipariş “Sevk edildi”ye geçer. | Production is done for {n} orders. When the goods leave, press “Ship” on the row; the order moves to “Shipped”. |
+| ss.nextShow | Sevke hazırları göster | Show ready to ship |
+| ss.sumN | {n} sipariş | {n} orders |
+| ss.sortDue | teslim tarihine göre sıralı | sorted by due date |
+| ss.sortShip | son sevk edilen üstte | latest shipment first |
+| ss.cNo | Sipariş | Order |
+| ss.cQty | Miktar | Quantity |
+| ss.cDue | Teslim | Due |
+| ss.cStage | Aşama | Stage |
+| ss.cActions | İşlemler | Actions |
+| ss.cItem | Kalem · ürün | Item · product |
+| ss.cProgress | İş emri ilerlemesi | Work order progress |
+| ss.total | Toplam | Total |
+| ss.menuAria | {no} işlemleri | Actions for {no} |
+| ss.openDetail | Ayrıntıyı aç | Open details |
+| ss.shipOn | sevk {date} | shipped {date} |
+| ss.orderedOn | sipariş {date} | ordered {date} |
+| ss.duePassed | teslim geçti | past due |
+| ss.noWoShort | iş emri yok | no work order |
+| ss.queued | sırada | queued |
+| ss.nowAt | şu an {op} | now at {op} |
+| ss.stepsOf | {d} / {n} adım | {d} / {n} steps |
+| ss.woLink | İş emri → | Work order → |
+| ss.woOpenLink | İş emri aç → | Open work order → |
+| ss.how1T | Sipariş | Order |
+| ss.how1 | kalın yazan, müşterinin sipariş numarası; altındaki “SP-…” bizim takip numaramızdır. Üretim Siparişleri ve İş Emirleri bu numarayı kullanır. | in bold is the customer's order number; the “SP-…” below it is our tracking number. Production Orders and Work Orders use this number. |
+| ss.how2T | Aşama çubuğu: | Stage bar: |
+| ss.how2 | sipariş alındı → iş emri açıldı → üretimde → üretim bitti → sevk edildi. Koyu parça şu anki adım. | order received → work order opened → in production → production done → shipped. The dark segment is the current step. |
+| ss.how3T | Kırmızı tarih | A red date |
+| ss.how3 | teslimin kaçtığını ya da kaçacağını gösterir. Satıra tıklayınca siparişin ayrıntısı açılır. | means the due date was missed or will be. Click a row to open the order details. |
+| ss.dNotFound | Sipariş bulunamadı. | Order not found. |
+| ss.dOverdue | Teslim tarihi geçti | Past due |
+| ss.dTitle | Sipariş | Order |
+| ss.dItems | {n} kalem | {n} items |
+| ss.dTotal | toplam {qty} adet | {qty} pcs in total |
+| ss.dSumLbl | Siparişin özeti | Order summary |
+| ss.ds1 | Aşama: {stage}. | Stage: {stage}. |
+| ss.dsN | {n} kalem: {list}. | {n} items: {list}. |
+| ss.dsOverdue | {n} kalemin teslim tarihi ({date}) geçti. | The due date ({date}) has passed for {n} items. |
+| ss.dsEtaLate | Tahmini bitiş {date}; en geç kalem teslimden {late}. | Estimated finish {date}; the latest item is {late}. |
+| ss.dsEtaOk | Tahmini bitiş {date}; teslime yetişiyor. | Estimated finish {date}; on time for delivery. |
+| ss.dsNoWo | {n} kalem için iş emri açılmadı. | No work order opened for {n} items. |
+| ss.dsReady | {n} kalemin üretimi bitti, sevk bekliyor. | Production done for {n} items, awaiting shipment. |
+| ss.dsShippedOn | Tüm kalemler sevk edildi (son sevk {date}). | All items shipped (last shipment {date}). |
+| ss.wTitle | Sipariş nerede? | Where is the order? |
+| ss.wSub | Her adımın altında bu siparişte kaç kalemin o adımı geçtiği yazar | Under each step: how many items of this order have passed it |
+| ss.wSaved | Kaydedildi | Saved |
+| ss.wProdOrders | {n} kalem oluştu | {n} items created |
+| ss.wWo | {d} / {n} açıldı | {d} / {n} opened |
+| ss.wPlan | {n} kalem planda | {n} items planned |
+| ss.wProdStep | Üretim | Production |
+| ss.wInProd | {n} kalem üretimde | {n} items in production |
+| ss.wShip | {d} / {n} kalem sevk edildi | {d} / {n} items shipped |
+| ss.dInfo | Sipariş bilgileri | Order details |
+| ss.dOrderNo | Takip no | Tracking no. |
+| ss.dItemsLbl | Kalem | Items |
+| ss.dItemsVal | {n} ürün · {qty} adet | {n} products · {qty} pcs |
+| ss.dueGroupN | ({n} kalem) | ({n} items) |
+| ss.dShipN | {d} / {n} kalem | {d} / {n} items |
+| ss.dShipReady | {n} kalem sevke hazır: | {n} items ready to ship: |
+| ss.dShipNone | Sevke hazır kalem yok. Bir kalemin üretimi bitince (her adım hedefine ulaşınca) burada “Sevk Et” düğmesi çıkar; sevk edilen kalem yeşile döner. | No items ready to ship. When an item's production is done (every step reached its target), a “Ship” button appears here; shipped items turn green. |
+| ss.dShipAll | Tüm kalemler sevk edildi. | All items shipped. |
+| ss.dHow1 | Bir satış siparişi birden çok kalemden (ürün) oluşabilir; her kalem kendi üretim siparişine ve iş emirlerine döner. “Sipariş nerede?” şeridi tüm kalemlerin toplamını, tablo her kalemin kendi yerini gösterir. | A sales order can have several items (products); each item gets its own production order and work orders. The “Where is the order?” strip shows all items together; the table shows where each item is. |
+| ss.dHow2 | Tahmini bitiş son adım iş emirlerinden hesaplanır: makine planı varsa plandan, yoksa son günlerin üretim hızından ya da adımın günlük kapasitesinden. İlerleme çubuğu son adımda üretilenin hedefe oranıdır. | The estimated finish comes from the last-step work orders: from the machine plan if there is one, otherwise from recent production speed or the step's daily capacity. The progress bar is last-step output divided by target. |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

@@ -299,7 +299,8 @@ function openRowMenu(btn, items, focusFirst) {
     else if (e.key === 'Tab') closeMenu();
   };
   const onDown = (e) => { if (!pop.contains(e.target) && e.target !== btn) closeMenu(); };
-  const onScroll = (e) => { if (!pop.contains(e.target)) closeMenu(); };
+  // hashchange / resize hedefi window'dur (Node değil; contains hata verir) → her durumda kapat.
+  const onScroll = (e) => { if (!(e.target instanceof Node) || !pop.contains(e.target)) closeMenu(); };
   document.addEventListener('keydown', onKey, true);
   document.addEventListener('pointerdown', onDown, true);
   window.addEventListener('scroll', onScroll, true);

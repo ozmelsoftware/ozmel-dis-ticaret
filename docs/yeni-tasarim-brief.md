@@ -257,6 +257,15 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   geç üstte), riskli, hesaplanamaz, yetişir (önceden teslim tarihine göre). Sonuç cümlesindeki
   "gecikmenin biriktiği adım": en az iki geç siparişin en uzun adımı olan operasyon (en çok iki).
 
+- **Satış Siparişleri kalem ilerlemesi (ayrıntı):** tasarımda çubuk adım sayısıyla dolu
+  (8 / 10 adım → %80). Çubuk bugünkü formülde kaldı: son adımda üretilen ÷ son adım hedefi
+  (`orderLastStepPct`, hesap kutulu; eski listedeki çubukla aynı). Yanında "x / y adım" ve "şu an
+  <operasyon>" ayrıca yazıyor; ikisi farklı olabilir. Listede yüzde çubuğu yok (tasarımda da yok),
+  aşama çubuğu var. "Sevke hazır" bugünkü kural: her adım hedefine ulaştı (`uretimBittiMi`).
+- **Satış Siparişleri tahmini bitiş açıklaması:** tasarım "Üretim Projeksiyonu'ndan gelir" diyor;
+  bugünkü hesap son adım iş emirlerinin `estimateCompletion` sonucu (makine planı → son günlerin
+  hızı → adım kapasitesi). Açıklama bugünkü hesabı anlatıyor.
+
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
 - **Kabuk:** konum satırında ev simgesi yok (ana sayfa yok). Kartlarda buzlu cam (blur) yok
@@ -385,6 +394,17 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   (form açılmaz); düzenleyende genişletme yok. Şerit ipucu diğer tanım ekranlarıyla aynı
   ("Bir kez kurulur…"), tasarımdaki "İlk adım: her şey bir kodla başlar" değil. Tip etiketi
   renkleri Ürün Ağaçları ile ortak (`.mt-tag`).
+- **Satış Siparişleri:** "Güncel / Sevk Edilenler" sekmeleri sayaçlara geçti (Sevk edildi
+  sayacı eski ikinci sekme). Sütun başlığına tıklayarak sıralama **kalktı** — liste teslim
+  tarihine göre (sevk edilenlerde son sevk üstte), tasarımdaki gibi. Rapor penceresi kalktı;
+  yerine ayrıntı sayfası. Satırda yalnız Sevk Et (hazırsa) + ⋯ (Ayrıntıyı aç, Üretim siparişinde
+  gör, Düzenle, Sevk Et, Sevki geri al, Sil); tasarımda hazır satırda ⋯ yok. Ayrıntı = aynı takip
+  no'lu (SP-…) satış siparişleri (kalemler); başlıkta Düzenle yalnız tek kalemde, kalem
+  işlemleri satır menüsünde. Özet cümlesi kalıp cümlelerden (tasarımdaki serbest anlatım değil;
+  sayı eki yok: "2 kalem: 2 üretimde."). "Sipariş nerede?": Üretim planı adımı, kalem planda ya da
+  üretimi başlamışsa geçilmiş sayılır. Başlıkta "Düzenle ⋯" yerine geri bağlantısı + (tek kalemde)
+  Düzenle. Sevk panelinde hazır kalemler tek tek "Sevk Et" ile; toplu sevk yok. Kalem tablosunda
+  iş emri yoksa "İş emri aç →" Üretim Siparişleri'ne gider (iş emri orada açılır).
 
 ## Sıra ve teslim
 

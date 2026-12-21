@@ -1,5 +1,9 @@
 # Claude Code brief — Satış Siparişleri (yeni ekran)
 
+> **21.12.2026 — yeni tasarım (ekran 16):** sekmeler sayaçlara, Rapor penceresi ayrıntı sayfasına
+> (`#satis-siparisleri?id=…`) dönüştü; sıralanabilir başlıklar kalktı. Hesaplar aynı. Ayrıntı ve
+> sapmalar: `docs/yeni-tasarim-brief.md` (ekran 16, "Tasarımdan sapmalar", "Hesap farkları").
+
 Tasarım kaynağı: `tasarim/Satis-Siparisleri-v2.dc.html`
 Referans mantık: `docs/referans/v78.html` → `viewSatisSiparisleri()`
 
