@@ -1513,3 +1513,43 @@ Metni değişen: `gkr.shiftN` → "{n}. vardiya"; `gkr.tabFirstOff` → "First O
 | `action.remove` | Kaldır | Remove |
 
 (Satır/çip silme × düğmelerinin ekran okuyucu etiketi; kapatma × için mevcut `action.close`.)
+
+### Yeni tasarım — Üretim Planı (ekran 2)
+
+Kaldırılan: `mp.subtitle`, `mp.gridTitle`, `mp.machineWord`, `mp.readOnly`.
+Metni değişen: `mp.prevWeek` "Önceki hafta" / "Previous week"; `mp.nextWeek` "Sonraki hafta" / "Next week";
+`mp.thisWeek` "Bu hafta" / "This week"; `mp.onlyPlanned` "Sadece bu hafta işi olan makineler" / "Only machines
+with work this week"; `mp.byWorkCenter` "Makineye göre" / "By machine"; `mp.byOperation` "Operasyona göre" /
+"By operation".
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| `mp.desc` | Hangi makine, hangi gün, hangi işi yapacak. Boş hücreye tıklayıp iş emri ve adet seçin; dolu hücreye tıklayıp değiştirin. | Which machine runs which job on which day. Click an empty cell to pick a work order and quantity; click a filled cell to change it. |
+| `mp.descRead` | Hangi makine, hangi gün, hangi işi yapacak. Salt okuma yetkiniz var; planı değiştiremezsiniz. | Which machine runs which job on which day. You have read-only access and cannot change the plan. |
+| `mp.flowHint` | Buradasınız: iş emirlerini makinelere ve günlere dağıtma | You are here: assigning work orders to machines and days |
+| `mp.backToThisWeek` | Bu haftaya dön | Back to this week |
+| `mp.groupAria` | Gruplama | Grouping |
+| `mp.colMachine` | Makine | Machine |
+| `mp.today` | bugün | today |
+| `mp.dayTotal` | Gün toplamı | Day total |
+| `mp.machinesN` | {n} makine | {n} machines |
+| `mp.noPlannedThisWeek` | Bu hafta planı olan makine yok. | No machine has a plan this week. |
+| `mp.addPlanAria` | Plan ekle: {day} · {machine} | Add plan: {day} · {machine} |
+| `mp.editPlan` | Planı değiştir | Change plan |
+| `mp.noWo` | iş emri yok | no work order |
+| `mp.popWo` | İş emri | Work order |
+| `mp.popQty` | Adet | Quantity |
+| `mp.capHint` | Makinenin günlük kapasitesi: {n} adet | Machine daily capacity: {n} pcs |
+| `mp.capNone` | Bu iş için kapasite tanımlı değil | No capacity defined for this job |
+| `mp.pickFirst` | Önce iş emri ya da ürün seçin | Pick a work order or product first |
+| `mp.addToPlan` | Plana ekle | Add to plan |
+| `mp.removeFromPlan` | Plandan çıkar | Remove from plan |
+| `mp.dayAria` | Gün | Day |
+| `mp.mobHint` | boş satıra dokunup iş ekleyin | tap an empty row to add a job |
+| `mp.totalsTitle` | Haftalık toplamlar (iş merkezi · operasyon · ürün) | Weekly totals (work center · operation · product) |
+| `mp.howCard` | o gün planlı iş: ürün kodu, adet, iş emri no | job planned that day: product code, quantity, work order no. |
+| `mp.howAdd` | boş gün (tıklayınca plan eklenir) | empty day (click to add a plan) |
+| `mp.howWeekend` | hafta sonu | weekend |
+| `mp.howOver` | hedef, makinenin günlük kapasitesini aşıyor | target exceeds the machine's daily capacity |
+| `mp.howTarget` | İş emri seçilince adet, makinenin o iş için günlük kapasitesiyle dolar; isterseniz değiştirin. Plansız üründe adedi siz yazarsınız. | When you pick a work order, the quantity is filled with the machine's daily capacity for that job; change it if needed. For an unplanned product you enter the quantity. |
+| `mp.howEntry` | Buraya girilen plan {link} ekranında o günün iş listesi olarak çıkar; operatör yalnızca üretilen adedi yazar. | A plan entered here appears as that day's job list on the {link} screen; the operator only enters the quantity produced. |

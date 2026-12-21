@@ -1,22 +1,25 @@
-// Üretim Planı (Haftalık Makine Planlama) — v2 modülü. Tasarım: Uretim-Plani-v2.dc.html.
+// Üretim Planı (Haftalık Makine Planlama). Yeni tasarım: UretimPlani.dc.html (Claude Design).
 // Spec: docs/Uretim-Plani.md. Gözlem + planlama aracı; iş emri açmaz.
 //
-// Izgara: satır = makine (routes.work_center distinct), kolon = 7 gün. Her hücre TEK
-// plan (migration 033: (tarih, iş merkezi) tekil). Hücre = <select> (açık iş emri /
-// plansız ürün) + hedef <input> + iş emri no notu. Kaydetme satır içi, upsert:
-// varsa güncelle / yoksa oluştur (repo) / seçim temizlenirse sil. Çakışma: mevcut
-// 409 STALE deseni + "Yeniden yükle" (değiştiren kişi/saat ve fark YOK).
+// Izgara: satır = makine (routes.work_center distinct), kolon = 7 gün. Her hücre TEK plan
+// (migration 033: (tarih, iş merkezi) tekil). Hücre = plan kartı (ürün kodu, adet, iş emri no)
+// ya da "+" düğmesi; tıklayınca hücrenin altında küçük panel açılır: iş emri / plansız ürün +
+// adet. Kaydetme upsert: varsa güncelle / yoksa oluştur; "Plandan çıkar" siler. Hesap aynı:
+// iş emri seçilince adet = makinenin o iş için günlük kapasitesi (resolveCapacity); plansız
+// üründe önceki hedef korunur. Çakışma: 409 STALE → uyarı + yeniden yükle.
+// Telefonda (≤600 px) ızgara yerine gün seçici + o günün makine listesi (ikisi de çizilir, CSS seçer).
 //
-// i18n: özel görünüm — bindLang ile dil değişince VERİ ÇEKMEDEN yeniden çizilir
-// (hafta/gruplama closure'da korunur). Makine/ürün/operasyon adları sunucudan geldiği
-// gibi basılır (çevrilmez).
+// i18n: bindLang ile dil değişince VERİ ÇEKMEDEN yeniden çizilir (hafta/gruplama closure'da
+// korunur). Makine/ürün/operasyon adları sunucudan geldiği gibi basılır (çevrilmez).
 
 import { resource, request } from '../core/api.js';
 import { toast } from '../core/toast.js';
-import { errorState, esc } from '../core/states.js';
+import { errorState, emptyState, esc } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, getLang, bindLang } from '../core/i18n.js';
 import { netWorkMinutes, resolveCapacity } from '../core/capacity.js';
+import { pageHead, flowStrip, howBox } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 
 const api = resource('machine-plans');
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
@@ -28,6 +31,7 @@ const DAYS = () => getLang() === 'en'
 // adlar içerir — veride Türkçe operasyonlar eşleşmez, alfabetiğe düşer (bilinçli, liste genişletilmez).
 const OP_ORDER = ['Cutting', 'Countersink', 'Marking', 'Pressing', 'Packaging'];
 const COLLAPSED_LS = 'ozmel.mp.collapsedOps';   // kullanıcı başına kapalı operasyon grupları
+const TOTALS_LS = 'ozmel.mp.totalsOpen';        // "Haftalık toplamlar" açık mı (kullanıcı başına)
 
 export async function viewMachinePlans(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
@@ -90,9 +94,13 @@ export async function viewMachinePlans(container) {
 
   // --- görünüm durumu (oturum boyu; kapalı gruplar localStorage'da) ---
   let weekStart = mondayOf(new Date());
-  let groupMode = 'wc';            // 'wc' (İş Merkezine Göre) | 'op' (Operasyona Göre)
-  let onlyPlanned = false;         // "Sadece bu hafta planlı makineleri göster"
+  let groupMode = 'wc';            // 'wc' (Makineye göre) | 'op' (Operasyona göre)
+  let onlyPlanned = false;         // "Sadece bu hafta işi olan makineler"
+  let mobDay = defaultDay();       // telefonda seçili gün (0 = Pzt)
+  let totalsOpen = localStorage.getItem(TOTALS_LS) === '1';   // "Haftalık toplamlar" açık mı
   let byCell = indexPlans();
+  let pop = null;                  // açık plan paneli: { el, anchor, off }
+  let popSeq = 0;
 
   function indexPlans() {
     const m = new Map();
@@ -101,226 +109,423 @@ export async function viewMachinePlans(container) {
   }
   function planFor(wc, date) { return byCell.get(wc + '|' + date); }
   function weekDates() { return Array.from({ length: 7 }, (_, i) => fmtISO(addDays(weekStart, i))); }
+  function defaultDay() {          // bu haftaysa bugün, değilse pazartesi
+    const i = Math.round((startOfDay(new Date()) - weekStart) / 864e5);
+    return i >= 0 && i < 7 ? i : 0;
+  }
   function collapsedOps() { try { return new Set(JSON.parse(localStorage.getItem(COLLAPSED_LS) || '[]')); } catch { return new Set(); } }
   function setCollapsedOps(s) { localStorage.setItem(COLLAPSED_LS, JSON.stringify([...s])); }
 
   render();
-  bindLang(container, render);
+  bindLang(container, () => render());
+  window.addEventListener('hashchange', () => closePop(), { once: true });
 
-  // makine sırası (ada göre); "sadece planlı" işaretliyse haftada planı olanlar.
+  // makine sırası (ada göre); "sadece işi olan" işaretliyse haftada planı olanlar.
   function machineRows(dates) {
     let ids = machineIds.slice();
     if (onlyPlanned) ids = ids.filter(wc => dates.some(d => planFor(wc, d)));
     return ids.sort((a, b) => centers.label(a).localeCompare(centers.label(b), 'tr'));
   }
 
-  function render() {
+  // focusSel: yeniden çizimden sonra odağın döneceği öğe (klavyeyle gezen kaybolmasın).
+  function render(focusSel) {
+    closePop();
     const dates = weekDates();
-    const days = DAYS();
     const todayISO = fmtISO(new Date());
-    const label = `${fmtTR(weekStart)} – ${fmtTR(addDays(weekStart, 6))}`;
 
-    container.innerHTML = `
-      <div class="module-head">
-        <div>
-          <h2>${esc(t('menu.machine-plans'))}</h2>
-          <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('mp.subtitle'))}</div>
-        </div>
-      </div>
-      <div class="mp-weekbar">
-        <button class="btn btn-ghost btn-sm" id="mp-prev">← ${esc(t('mp.prevWeek'))}</button>
-        <span class="mp-weeklabel">${esc(label)}</span>
-        <button class="btn btn-ghost btn-sm" id="mp-next">${esc(t('mp.nextWeek'))} →</button>
-        <span class="grow"></span>
-        <button class="btn btn-ghost btn-sm" id="mp-today">${esc(t('mp.thisWeek'))}</button>
-      </div>`;
+    container.innerHTML = '';
+    const root = el('div', 'mp-root');
+    root.appendChild(pageHead({
+      title: t('menu.machine-plans'),
+      desc: t(canWrite ? 'mp.desc' : 'mp.descRead'),
+      actions: machineIds.length ? [groupSeg()] : [],
+    }));
+    root.appendChild(flowStrip('production', { current: 4, hint: esc(t('mp.flowHint')) }));
+    root.appendChild(weekBar(dates));
 
     if (machineIds.length === 0) {          // Rota tanımlı makine yok
-      const st = document.createElement('div');
-      st.className = 'state';
-      st.innerHTML = `<div class="state-title">${esc(t('mp.noMachines'))}</div><div class="state-msg">${esc(t('mp.noMachinesMsg'))}</div>`;
-      const go = document.createElement('button');
-      go.className = 'btn btn-secondary'; go.style.marginTop = '10px';
-      go.textContent = t('mp.goRoutes');
-      go.addEventListener('click', () => { location.hash = '#routes'; });
-      st.appendChild(go);
-      container.appendChild(st);
-      wireWeekNav();
+      root.appendChild(emptyState({
+        title: t('mp.noMachines'), message: t('mp.noMachinesMsg'),
+        actionLabel: t('mp.goRoutes'), onAction: () => { location.hash = '#routes'; },
+      }));
+      container.appendChild(root);
       return;
     }
 
-    // panel başlığı + kontroller
-    const panel = document.createElement('div');
-    panel.className = 'mp-panel';
-    panel.innerHTML = `
-      <div class="mp-panel-hd">
-        <h3>${esc(t('mp.gridTitle'))}</h3>
-        <span class="grow"></span>
-        <label class="mp-check"><input type="checkbox" id="mp-onlyplanned"${onlyPlanned ? ' checked' : ''}> ${esc(t('mp.onlyPlanned'))}</label>
-        <div class="mp-group-toggle">
-          <button type="button" class="mp-grp-btn${groupMode === 'wc' ? ' on' : ''}" data-mode="wc">${esc(t('mp.byWorkCenter'))}</button>
-          <button type="button" class="mp-grp-btn${groupMode === 'op' ? ' on' : ''}" data-mode="op">${esc(t('mp.byOperation'))}</button>
-        </div>
-      </div>`;
-    container.appendChild(panel);
-
-    // ızgara
-    const grid = document.createElement('div');
-    grid.className = 'wgrid mp-grid';
-    const table = document.createElement('table');
-    const colCls = (d, i) => d === todayISO ? 'mp-today' : (i >= 5 ? 'mp-weekend' : '');
-    table.innerHTML = `<thead><tr>
-        <th class="mp-mcol">${esc(t('field.workCenter'))}</th>
-        ${dates.map((d, i) => `<th class="${colCls(d, i)}">${days[i]}<span class="date">${d.slice(8)}.${d.slice(5, 7)}</span></th>`).join('')}
-      </tr></thead>`;
-    const tbody = document.createElement('tbody');
-
     const rows = machineRows(dates);
-    if (groupMode === 'op') appendOpGroups(tbody, rows, dates, colCls);
+    root.appendChild(grid(rows, dates, todayISO));
+    root.appendChild(dayList(rows, dates, todayISO));
+    root.appendChild(totalsBox(dates));
+    root.appendChild(howBox([
+      `<span class="mp-lg">
+        <span><i class="mp-sw pc"></i>${esc(t('mp.howCard'))}</span>
+        <span>${icon('plus', 14)}${esc(t('mp.howAdd'))}</span>
+        <span><i class="mp-sw today"></i>${esc(t('mp.today'))}</span>
+        <span><i class="mp-sw we"></i>${esc(t('mp.howWeekend'))}</span>
+        <span><i class="mp-sw over"></i>${esc(t('mp.howOver'))}</span>
+      </span>`,
+      esc(t('mp.howTarget')),
+      esc(t('mp.howEntry')).replace('{link}', `<a href="#production">${esc(t('menu.production'))}</a>`),
+    ]));
+    container.appendChild(root);
+    if (focusSel) container.querySelector(focusSel)?.focus({ preventScroll: true });
+  }
+
+  // Başlıktaki gruplama seçimi (radyo grubu; .seg)
+  function groupSeg() {
+    const seg = el('div', 'seg');
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', t('mp.groupAria'));
+    seg.innerHTML = [['wc', 'mp.byWorkCenter'], ['op', 'mp.byOperation']].map(([m, k]) =>
+      `<label class="seg-opt"><input type="radio" name="mp-group" value="${m}"${groupMode === m ? ' checked' : ''}>${esc(t(k))}</label>`).join('');
+    seg.addEventListener('change', (e) => {
+      if (e.target.name !== 'mp-group') return;
+      groupMode = e.target.value;
+      render('input[name="mp-group"]:checked');
+    });
+    return seg;
+  }
+
+  // ‹ hafta › · Bu hafta · sadece işi olan makineler (n / toplam)
+  function weekBar(dates) {
+    const bar = el('div', 'mp-tools');
+    const isThis = fmtISO(weekStart) === fmtISO(mondayOf(new Date()));
+    const planned = machineIds.filter(wc => dates.some(d => planFor(wc, d))).length;
+    bar.innerHTML = `
+      <button type="button" class="btn btn-sm btn-ico" id="mp-prev" aria-label="${esc(t('mp.prevWeek'))}" title="${esc(t('mp.prevWeek'))}">${icon('prev')}</button>
+      <span class="mp-week" aria-live="polite">${esc(weekLabel())}</span>
+      <button type="button" class="btn btn-sm btn-ico" id="mp-next" aria-label="${esc(t('mp.nextWeek'))}" title="${esc(t('mp.nextWeek'))}">${icon('next')}</button>
+      ${isThis ? `<span class="status-badge accent">${esc(t('mp.thisWeek'))}</span>`
+               : `<button type="button" class="btn btn-ghost btn-sm" id="mp-today">${esc(t('mp.backToThisWeek'))}</button>`}
+      <span class="mp-sp"></span>
+      ${machineIds.length ? `<label class="mp-only"><input type="checkbox" id="mp-onlyplanned"${onlyPlanned ? ' checked' : ''}>
+        ${esc(t('mp.onlyPlanned'))} <span class="mp-only-n">(${planned} / ${machineIds.length})</span></label>` : ''}`;
+    const go = (start, sel) => { weekStart = start; mobDay = defaultDay(); render(sel); };
+    bar.querySelector('#mp-prev').addEventListener('click', () => go(addDays(weekStart, -7), '#mp-prev'));
+    bar.querySelector('#mp-next').addEventListener('click', () => go(addDays(weekStart, 7), '#mp-next'));
+    bar.querySelector('#mp-today')?.addEventListener('click', () => go(mondayOf(new Date()), '#mp-next'));
+    bar.querySelector('#mp-onlyplanned')?.addEventListener('change', (e) => { onlyPlanned = e.target.checked; render('#mp-onlyplanned'); });
+    return bar;
+  }
+
+  function weekLabel() {
+    const loc = getLang() === 'en' ? 'en-GB' : 'tr-TR';
+    const a = weekStart, b = addDays(weekStart, 6);
+    const dm = (d) => d.toLocaleDateString(loc, { day: 'numeric', month: 'long' });
+    if (a.getFullYear() !== b.getFullYear()) return `${dm(a)} ${a.getFullYear()} – ${dm(b)} ${b.getFullYear()}`;
+    if (a.getMonth() !== b.getMonth()) return `${dm(a)} – ${dm(b)} ${b.getFullYear()}`;
+    return `${a.getDate()} – ${dm(b)} ${b.getFullYear()}`;
+  }
+  // "Çar 16.12"
+  function dayLabel(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return `${DAYS()[(new Date(y, m - 1, d).getDay() + 6) % 7]} ${iso.slice(8)}.${iso.slice(5, 7)}`;
+  }
+  // Gün toplamı: o gün planı olan makinelerin hedef toplamı + makine sayısı (hedefi boş plan 0 sayılır).
+  function dayTotals(dates) {
+    return dates.map(d => {
+      let qty = 0, n = 0;
+      for (const wc of machineIds) {
+        const p = planFor(wc, d);
+        if (!p) continue;
+        n++;
+        if (p.targetQuantity != null) qty += Number(p.targetQuantity) || 0;
+      }
+      return { qty, n };
+    });
+  }
+
+  // --- masaüstü ızgara ---
+  function grid(rows, dates, todayISO) {
+    const wrap = el('div', 'table-wrap mp-wrap');
+    const table = el('table', 'table mp-grid');
+    const days = DAYS();
+    const colCls = (d, i) => d === todayISO ? 'mp-today' : (i >= 5 ? 'mp-we' : '');
+    table.innerHTML = `<thead><tr>
+        <th scope="col" class="mp-mcol">${esc(t('mp.colMachine'))}</th>
+        ${dates.map((d, i) => `<th scope="col" class="${colCls(d, i)}">${days[i]} ${d.slice(8)}.${d.slice(5, 7)}${d === todayISO ? ` · ${esc(t('mp.today'))}` : ''}</th>`).join('')}
+      </tr></thead>`;
+    const tbody = el('tbody');
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="mp-none">${esc(t('mp.noPlannedThisWeek'))}</td></tr>`;
+    } else if (groupMode === 'op') appendOpGroups(tbody, rows, dates, colCls);
     else for (const wc of rows) tbody.appendChild(machineRow(wc, dates, colCls, true));
-
     table.appendChild(tbody);
-    grid.appendChild(table);
-    container.appendChild(grid);
 
-    // özet tabloları
-    container.appendChild(summaries(dates, days));
-
-    wireWeekNav();
-    panel.querySelector('#mp-onlyplanned').addEventListener('change', (e) => { onlyPlanned = e.target.checked; render(); });
-    panel.querySelectorAll('.mp-grp-btn').forEach(b => b.addEventListener('click', () => { groupMode = b.dataset.mode; render(); }));
+    const tot = dayTotals(dates);
+    const tf = el('tfoot');
+    tf.innerHTML = `<tr><th scope="row" class="mp-mcol">${esc(t('mp.dayTotal'))}</th>${dates.map((d, i) =>
+      `<td class="mp-num ${colCls(d, i)}">${tot[i].n
+        ? `${esc(fmtTr(tot[i].qty))}<span class="cell-sub">${esc(t('mp.machinesN', { n: tot[i].n }))}</span>`
+        : '—'}</td>`).join('')}</tr>`;
+    table.appendChild(tf);
+    wrap.appendChild(table);
+    wrap.addEventListener('scroll', () => closePop(), { passive: true });
+    return wrap;
   }
 
-  function wireWeekNav() {
-    container.querySelector('#mp-prev').addEventListener('click', () => { weekStart = addDays(weekStart, -7); render(); });
-    container.querySelector('#mp-next').addEventListener('click', () => { weekStart = addDays(weekStart, 7); render(); });
-    container.querySelector('#mp-today').addEventListener('click', () => { weekStart = mondayOf(new Date()); render(); });
-  }
-
-  // Operasyona göre gruplu satırlar
+  // Operasyona göre gruplu satırlar (grup başlığı düğmedir: aç/kapa)
   function appendOpGroups(tbody, rows, dates, colCls) {
     const collapsed = collapsedOps();
-    const byOp = new Map();          // opLabel -> { opId, machines[] }
+    opGroups(rows).forEach(({ key, machines }, gi) => {
+      const isCollapsed = collapsed.has(key);
+      const hd = el('tr', 'mp-grp');
+      const td = el('td');
+      td.colSpan = 8;
+      const b = el('button', 'mp-grp-b', `${icon('next', 14)}<span>${esc(key)}</span> <span class="mp-grp-n">${esc(t('mp.machinesN', { n: machines.length }))}</span>`);
+      b.type = 'button';
+      b.setAttribute('aria-expanded', String(!isCollapsed));
+      b.dataset.gi = String(gi);
+      b.addEventListener('click', () => {
+        const s = collapsedOps();
+        if (s.has(key)) s.delete(key); else s.add(key);
+        setCollapsedOps(s);
+        render(`.mp-grp-b[data-gi="${gi}"]`);
+      });
+      td.appendChild(b);
+      hd.appendChild(td);
+      tbody.appendChild(hd);
+      if (!isCollapsed) for (const wc of machines) tbody.appendChild(machineRow(wc, dates, colCls, false));
+    });
+  }
+  function opGroups(rows) {
+    const byOp = new Map();          // opLabel -> machines[]
     for (const wc of rows) {
       const opId = opOfWc.get(wc);
       const key = opId != null ? ops.label(opId) : t('mp.opNone');
-      if (!byOp.has(key)) byOp.set(key, { opId, machines: [] });
-      byOp.get(key).machines.push(wc);
+      if (!byOp.has(key)) byOp.set(key, []);
+      byOp.get(key).push(wc);
     }
-    const orderedKeys = [...byOp.keys()].sort(opSort);
-    for (const key of orderedKeys) {
-      const { machines } = byOp.get(key);
-      const isCollapsed = collapsed.has(key);
-      const hd = document.createElement('tr');
-      hd.className = 'mp-opgroup';
-      const th = document.createElement('td');
-      th.colSpan = 8;
-      th.innerHTML = `<span class="mp-caret">${isCollapsed ? '▸' : '▾'}</span> ${esc(key.toLocaleUpperCase('tr'))} <span class="mp-opcount">(${machines.length} ${esc(t('mp.machineWord'))})</span>`;
-      th.addEventListener('click', () => {
-        const s = collapsedOps();
-        if (s.has(key)) s.delete(key); else s.add(key);
-        setCollapsedOps(s); render();
-      });
-      hd.appendChild(th);
-      tbody.appendChild(hd);
-      if (!isCollapsed) for (const wc of machines) tbody.appendChild(machineRow(wc, dates, colCls, false));
-    }
+    return [...byOp.keys()].sort(opSort).map(key => ({ key, machines: byOp.get(key) }));
   }
 
-  // Bir makine satırı. showOp: makine adı altında operasyon alt-satırı (yalnız iş merkezi modunda).
+  // Bir makine satırı. showOp: makine adı altında operasyon (yalnız makineye göre görünümde).
   function machineRow(wc, dates, colCls, showOp) {
-    const tr = document.createElement('tr');
-    const nameTd = document.createElement('td');
-    nameTd.className = 'mp-mcol' + (showOp ? '' : ' mp-indent');
+    const tr = el('tr');
+    const th = el('th', 'mp-mcol' + (showOp ? '' : ' mp-indent'));
+    th.scope = 'row';
     const opId = opOfWc.get(wc);
-    nameTd.innerHTML = `<div class="mp-mname">${esc(centers.label(wc))}</div>` +
-      (showOp && opId != null ? `<div class="mp-mop">${esc(ops.label(opId))}</div>` : '');
-    tr.appendChild(nameTd);
-    for (let i = 0; i < dates.length; i++) tr.appendChild(cellTd(wc, dates[i], colCls(dates[i], i)));
+    th.innerHTML = esc(centers.label(wc)) + (showOp && opId != null ? `<span class="cell-sub">${esc(ops.label(opId))}</span>` : '');
+    tr.appendChild(th);
+    dates.forEach((d, i) => {
+      const td = el('td', 'mp-cell' + (colCls(d, i) ? ' ' + colCls(d, i) : ''));
+      td.appendChild(cellContent(wc, d));
+      tr.appendChild(td);
+    });
     return tr;
   }
 
-  // Hücre: <select> + hedef <input> + iş emri no notu. Plan yoksa yalnız — seçili select.
-  function cellTd(wc, date, cls) {
-    const td = document.createElement('td');
-    td.className = 'mp-cell' + (cls ? ' ' + cls : '');
+  // Hücre içeriği: plan kartı (yazma yetkisinde düğme) · "+" (boş, yazma yetkisi) · boş.
+  function cellContent(wc, date) {
     const plan = planFor(wc, date);
+    if (!plan) {
+      if (!canWrite) return el('span', 'mp-empty');
+      const b = el('button', 'mp-add', icon('plus'));
+      b.type = 'button';
+      b.setAttribute('aria-label', t('mp.addPlanAria', { day: dayLabel(date), machine: centers.label(wc) }));
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.addEventListener('click', () => openPop(wc, date, b));
+      return b;
+    }
+    const info = planInfo(plan, wc);
+    const card = el(canWrite ? 'button' : 'div', 'mp-pc' + (info.over ? ' over' : ''),
+      `<b>${esc(info.code)}</b><span class="q">${esc(info.qty)}</span><span class="ie${info.wo ? '' : ' none'}">${esc(info.ie)}</span>` +
+      (info.over ? `<span class="cap">${esc(t('mp.overCap', { n: fmtTr(info.cap) }))}</span>` : ''));
+    card.title = info.wo ? woLabel(info.wo) : info.ie;          // kartta kısa no; tam no ipucunda
+    if (canWrite) {
+      card.type = 'button';
+      card.title += ' — ' + t('mp.editPlan');
+      card.setAttribute('aria-haspopup', 'dialog');
+      card.addEventListener('click', () => openPop(wc, date, card));
+    }
+    return card;
+  }
 
-    const sel = document.createElement('select');
-    sel.className = 'mp-sel';
-    if (!canWrite) { sel.disabled = true; sel.title = t('mp.readOnly'); }
-    sel.appendChild(optEl('', '—'));
+  // Kart bilgisi. Kapasite (hedef aşımı için): iş emri operasyonu, yoksa makine operasyonu.
+  function planInfo(plan, wc) {
+    const wo = plan.workOrderId ? woById.get(plan.workOrderId) : null;
+    const opId = plan.workOrderId ? (wo?.operationId ?? null) : opOfWc.get(wc);
+    const cap = resolveCapacity(caps, plan.productCodeId, wc, opId, netMin);
+    const over = cap != null && plan.targetQuantity != null && Number(plan.targetQuantity) > cap;
+    return {
+      code: products.byId.get(plan.productCodeId)?.code || ('#' + plan.productCodeId),
+      qty: plan.targetQuantity != null ? fmtTr(plan.targetQuantity) : '—',
+      ie: wo ? wo.woNo + (wo.splitLabel ? '/' + wo.splitLabel : '') : (plan.workOrderId ? '#' + plan.workOrderId : t('mp.noWo')),
+      wo, cap, over,
+    };
+  }
 
-    // Açık İş Emirleri grubu (seçili iş emri açık değilse yine de görünsün)
+  // --- telefon: gün seçici + o günün makine listesi ---
+  function dayList(rows, dates, todayISO) {
+    const box = el('div', 'mp-mob');
+    const days = DAYS();
+    const chips = el('div', 'mp-mday');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', t('mp.dayAria'));
+    dates.forEach((d, i) => {
+      const b = el('button', [i >= 5 ? 'we' : '', d === todayISO ? 'today' : '', i === mobDay ? 'on' : ''].filter(Boolean).join(' '),
+        `${days[i]}<b>${Number(d.slice(8))}</b>`);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(i === mobDay));
+      b.setAttribute('aria-label', dayLabel(d) + (d === todayISO ? ' · ' + t('mp.today') : ''));
+      b.addEventListener('click', () => { mobDay = i; render('.mp-mday button.on'); });
+      chips.appendChild(b);
+    });
+    box.appendChild(chips);
+
+    const d = dates[mobDay];
+    const head = dayLabel(d) + (d === todayISO ? ' · ' + t('mp.today') : '');
+    const sec = el('section', 'mp-day');
+    sec.setAttribute('aria-label', head);
+    sec.innerHTML = `<div class="mp-day-h"><h3>${esc(head)}</h3>${canWrite ? `<span class="mp-day-hint">${esc(t('mp.mobHint'))}</span>` : ''}</div>`;
+    const list = el('div', 'mp-dl');
+    const addRow = (wc, showOp) => {
+      const row = el('div', 'mp-dl-row');
+      const opId = opOfWc.get(wc);
+      row.innerHTML = `<span class="mk">${esc(centers.label(wc))}${showOp && opId != null ? `<span class="cell-sub">${esc(ops.label(opId))}</span>` : ''}</span>`;
+      row.appendChild(cellContent(wc, d));
+      list.appendChild(row);
+    };
+    if (rows.length === 0) list.appendChild(el('div', 'mp-dl-empty', esc(t('mp.noPlannedThisWeek'))));
+    else if (groupMode === 'op') {
+      for (const { key, machines } of opGroups(rows)) {
+        list.appendChild(el('div', 'mp-dl-grp', `${esc(key)} <span class="mp-grp-n">${esc(t('mp.machinesN', { n: machines.length }))}</span>`));
+        machines.forEach(wc => addRow(wc, false));
+      }
+    } else rows.forEach(wc => addRow(wc, true));
+    const tot = dayTotals([d])[0];
+    list.appendChild(el('div', 'mp-dl-row mp-dl-total',
+      `<span class="mk">${esc(t('mp.dayTotal'))}</span><span class="mp-num">${tot.n
+        ? `${esc(fmtTr(tot.qty))}<span class="cell-sub">${esc(t('mp.machinesN', { n: tot.n }))}</span>` : '—'}</span>`));
+    sec.appendChild(list);
+    box.appendChild(sec);
+    return box;
+  }
+
+  // --- plan paneli (boş hücre → "Plana ekle"; dolu hücre → değiştir / plandan çıkar) ---
+  function openPop(wc, date, anchor) {
+    if (!canWrite) return;
+    const reopen = pop && pop.anchor === anchor;
+    closePop();
+    if (reopen) return;                         // aynı hücreye ikinci tık: kapat
+    const root = container.querySelector('.mp-root');
+    const plan = planFor(wc, date);
+    const uid = 'mp-pop-' + (++popSeq);
+    const title = `${dayLabel(date)} · ${centers.label(wc)}`;
+
+    // Açık İş Emirleri (seçili iş emri açık değilse yine de görünsün) + Ürün (plansız)
     const openWos = (openWosByWc.get(wc) || []).slice();
     if (plan && plan.workOrderId && !openWos.some(w => w.id === plan.workOrderId)) {
       const w = woById.get(plan.workOrderId);
       if (w) openWos.unshift(w);
     }
-    if (openWos.length) {
-      const g = document.createElement('optgroup'); g.label = t('mp.grpOpenWo');
-      for (const wo of openWos) {
-        const code = products.byId.get(wo.productCodeId)?.code || '';
-        g.appendChild(optEl('wo:' + wo.id, `IE-${wo.woNo} — ${code} (${fmtTr(remaining(wo))} ${t('mp.remainingWord')})`));
-      }
-      sel.appendChild(g);
-    }
-    // Ürün (plansız) grubu
     const prods = productsByWc.get(wc) || [];
-    if (prods.length) {
-      const g = document.createElement('optgroup'); g.label = t('mp.grpProduct');
-      for (const pid of prods) g.appendChild(optEl('pr:' + pid, products.byId.get(pid)?.code || ('#' + pid)));
-      sel.appendChild(g);
-    }
+    const opts = [`<option value="">${esc(t('fk.select'))}</option>`];
+    if (openWos.length) opts.push(`<optgroup label="${esc(t('mp.grpOpenWo'))}">${openWos.map(wo =>
+      `<option value="wo:${wo.id}">${esc(woOptLabel(wo))}</option>`).join('')}</optgroup>`);
+    if (prods.length) opts.push(`<optgroup label="${esc(t('mp.grpProduct'))}">${prods.map(pid =>
+      `<option value="pr:${pid}">${esc(products.byId.get(pid)?.code || ('#' + pid))}</option>`).join('')}</optgroup>`);
+
+    const p = el('form', 'mp-pop');
+    p.noValidate = true;
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-labelledby', uid + '-t');
+    p.innerHTML = `
+      <span class="mp-pop-t" id="${uid}-t">${esc(title)}</span>
+      <div class="field"><label for="${uid}-s">${esc(t('mp.popWo'))}</label>
+        <select id="${uid}-s" class="input">${opts.join('')}</select></div>
+      <div class="field"><label for="${uid}-q">${esc(t('mp.popQty'))}</label>
+        <input id="${uid}-q" class="input mono" type="number" step="any" min="0" inputmode="decimal" aria-describedby="${uid}-h">
+        <span class="mp-pop-hint" id="${uid}-h"></span></div>
+      <div class="mp-pop-acts">
+        ${plan ? `<button type="button" class="btn btn-ghost btn-sm mp-pop-del">${esc(t('mp.removeFromPlan'))}</button>` : ''}
+        <span class="mp-sp"></span>
+        <button type="button" class="btn btn-sm" data-x>${esc(t('action.cancel'))}</button>
+        <button type="submit" class="btn btn-primary btn-sm">${esc(t(plan ? 'action.save' : 'mp.addToPlan'))}</button>
+      </div>`;
+    const sel = p.querySelector('select'), qty = p.querySelector('input'), hint = p.querySelector('.mp-pop-hint');
     sel.value = plan ? (plan.workOrderId ? 'wo:' + plan.workOrderId : 'pr:' + plan.productCodeId) : '';
-    sel.addEventListener('change', () => onSelect(wc, date, sel.value));
-    td.appendChild(sel);
+    if (sel.selectedIndex < 0) sel.value = '';
+    qty.value = plan?.targetQuantity != null ? String(plan.targetQuantity) : '';
 
-    if (plan) {
-      // kapasite (hedef aşımı için): iş emri operasyonu, yoksa makine operasyonu
-      const opId = plan.workOrderId ? (woById.get(plan.workOrderId)?.operationId ?? null) : opOfWc.get(wc);
-      const cap = resolveCapacity(caps, plan.productCodeId, wc, opId, netMin);
-      const over = cap != null && plan.targetQuantity != null && Number(plan.targetQuantity) > cap;
-
-      const inp = document.createElement('input');
-      inp.type = 'number'; inp.step = 'any'; inp.className = 'mp-target' + (over ? ' mp-over' : '');
-      inp.value = plan.targetQuantity != null ? String(plan.targetQuantity) : '';
-      if (!canWrite) { inp.disabled = true; inp.title = t('mp.readOnly'); }
-      inp.addEventListener('change', () => onTarget(wc, date, inp.value));
-      td.appendChild(inp);
-
-      if (plan.workOrderId) {
-        const wo = woById.get(plan.workOrderId);
-        if (wo) { const n = document.createElement('div'); n.className = 'mp-wonote'; n.textContent = `IE-${wo.woNo}`; td.appendChild(n); }
+    // Seçimin kapasitesi: iş emri → iş emrinin operasyonu; plansız ürün → makinenin operasyonu.
+    const capOf = (v) => {
+      if (v.startsWith('wo:')) {
+        const wo = woById.get(Number(v.slice(3)));
+        return wo ? resolveCapacity(caps, wo.productCodeId, wc, wo.operationId ?? null, netMin) : null;
       }
-      if (over) { const n = document.createElement('div'); n.className = 'mp-capnote'; n.textContent = t('mp.overCap', { n: fmtTr(cap) }); td.appendChild(n); }
-    }
-    return td;
+      if (v.startsWith('pr:')) return resolveCapacity(caps, Number(v.slice(3)), wc, opOfWc.get(wc), netMin);
+      return null;
+    };
+    const updateHint = () => {
+      sel.removeAttribute('aria-invalid');
+      const cap = sel.value ? capOf(sel.value) : null;
+      hint.textContent = !sel.value ? '' : (cap == null ? t('mp.capNone') : t('mp.capHint', { n: fmtTr(cap) }));
+      hint.classList.toggle('over', cap != null && qty.value.trim() !== '' && Number(qty.value) > cap);
+    };
+    // Bugünkü kural: iş emri seçilince hedef = kapasite; plansız üründe önceki hedef korunur.
+    sel.addEventListener('change', () => {
+      if (sel.value.startsWith('wo:')) { const cap = capOf(sel.value); qty.value = cap != null ? String(cap) : ''; }
+      else if (sel.value.startsWith('pr:') && plan?.targetQuantity != null) qty.value = String(plan.targetQuantity);
+      updateHint();
+    });
+    qty.addEventListener('input', updateHint);
+    updateHint();
+
+    p.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = sel.value;
+      if (!v) { sel.setAttribute('aria-invalid', 'true'); hint.textContent = t('mp.pickFirst'); hint.classList.add('over'); sel.focus(); return; }
+      const raw = qty.value.trim();
+      const q = raw === '' ? null : Number(raw);
+      if (q != null && !Number.isFinite(q)) { qty.focus(); return; }
+      let f;
+      if (v.startsWith('wo:')) {
+        const wo = woById.get(Number(v.slice(3)));
+        if (!wo) return;
+        f = { productCodeId: wo.productCodeId, workOrderId: wo.id, targetQuantity: q };
+      } else f = { productCodeId: Number(v.slice(3)), workOrderId: null, targetQuantity: q };
+      closePop();
+      persist(wc, date, f);
+    });
+    p.querySelector('[data-x]').addEventListener('click', () => closePop(true));
+    p.querySelector('.mp-pop-del')?.addEventListener('click', () => { closePop(); removeCell(wc, date); });
+    p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(true); } });
+
+    const onDown = (e) => { if (!p.contains(e.target) && !anchor.contains(e.target)) closePop(); };
+    const onResize = () => closePop();
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('resize', onResize);
+    pop = { el: p, anchor, off: () => { document.removeEventListener('pointerdown', onDown, true); window.removeEventListener('resize', onResize); } };
+
+    anchor.classList.add('is-open');
+    anchor.setAttribute('aria-expanded', 'true');
+    root.appendChild(p);
+    // Konum: hücrenin altında, kök içinde (sayfa kayınca birlikte kayar); sağa taşmasın.
+    const r = root.getBoundingClientRect(), a = anchor.getBoundingClientRect();
+    p.style.left = Math.max(0, Math.min(a.left - r.left, r.width - p.offsetWidth)) + 'px';
+    p.style.top = (a.bottom - r.top + 6) + 'px';
+    sel.focus();
+  }
+
+  function closePop(refocus) {
+    if (!pop) return;
+    const { el: p, anchor, off } = pop;
+    pop = null;
+    off();
+    p.remove();
+    anchor.classList.remove('is-open');
+    anchor.setAttribute('aria-expanded', 'false');
+    if (refocus && anchor.isConnected) anchor.focus();
+  }
+
+  function woLabel(wo) { return 'İE-' + wo.woNo + (wo.splitLabel ? '/' + wo.splitLabel : ''); }
+  function woOptLabel(wo) {
+    const code = products.byId.get(wo.productCodeId)?.code || '';
+    return `${code} · ${woLabel(wo)} (${t('mp.remainingWord')} ${fmtTr(remaining(wo))})`;
   }
 
   // --- kaydetme (upsert / sil) ---
-  function onSelect(wc, date, val) {
-    if (!canWrite) return;
-    if (val === '') return removeCell(wc, date);
-    if (val.startsWith('wo:')) {
-      const wo = woById.get(Number(val.slice(3)));
-      if (!wo) return;
-      const cap = resolveCapacity(caps, wo.productCodeId, wc, wo.operationId ?? null, netMin);
-      return persist(wc, date, { productCodeId: wo.productCodeId, workOrderId: wo.id, targetQuantity: cap });
-    }
-    if (val.startsWith('pr:')) {
-      const pid = Number(val.slice(3));
-      const prev = planFor(wc, date);                 // plansız: hedef elle → varsa koru
-      return persist(wc, date, { productCodeId: pid, workOrderId: null, targetQuantity: prev?.targetQuantity ?? null });
-    }
-  }
-  function onTarget(wc, date, raw) {
-    const plan = planFor(wc, date);
-    if (!plan) return;
-    const v = raw.trim() === '' ? null : Number(raw);
-    persist(wc, date, { productCodeId: plan.productCodeId, workOrderId: plan.workOrderId ?? null, targetQuantity: v });
-  }
-
   async function persist(wc, date, f) {
     const existing = planFor(wc, date);
     try {
@@ -352,10 +557,19 @@ export async function viewMachinePlans(container) {
   }
   async function reload() { plans = (await api.listAll()).data; byCell = indexPlans(); render(); }
 
-  // --- üç özet tablosu (İş Merkezi / Operasyon / Ürün) ---
+  // --- haftalık toplamlar (İş Merkezi / Operasyon / Ürün) — katlanır; açık/kapalı kullanıcı başına saklanır ---
+  function totalsBox(dates) {
+    const d = el('details', 'how mp-totals');
+    d.open = totalsOpen;
+    d.addEventListener('toggle', () => { totalsOpen = d.open; localStorage.setItem(TOTALS_LS, d.open ? '1' : '0'); });
+    d.appendChild(el('summary', '', esc(t('mp.totalsTitle'))));
+    const body = el('div', 'how-b');
+    body.appendChild(summaries(dates, DAYS()));
+    d.appendChild(body);
+    return d;
+  }
   function summaries(dates, days) {
-    const wrap = document.createElement('div');
-    wrap.className = 'mp-summaries';
+    const wrap = el('div', 'mp-sums');
     const byWc = new Map(), byOp = new Map(), byPr = new Map();
     const add = (map, key, di, qty) => {
       if (!map.has(key)) map.set(key, new Array(7).fill(0));
@@ -378,26 +592,21 @@ export async function viewMachinePlans(container) {
     return wrap;
   }
   function summaryTable(title, firstCol, map, days, keySort) {
-    const panel = document.createElement('div');
-    panel.className = 'mp-sum';
+    const box = el('div', 'mp-sum');
     const keys = [...map.keys()].sort(keySort);
-    let bodyHtml;
-    if (keys.length === 0) {
-      bodyHtml = `<tr><td class="mp-sum-empty" colspan="9">${esc(t('mp.noPlansYet'))}</td></tr>`;
-    } else {
-      bodyHtml = keys.map(k => {
+    const bodyHtml = keys.length === 0
+      ? `<tr><td class="mp-none" colspan="9">${esc(t('mp.noPlansYet'))}</td></tr>`
+      : keys.map(k => {
         const arr = map.get(k);
         const total = arr.reduce((a, b) => a + b, 0);
-        return `<tr><td>${esc(k)}</td>${arr.map(v => `<td class="mono">${v ? esc(fmtTr(v)) : '—'}</td>`).join('')}<td class="mono mp-sum-total">${esc(fmtTr(total))}</td></tr>`;
+        return `<tr><td>${esc(k)}</td>${arr.map(v => `<td class="mp-num">${v ? esc(fmtTr(v)) : '—'}</td>`).join('')}<td class="mp-num tot">${esc(fmtTr(total))}</td></tr>`;
       }).join('');
-    }
-    panel.innerHTML = `
-      <div class="mp-sum-title">${esc(title)}</div>
-      <table>
-        <thead><tr><th>${esc(firstCol)}</th>${days.map(d => `<th>${esc(d)}</th>`).join('')}<th>${esc(t('mp.weekTotal'))}</th></tr></thead>
+    box.innerHTML = `<h4>${esc(title)}</h4>
+      <div class="table-wrap"><table class="table mp-sumt">
+        <thead><tr><th scope="col">${esc(firstCol)}</th>${days.map(d => `<th scope="col" class="mp-num">${esc(d)}</th>`).join('')}<th scope="col" class="mp-num">${esc(t('mp.weekTotal'))}</th></tr></thead>
         <tbody>${bodyHtml}</tbody>
-      </table>`;
-    return panel;
+      </table></div>`;
+    return box;
   }
 
   // Operasyon sıralaması: sabit öncelik, sonra alfabetik (tr). opNone en sona.
@@ -413,9 +622,9 @@ export async function viewMachinePlans(container) {
 }
 
 // --- yardımcılar ---
-function optEl(value, label) { const o = document.createElement('option'); o.value = value; o.textContent = label; return o; }
+function el(tag, cls, html) { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
 function fmtTr(n) { return Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 3 }); }
+function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const off = (x.getDay() + 6) % 7; x.setDate(x.getDate() - off); return x; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function fmtISO(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-function fmtTR(d) { return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`; }

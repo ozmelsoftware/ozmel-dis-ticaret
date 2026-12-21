@@ -666,74 +666,121 @@ textarea.input { min-height: 84px; resize: vertical; }
 .panel-head .sub { font-family: var(--font-mono); font-size: 11px; color: var(--color-neutral-600); }
 .panel-body { padding: 16px; }
 
-/* — haftalık plan ızgarası (üretim planı) — */
-.week-nav { display: flex; align-items: center; gap: 10px; }
-.wgrid { border: 1px solid var(--color-divider); overflow: auto; background: var(--color-surface); }
-.wgrid table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
-.wgrid th, .wgrid td { border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); padding: 6px 8px; text-align: center; }
-.wgrid th { background: var(--color-neutral-100); font-family: var(--font-heading); text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; }
-.wgrid th .date { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--color-neutral-600); font-weight: 400; }
-.wgrid td.wc { text-align: left; white-space: nowrap; font-weight: 500; }
-.wgrid td.wc .cap { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--color-neutral-600); font-weight: 400; }
-.wgrid td.cell { cursor: var(--imlec-el); font-family: var(--font-mono); color: var(--color-neutral-500); }
-.wgrid td.cell.has { background: var(--color-accent-100); color: var(--color-accent-900); font-weight: 500; }
-.wgrid td.cell:hover { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-
-/* — üretim planı v2: hafta şeridi + satır içi düzenlenen ızgara + üç özet — */
-.mp-weekbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.mp-weekbar .grow { flex: 1; }
-.mp-weeklabel { font-family: var(--font-heading); font-size: 17px; letter-spacing: 0.02em; }
-.mp-panel { border: 1px solid var(--color-divider); border-bottom: none; background: var(--color-surface); }
-.mp-panel-hd { display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-wrap: wrap; }
-.mp-panel-hd h3 { font-family: var(--font-heading); font-size: 15px; text-transform: uppercase; letter-spacing: 0.05em; margin: 0; }
-.mp-panel-hd .grow { flex: 1; }
-.mp-check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--color-neutral-700); cursor: var(--imlec-el); }
-.mp-group-toggle { display: flex; gap: 4px; }
-.mp-grp-btn { border: 1px solid var(--color-neutral-400); background: transparent; color: var(--color-neutral-700);
-  font: inherit; font-size: 12.5px; padding: 3px 12px; cursor: var(--imlec-el); }
-.mp-grp-btn.on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-bg); }
-
-/* min-width: 210 + 7×130. Her genislikte gecerli — genis ekranda %100 zaten daha buyuk,
-   dar pencerede tablo sikismak yerine .wgrid icinde kayar (table-layout:fixed min-width'i yutuyordu). */
-.mp-grid table { table-layout: fixed; min-width: 1120px; }
-.mp-grid th.mp-mcol, .mp-grid td.mp-mcol { width: 210px; text-align: left; white-space: normal; }
-.mp-grid th:not(.mp-mcol) { min-width: 130px; }
-/* makine adi sutunu yapiskan: gunler yatay kayarken gorunur kalir */
-.mp-grid .mp-mcol { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
-.mp-grid th.mp-mcol { z-index: 2; background: var(--color-neutral-100); }
-.mp-grid td { vertical-align: top; }
-.mp-grid th.mp-today { background: var(--color-accent-200); }
-.mp-grid td.mp-today { background: var(--color-accent-100); }
-.mp-grid th.mp-weekend { background: var(--color-neutral-200); }
-.mp-grid td.mp-weekend { background: var(--color-neutral-100); }
-.mp-mname { font-weight: 500; }
-.mp-mop { font-family: var(--font-mono); font-size: 10.5px; color: var(--color-neutral-600); }
-.mp-mcol.mp-indent { padding-left: 32px; }
-.mp-opgroup td { background: var(--color-neutral-100); text-align: left; cursor: var(--imlec-el); user-select: none;
-  font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
-.mp-caret { color: var(--color-neutral-600); }
-.mp-opcount { color: var(--color-neutral-500); }
-.mp-cell { text-align: left; }
-.mp-sel { width: 100%; height: 30px; font-family: var(--font-mono); font-size: 11.5px; padding: 0 4px;
-  border: 1px solid var(--color-neutral-300); background: var(--color-surface); }
-.mp-target { width: 100%; height: 26px; margin-top: 4px; font-family: var(--font-mono); font-size: 12px;
-  text-align: right; padding: 0 5px; border: 1px solid var(--color-neutral-300); background: var(--color-surface); }
-.mp-target.mp-over { border: 2px solid var(--color-danger); background: var(--color-danger-fill); }
-.mp-wonote { margin-top: 3px; font-family: var(--font-mono); font-size: 9.5px; color: var(--color-neutral-600); }
-.mp-capnote { margin-top: 2px; font-size: 10px; color: var(--color-danger); }
-.mp-sel:disabled, .mp-target:disabled { opacity: 0.45; cursor: not-allowed; }
-
-.mp-summaries { display: flex; flex-direction: column; gap: 16px; margin-top: 20px; }
-.mp-sum { border: 1px solid var(--color-divider); background: var(--color-surface); overflow: auto; }
-.mp-sum-title { padding: 9px 12px; border-bottom: 1px solid var(--color-divider);
-  font-family: var(--font-heading); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
-.mp-sum table { border-collapse: collapse; width: 100%; font-size: 12px; }
-.mp-sum th, .mp-sum td { border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent); padding: 5px 7px; text-align: right; }
-.mp-sum th:first-child, .mp-sum td:first-child { text-align: left; white-space: nowrap; }
-.mp-sum th { background: var(--color-neutral-100); font-family: var(--font-heading); text-transform: uppercase;
-  font-size: 10px; letter-spacing: 0.04em; }
-.mp-sum-total { font-weight: 600; background: var(--color-neutral-100); }
-.mp-sum-empty { text-align: left; color: var(--color-neutral-600); font-size: 12.5px; }
+/* — Üretim Planı (yeni tasarım): hafta şeridi · ızgara · plan paneli · telefonda gün listesi — */
+.mp-root { position: relative; }
+.mp-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: var(--space-4); }
+.mp-week { font-family: var(--font-heading); font-weight: 600; font-size: 20px; letter-spacing: 0.01em; }
+.mp-sp { flex: 1; }
+.mp-only { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font-size: 14px;
+  color: var(--color-neutral-800); cursor: var(--imlec-el); }
+.mp-only-n { color: var(--color-muted); }
+.mp-wrap { margin-bottom: var(--space-4); }
+/* min-width: makine 200 + 7 gün × 122 → dar pencerede tablo sıkışmaz, kutu içinde kayar */
+.mp-grid { table-layout: fixed; min-width: 1060px; }
+.mp-grid th, .mp-grid td { border-right: 1px solid var(--line-row); }
+.mp-grid tr > :last-child { border-right: 0; }
+.mp-grid .mp-mcol { width: 200px; text-align: left; position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
+.mp-grid thead .mp-mcol { z-index: 2; }
+/* satır başlıkları veridir (makine adı): .table th'nin büyük harf / mono stili uygulanmaz */
+.mp-grid tbody th, .mp-grid tfoot th { font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0;
+  text-transform: none; color: var(--color-text); white-space: normal; padding: 10px 12px; vertical-align: top; }
+.mp-grid th.mp-indent { padding-left: 30px; }
+.mp-grid td { padding: 6px 8px; vertical-align: top; }
+.mp-grid .mp-today { background: color-mix(in srgb, var(--color-accent-100) 70%, var(--color-surface)); }
+.mp-grid thead th.mp-today { color: var(--color-accent-800); }
+.mp-grid .mp-we { background: var(--color-neutral-100); }
+.mp-grid tfoot th, .mp-grid tfoot td { border-top: 1px solid var(--line-soft); border-bottom: 0; font-weight: 600; padding: 10px 8px; }
+.mp-grid tfoot th { padding-left: 12px; }
+.mp-num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.mp-num .cell-sub { font-family: var(--font-body); font-weight: 400; }
+.mp-none { color: var(--color-muted); font-size: 14px; padding: 14px 12px; }
+/* plan kartı (dolu hücre) ve "+" (boş hücre) */
+.mp-pc { display: flex; flex-direction: column; align-items: stretch; width: 100%; min-height: 44px; padding: 5px 8px;
+  text-align: left; font: inherit; font-size: 13px; line-height: 1.3; color: var(--color-text);
+  background: var(--color-accent-100); border: 1px solid var(--color-accent-300); border-radius: var(--r-sm); }
+button.mp-pc { cursor: var(--imlec-el); }
+button.mp-pc:hover, .mp-pc.is-open { border-color: var(--color-accent-500); }
+.mp-pc b { font-family: var(--font-mono); font-weight: 500; }
+.mp-pc .q { font-family: var(--font-mono); font-weight: 600; font-size: 14px; }
+.mp-pc .ie, .mp-pc .cap { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-pc .ie { font-family: var(--font-mono); color: var(--color-muted); }
+.mp-pc .ie.none { font-family: inherit; font-size: 12px; }
+.mp-pc.over { background: var(--color-danger-fill); border-color: var(--color-danger); box-shadow: inset 0 0 0 1px var(--color-danger); }
+.mp-pc .cap { color: var(--color-danger); font-weight: 500; }
+.mp-add { width: 100%; min-height: 44px; display: grid; place-items: center; padding: 0; background: none;
+  border: 1px dashed transparent; border-radius: var(--r-sm); color: var(--color-neutral-400); cursor: var(--imlec-el); }
+.mp-add:hover, .mp-add.is-open { border-color: var(--color-accent-400); color: var(--color-accent-700); background: var(--color-accent-100); }
+button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-mday button:focus-visible { outline: none; box-shadow: var(--ring); }
+/* operasyona göre: grup başlığı (aç/kapa) */
+.mp-grp td { padding: 0; background: var(--color-neutral-100); }
+.mp-grp-b { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px;
+  border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text); cursor: var(--imlec-el); }
+.mp-grp-b .ico { color: var(--color-muted); transition: transform .15s ease; }
+.mp-grp-b[aria-expanded="true"] .ico { transform: rotate(90deg); }
+.mp-grp-n { font-weight: 400; font-size: 13px; color: var(--color-muted); }
+/* plan paneli: hücrenin altında, sayfayla birlikte kayar */
+.mp-pop { position: absolute; z-index: 30; width: min(300px, 100%); display: grid; gap: 12px; padding: 14px;
+  background: var(--color-surface); border: 1px solid var(--line-soft); border-radius: var(--r-tile); box-shadow: var(--shadow-float); }
+.mp-pop .field { margin: 0; }
+.mp-pop-t { font-size: 13px; font-weight: 600; color: var(--color-text); }
+.mp-pop-hint { display: block; margin-top: 5px; font-size: 12px; color: var(--color-muted); }
+.mp-pop-hint.over { color: var(--color-danger); }
+.mp-pop-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mp-pop-del { color: var(--color-danger); padding-inline: 8px; }
+.mp-pop-del:hover:not(:disabled) { background: var(--color-danger-fill); }
+/* nasıl okunur: renk anahtarı */
+.mp-lg { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.mp-lg > span { display: inline-flex; align-items: center; gap: 7px; }
+.mp-lg .ico { color: var(--color-accent-700); }
+.mp-sw { display: inline-block; width: 14px; height: 14px; flex: none; border-radius: var(--r-xs); border: 1px solid var(--line-soft); }
+.mp-sw.pc { background: var(--color-accent-100); border-color: var(--color-accent-300); }
+.mp-sw.today { background: color-mix(in srgb, var(--color-accent-100) 70%, var(--color-surface)); border-color: var(--color-accent-300); }
+.mp-sw.we { background: var(--color-neutral-100); border-color: var(--color-neutral-300); }
+.mp-sw.over { background: var(--color-danger-fill); border-color: var(--color-danger); }
+/* haftalık toplamlar (katlanır) */
+.mp-totals > summary { font-weight: 500; }
+.mp-sums { display: grid; gap: 16px; }
+.mp-sum h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.mp-sum .table-wrap { box-shadow: none; border-radius: var(--r-tile); }
+.mp-sumt { font-size: 13px; }
+.mp-sumt th, .mp-sumt td { padding: 8px 10px; }
+.mp-sumt td:first-child { white-space: nowrap; }
+.mp-sumt .tot { font-weight: 600; }
+/* telefon: gün seçici + gün listesi (≤600 px'te ızgaranın yerine) */
+.mp-mob { display: none; }
+.mp-mday { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; }
+.mp-mday button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 52px;
+  padding: 6px 0; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--color-surface);
+  font: inherit; font-size: 11.5px; color: var(--color-muted); cursor: var(--imlec-el); }
+.mp-mday button b { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-text); }
+.mp-mday button.we { background: var(--color-neutral-100); }
+.mp-mday button.today b { color: var(--color-accent-700); }
+.mp-mday button.on { background: var(--color-primary); border-color: var(--color-primary); color: rgba(255, 255, 255, 0.75); }
+.mp-mday button.on b { color: #fff; }
+.mp-day { background: var(--surface-card); border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.mp-day-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap;
+  padding: 14px 16px 10px; border-bottom: 1px solid var(--line-soft); }
+.mp-day-h h3 { margin: 0; font-size: 16px; }
+.mp-day-hint { font-size: 12.5px; color: var(--color-muted); }
+.mp-dl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: center;
+  padding: 8px 16px; border-bottom: 1px solid var(--line-row); }
+.mp-dl-row:last-child { border-bottom: 0; }
+.mp-dl-row .mk { font-size: 14px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.mp-dl-total { background: var(--color-neutral-100); }
+.mp-dl-total .mk, .mp-dl-total .mp-num { font-weight: 600; }
+.mp-dl-grp { padding: 8px 16px; background: var(--color-neutral-100); font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line-row); }
+.mp-dl-empty { padding: 14px 16px; color: var(--color-muted); font-size: 14px; }
+@media (max-width: 600px) {
+  .mp-wrap { display: none; }
+  .mp-mob { display: block; margin-bottom: var(--space-4); }
+  .mp-tools { gap: 8px; }
+  .mp-tools .mp-sp, .mp-tools .status-badge { display: none; }
+  #mp-today { order: 5; flex: 1 1 100%; min-height: 44px; }
+  .mp-week { flex: 1 1 0; min-width: 0; text-align: center; font-size: 18px; }
+  .mp-only { flex: 1 1 100%; min-height: 44px; }
+  .mp-root .page-acts .seg { width: 100%; }
+  .mp-root .page-acts .seg-opt { flex: 1 1 0; justify-content: center; min-height: 40px; }
+}
 
 /* — üretim raporu (salt okunur pano) — */
 .ur-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -1456,19 +1503,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 
 /* iOS: 16px'ten kucuk alana dokununca yakinlastirip geri birakmiyor. 900px'e kadar: telefon
    yan cevrilince (landscape ~landscape genislik) de 16px kalsin. !important bilincli: bu bir
-   tarayici kisiti; modul siniflari (.mp-sel 11.5px, .mp-target 12px) ve satir ici font-size'lar
+   tarayici kisiti; modul siniflari ve satir ici font-size'lar
    aksi halde ezdigi icin ISTISNASIZ her metin alanini kapsamali. checkbox/radio haric. */
 @media (max-width: 900px) {
   input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
-  /* Plan hucresi: 16px yaziya gore yukseklikler, alanlar tasmasin */
-  .mp-sel { height: 36px; }
-  .mp-target { height: 34px; }
-}
-/* Uretim Plani ≤600px: makine 150px, gun 120px → min-width 150 + 7×120 = 990px */
-@media (max-width: 600px) {
-  .mp-grid table { min-width: 990px; }
-  .mp-grid th.mp-mcol, .mp-grid td.mp-mcol { width: 150px; }
-  .mp-grid th:not(.mp-mcol) { min-width: 120px; }
 }
 
 /* =========================================================================
@@ -1565,7 +1603,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
    daha fazla içerik var; sola kaydırılınca solda da belirir. Kapatıcılar surface rengiyle
    gölgeyi kenarda gizler. Not: başlık hücreleri (th) opak arkaplanlı olduğundan gölge
    gövde satırlarının arkasında görünür, başlık satırının arkasında görünmez. */
-.table-wrap, .ss-tablewrap, .gkr-tablewrap, .gb-tablewrap, .wgrid {
+.table-wrap, .ss-tablewrap, .gkr-tablewrap, .gb-tablewrap {
   background:
     linear-gradient(to right, var(--color-surface), var(--color-surface)) 0 0 / 28px 100% no-repeat local,
     linear-gradient(to left, var(--color-surface), var(--color-surface)) 100% 0 / 28px 100% no-repeat local,
@@ -1687,10 +1725,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 
 /* Kart: paneller ve tablo/liste kutuları. Panellerde overflow:hidden YOK — içlerindeki
    açılır listeler (fk-select) kırpılmasın. */
-.panel, .cpanel, .tree-wrap, .part-list, .mp-sum, .site-tablewrap, .ss-tablewrap,
+.panel, .cpanel, .tree-wrap, .part-list, .site-tablewrap, .ss-tablewrap,
 .rt-empty-search, .wh-summary {
   border-color: var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
-.part-list, .mp-sum, .site-tablewrap, .ss-tablewrap { overflow: hidden; }
+.part-list, .site-tablewrap, .ss-tablewrap { overflow: hidden; }
 .site-tablewrap, .ss-tablewrap { overflow-x: auto; }
 
 /* Karo: sayaç / KPI kutuları — blueprint'in üst aksan çizgisi kalkar */
@@ -1726,7 +1764,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   :root { --r-card: 30px; --r-tile: 24px; --r-ctl: 16px; --r-sm: 12px; --r-xs: 6px; --radius: 16px; }
   .btn, .input, .fk-control, .fk-pop, .seg, .seg-opt, .tag, .status-badge, .flag-chip, .facet-chip,
   .table-wrap, .panel, .cpanel, .kpi, .state, .skeleton, .dialog, .drawer, .toast, .hk-box,
-  .tree-wrap, .part-list, .mp-sum, .site-tablewrap, .ss-tablewrap, .wh-summary,
+  .tree-wrap, .part-list, .site-tablewrap, .ss-tablewrap, .wh-summary,
   .gb-kpi, .gt-kpi, .uo-kpi, .yr-kpi, .ss-kpi, .pano-kpi, .pano-card, .cap-mstat-card,
   .gsearch, .ss-modal, .uo-modal, .ss-badge, .stok-badge, .gt-chip, .gkr-chip,
   .flow, .flow a, .mflow, .how, .counter, .more, .rmenu, .rmenu-i, .summary-box, .alert,

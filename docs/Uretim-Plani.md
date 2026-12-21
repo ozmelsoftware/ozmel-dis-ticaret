@@ -1,6 +1,6 @@
 # Üretim Planı (Haftalık Makine Planlama) — uygulama notu
 
-Ekranın tasarım kaynağı: `Uretim-Plani-v2.dc.html`. Yapı v78'deki `viewUretimPlani()` ile birebir aynıdır (kolonlar, hücre kontrolleri, düğmeler, üç özet tablosu); yalnızca görsel dil `Tasarim-Sistemi.dc.html`'e taşınmıştır. Renk, tipografi, ölçü değerleri oradan gelir; yeni değer uydurulmaz.
+Ekranın tasarım kaynağı (21.12.2026'dan beri): Claude Design tuvali `UretimPlani.dc.html` / `Mobil-UretimPlani.dc.html` (bkz. `docs/yeni-tasarim-brief.md`). Önceki kaynak `Uretim-Plani-v2.dc.html` idi (v78 `viewUretimPlani()` yapısı). Hesap kuralları (aşağıda) değişmedi; yalnız görünüm ve düzenleme biçimi (hücre içi seçim yerine plan paneli) değişti.
 
 Not: `Uretim-Plani.dc.html` bu ekranın ilk (salt okunur doluluk ızgarası) denemesidir, geçerli tasarım v2'dir.
 
@@ -43,15 +43,31 @@ Hücre seçenekleri iki gruptur:
 - Girilen hedef kapasitenin üstündeyse: alan `2px solid var(--color-danger)` + `--color-danger-fill`, altında `kapasite 20.000` notu. **Kayıt engellenmez** — plan yazılır, yalnızca uyarılır. Metin sebebi ve çıkışı söyler (kapasiteyi güncelle ya da işi iki güne böl).
 - Sayı biçimi `toLocaleString("tr-TR")`; miktar alanları `IBM Plex Mono`, sağa hizalı.
 
-## Yerleşim
+## Yerleşim (yeni tasarım, 21.12.2026 — `UretimPlani.dc.html`)
 
-1. **Hafta şeridi** — `← Önceki Hafta`, tarih aralığı (Barlow Condensed 17px), `Sonraki Hafta →`; sağda `Bu Hafta`. Hepsi ghost düğme.
-2. **Makine Planı paneli** — başlık solda; sağda "Sadece bu hafta planlı makineleri göster" onay kutusu ve iki gruplama düğmesi (`İş Merkezine Göre` / `Operasyona Göre`, aktif olan dolu aksan).
-3. **Izgara** — `Makine` (210px) + 7 gün kolonu (min 130px). Bugünün kolonu `--color-accent-200` başlık / `--color-accent-100` hücre; Cmt-Paz `--color-neutral-100/200`. Gün başlığında kısaltma + tarih.
-4. **Hücre** — `<select>` (30px, mono 11.5px) → `<input type="number">` hedef (26px) → iş emri no notu (9.5px mono). Plan yokken yalnızca `—` seçili select durur.
-5. **Üç özet paneli** — İş Merkezi / Makine / Ürün bazlı. Her biri: ilk kolon + 7 gün + `Hafta Toplamı`; değerler mono, sıfır gün `—`. Boşsa tek satır: "Henüz plan girilmedi."
+1. **Başlık** — "Üretim Planı" + tek cümle açıklama; sağda gruplama seçimi (`Makineye göre` / `Operasyona göre`).
+2. **Süreç şeridi** — Satış Siparişi → Üretim Siparişi → İş Emri → **Üretim Planı** → Üretim Girişi → Sevk.
+3. **Hafta şeridi** — ‹ tarih aralığı (ör. "14 – 20 Aralık 2026") ›; bu haftaysa "Bu hafta" rozeti, değilse
+   "Bu haftaya dön"; sağda "Sadece bu hafta işi olan makineler (n / toplam)".
+4. **Izgara** — `Makine` (200px, yatay kaydırmada sabit) + 7 gün. Gün başlığı "Pzt 14.12", bugün "· bugün";
+   bugün kolonu açık lacivert, Cmt-Paz gri. Altta **Gün toplamı** satırı: o gün planı olan makinelerin hedef
+   toplamı + makine sayısı (hedefi boş plan toplama 0 girer, makine sayısına girer).
+5. **Hücre** — plan varsa kart: ürün kodu, adet, iş emri no (tam no ipucunda); kapasite aşımında kırmızı kenar
+   + `kapasite 2.000`. Plan yoksa "+" düğmesi. Karta ya da "+"ya tıklayınca hücrenin altında **plan paneli**
+   açılır: başlık "Çar 16.12 · makine", `İş emri` seçimi (Açık İş Emirleri / Ürün (plansız) grupları), `Adet`
+   ve altında "Makinenin günlük kapasitesi: n adet"; düğmeler `Vazgeç` + `Plana ekle` (doluysa `Kaydet` ve
+   `Plandan çıkar`). Esc ya da dışarı tıklama kapatır.
+6. **Haftalık toplamlar** — katlanır kutu; içinde üç tablo (İş Merkezi / Operasyon / Ürün bazlı, 7 gün +
+   `Hafta Toplamı`). Açık/kapalı durumu kullanıcı başına saklanır.
+7. **Bu ekran nasıl okunur?** — renk anahtarı (plan kartı, +, bugün, hafta sonu, kapasite aşımı), adet kuralı,
+   Üretim Girişi bağlantısı.
 
-Gruplama operasyona alındığında: operasyon başlık satırı (`▾ CUTTING (2 makine)`, mono 10.5px uppercase), makine adı 32px girintili ve ad altındaki operasyon satırı kaldırılır. Grup açık/kapalı durumu kullanıcı başına saklanır.
+Telefonda (≤600px) ızgara yerine gün seçici (7 düğme) ve seçili günün makine listesi çıkar; satırda kart ya
+da "+", en altta gün toplamı. Panel aynıdır.
+
+Gruplama operasyona alındığında: operasyon başlık satırı (aç/kapa düğmesi, "Cutting · 2 makine"; ad büyük
+harfe çevrilmez), makine adı girintili ve ad altındaki operasyon satırı kaldırılır. Grup açık/kapalı durumu
+kullanıcı başına saklanır.
 
 Operasyon sırası sabit önceliktedir: `Cutting → Countersink → Marking → Pressing → Packaging`, kalanlar alfabetik.
 
@@ -73,7 +89,7 @@ HTTP durum kodu (409, 422, 500) arayüzde görünmez; kullanıcıya Türkçe aç
 
 ## Yetki
 
-Salt okuma yetkisinde tüm `select` ve `input` alanları `disabled` (0.45 opaklık), üzerine gelince sebebi yazar; hafta gezinme ve gruplama düğmeleri çalışır. Aksiyonlar gizlenmez.
+Salt okuma yetkisinde kartlar düğme değildir, "+" düğmeleri ve plan paneli yoktur; açıklama cümlesi "Salt okuma yetkiniz var; planı değiştiremezsiniz." der. Hafta gezinme, gruplama, gün seçici ve toplamlar çalışır.
 
 ## Çakışma
 
@@ -81,7 +97,7 @@ Aynı hücreyi iki kişi düzenlerse sunucu reddeder ve mesaj şudur: "Bu kayıt
 
 ## Kaçınılacaklar
 
-- Hücrede iş emri numarasını gizleyip yalnız ürün kodu göstermek — seçim iş emrinin kendisidir, etiket `IE-8814 · 221173` biçimindedir.
+- Hücrede iş emri numarasını gizleyip yalnız ürün kodu göstermek — seçim iş emrinin kendisidir; panelde etiket `221173 · İE-SP-2026-50505-3 (kalan 500)` biçimindedir.
 - Üç özet tablosunu tek anahtara indirmek (v78 üçünü alt alta gösterir; planlamacı üçünü birlikte okur).
 - Kapasite aşımında kaydı engellemek.
 - Aynı makine-güne ikinci plan satırı yazmak.

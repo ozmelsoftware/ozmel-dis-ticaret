@@ -192,6 +192,10 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
 - **Günlük Kalite "Sonuç" sütunu:** tasarım First Off ile saatlik ölçümleri birleştiren tek bir
   sonuç (Uygun / Şartlı kabul / Kontrol yok) gösteriyor. Böyle bir kural yok; sütun eklenmedi.
   First Off kararı ve saatlik uygunsuz sayısı ayrı sütunlarda duruyor.
+- **Üretim Planı "Gün toplamı":** yeni bir toplam satırı (tasarımda var). Hesap: o gün planı olan
+  makinelerin hedef toplamı + makine sayısı. Hedefi boş plan toplama 0 olarak girer ama makine sayısına
+  girer (ör. "0 · 1 makine"). Yeni plan eklerken adet hâlâ "kapasite" ile dolar (min(kapasite, kalan)
+  kararı `docs/hesap-denetimi.md`'de, sonraki işte).
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -201,6 +205,12 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
 - **Günlük Kalite:** başlıktaki "+ Kontrol Kaydı" düğmesi eklenmedi (hangi kontrolün kaydı
   açılacağı belli değil; her sekmenin kendi "Yeni" düğmesi var). Özet sekmesinde ürün /
   operasyon / vardiya seçimleri gizli (özeti etkilemiyorlar). "Tüm ürünler" seçeneği yok.
+- **Üretim Planı:** hücre kartında "SP-50505 · adım 5" yerine iş emri no (SP-2026-50505-5) gösteriliyor
+  (aynı bilgi; ayrıştırma yapılmıyor), tam "İE-…" etiketi ipucunda. Üç haftalık özet tablosu (iş merkezi /
+  operasyon / ürün) tasarımda yok ama kaldırılmadı: "Haftalık toplamlar" katlanır kutusunda, açık/kapalı
+  kullanıcı başına saklanır. Hafta sonu hücrelerinde de "+" var (tasarımda boş; bugün hafta sonu plan
+  girilebiliyor). Telefonda "Bu hafta" rozeti gizli (hafta yazısı tek satıra sığsın; bugün gün seçicide
+  belli). Operasyona göre gruplama aç/kapa olarak kaldı.
 
 ## Sıra ve teslim
 
