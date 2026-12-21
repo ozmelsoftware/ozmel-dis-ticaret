@@ -1457,3 +1457,51 @@ administrator creates users and resets passwords."; `submit` TR → "Giriş yap"
 | `stage.5` | Sevk edildi | Shipped |
 | `stage.aria` | Aşama {i} / 5: {label} | Stage {i} / 5: {label} |
 | `state.codeHint` | Sorun sürerse yöneticiye bu kodu iletin: | If the problem continues, give this code to an administrator: |
+
+### Yeni tasarım — Günlük Kalite (ekran 1)
+
+Kaldırılan (artık kullanılmıyor): `gkr.subtitle`, `gkr.summaryTitle`, `gkr.summarySub`, `gkr.colProduct`,
+`gkr.colOperation`, `gkr.colDecisions`, `gkr.colHours`, `gkr.colNonconf`, `gkr.decNone`.
+Metni değişen: `gkr.shiftN` → "{n}. vardiya"; `gkr.tabFirstOff` → "First Off"; `gkr.tabIncoming` →
+"Giriş Kalite"; `gkr.colFirstOff` → "First Off"; `gkr.colMeasurements` → "Ölçüm" / "Measurements".
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| `gkr.desc` | Siparişten bağımsız günlük kalite kontrolleri. Bir gün seçin; o gün hangi ürünün hangi kontrolden geçtiğini görün. | Order-independent daily quality checks. Pick a day to see which product went through which check. |
+| `gkr.flowTitle` | Kontrol sırası | Check order |
+| `gkr.flowHint` | Her adım ayrı sekmede girilir | Each step is entered on its own tab |
+| `gkr.flowSubIncoming` | gelen malzeme | incoming material |
+| `gkr.flowSubFirstOff` | ilk parça onayı | first-piece approval |
+| `gkr.flowSubHourly` | üretim sırasında | during production |
+| `gkr.prevDay` | Önceki gün | Previous day |
+| `gkr.nextDay` | Sonraki gün | Next day |
+| `gkr.cntSummary` | Kontrol edilen ürün · operasyon | Products · operations checked |
+| `gkr.cntIncoming` | Gelen malzeme muayenesi | Incoming material inspections |
+| `gkr.cntFirstOff` | Girilen ilk parça kaydı | First-piece records entered |
+| `gkr.cntHourly` | Girilen saat kaydı | Hourly records entered |
+| `gkr.sumLabel` | {date} · günlük özet | {date} · daily summary |
+| `gkr.sumChecked` | {n} ürün/operasyon kontrol edildi | {n} products/operations checked |
+| `gkr.sumOk` | {n} uygun | {n} passed |
+| `gkr.sumBad` | {n} uygun değil | {n} failed |
+| `gkr.sumNone` | {n} için First Off yok | {n} without First Off |
+| `gkr.sumNonconf` | Saatlik ölçümlerde {n} uygunsuz değer var. | {n} nonconforming values in hourly measurements. |
+| `gkr.sumNoNonconf` | Saatlik ölçümlerde uygunsuz değer yok. | No nonconforming values in hourly measurements. |
+| `gkr.colProductOp` | Ürün · operasyon | Product · operation |
+| `gkr.colHourly` | Saatlik kontroller | Hourly checks |
+| `gkr.foOk` | Uygun | Pass |
+| `gkr.foBad` | Uygun değil | Fail |
+| `gkr.foNone` | Girilmedi | Not entered |
+| `gkr.hoursAria` | {total} saatin {n} tanesi girildi | {n} of {total} hours entered |
+| `gkr.hoursSub` | {n} / {total} saat | {n} / {total} hours |
+| `gkr.measUnit` | ölçüm | measurements |
+| `gkr.nonconfN` | {n} uygunsuz | {n} nonconforming |
+| `gkr.nonconfNone` | uygunsuz yok | none nonconforming |
+| `gkr.summaryEmptyTitle` | Bu günde kontrol kaydı yok | No checks on this day |
+| `gkr.howTitle` | Bu ekran nasıl okunur? (terimler) | How to read this screen (terms) |
+| `gkr.howFirstOff` | işin ilk parçaları ölçülür; sonuç Uygun ya da Uygun Değil olarak kaydedilir. | the first pieces of a job are measured; the result is recorded as Pass or Fail. |
+| `gkr.howHourly` | üretim sürerken {hours} saatlerinde numune ölçülür. Her kutu bir saattir: | samples are measured during production at {hours}. Each box is one hour: |
+| `gkr.howFilled` | girildi | entered |
+| `gkr.howEmpty` | girilmedi | not entered |
+| `gkr.howNonconfT` | Uygunsuz | Nonconforming |
+| `gkr.howNonconf` | tolerans dışındaki ölçüm ya da NOK değer. | a measurement outside tolerance, or a NOK value. |
+| `gkr.howAllShifts` | Özet, seçili günün bütün vardiyalarını kapsar. Vardiya seçimi First Off ve Saatlik sekmelerinde kullanılır. | The summary covers all shifts of the selected day. The shift choice is used on the First Off and Hourly tabs. |

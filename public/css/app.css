@@ -1231,26 +1231,25 @@ textarea.input { min-height: 84px; resize: vertical; }
 
 @media (max-width: 1100px) { .gt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gt-board { grid-template-columns: 1fr; } }
 
-/* Günlük Kalite Raporları v2 — filtre çubuğu + sekmeler + Günlük Özet tablosu */
-.gkr-filter { background: var(--color-surface); border: 1px solid var(--color-neutral-400); padding: 12px 16px;
-  display: flex; align-items: flex-end; gap: 16px; flex-wrap: nowrap; overflow-x: auto; margin-bottom: 16px; }
+/* Günlük Kalite Raporları v2 — yeni tasarım (21.12): tarih ‹ › + vardiya + ürün/operasyon çubuğu,
+   sayaç = sekme (core/ui.js), Günlük Özet tablosu; First Off / Saatlik formları aşağıda. */
+.gkr-tools { gap: 10px; }
+.gkr-day { display: flex; align-items: stretch; gap: 6px; }
+.gkr-day .input { width: 160px; }
+.gkr-step { width: 38px; padding: 0; font-size: 18px; line-height: 1; }
+.gkr-sp { flex: 1; }
+.gkr-tools select.input { width: auto; min-width: 160px; }
+/* Saat kutuları: dolu = girildi, boş = girilmedi */
+.gkr-hr { display: inline-flex; gap: 3px; vertical-align: middle; }
+.gkr-hr i { width: 14px; height: 14px; border-radius: 4px; background: var(--color-neutral-100);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-300); }
+.gkr-hr i.f { background: var(--color-accent-700); box-shadow: none; }
+.gkr-sum-table { min-width: 760px; }
+.gkr-body > .has-cards { margin-bottom: var(--space-4); }
 .gkr-f { flex: none; }
 .gkr-f label { display: block; font-size: 12px; color: var(--color-neutral-700); margin-bottom: 4px; }
 .gkr-f .input { height: 36px; }
 .gkr-f select.input { min-width: 160px; }
-.gkr-shift { display: flex; border: 1px solid var(--color-neutral-400); }
-.gkr-shift-btn { width: 40px; height: 36px; font-size: 14px; border: 0; border-left: 1px solid var(--color-neutral-400);
-  cursor: var(--imlec-el); background: transparent; color: var(--color-text); font-family: var(--font-body); }
-.gkr-shift-btn:first-child { border-left: 0; }
-.gkr-shift-btn.on { background: var(--color-accent-900); color: #fff; font-weight: 500; }
-.gkr-summary { margin-left: auto; flex: none; font-size: 12px; color: var(--color-neutral-600); white-space: nowrap; }
-
-.gkr-tabs { display: flex; border-bottom: 1px solid var(--color-neutral-400); margin-bottom: 20px; }
-.gkr-tab { height: 40px; padding: 0 18px; font-size: 14px; cursor: var(--imlec-el); background: transparent;
-  border: 1px solid var(--color-neutral-400); border-bottom: 0; border-left: 0; color: var(--color-neutral-600);
-  font-family: var(--font-body); margin-bottom: -1px; white-space: nowrap; }
-.gkr-tab:first-child { border-left: 1px solid var(--color-neutral-400); }
-.gkr-tab.on { background: var(--color-surface); color: var(--color-text); font-weight: 500; }
 
 .gkr-panel-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--color-neutral-300); display: flex; align-items: baseline; gap: 12px; }
 .gkr-panel-title { font-family: var(--font-heading); font-size: 19px; font-weight: 600; }
@@ -1265,10 +1264,14 @@ textarea.input { min-height: 84px; resize: vertical; }
 .gkr-table td.gkr-num { text-align: right; }
 .gkr-table td.gkr-hours { font-size: 12.5px; color: var(--color-neutral-700); }
 .gkr-table tbody tr:hover { background: var(--color-accent-100); }
-.gkr-chip { display: inline-block; padding: 2px 8px; font-size: 12.5px; border: 1px solid; }
-.gkr-chip-success { border-color: var(--color-success); background: var(--color-success-fill); color: var(--color-success); }
-.gkr-chip-danger { border-color: var(--color-danger); background: var(--color-danger-fill); color: var(--color-danger); font-family: var(--font-mono); }
-.gkr-chip-neutral { border-color: var(--color-neutral-400); background: var(--color-neutral-100); color: var(--color-neutral-600); }
+/* Karar rozeti (First Off / Saatlik formları) — .status-badge ile aynı görünüm */
+.gkr-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; font-size: 12px; font-weight: 500;
+  line-height: 1.4; white-space: nowrap; border: 0; }
+.gkr-chip::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 2px; background: currentColor; }
+.gkr-chip:empty { display: none; }
+.gkr-chip-success { background: var(--color-success-fill); color: var(--color-success-text); }
+.gkr-chip-danger { background: var(--color-danger-fill); color: var(--color-danger); }
+.gkr-chip-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
 .gkr-empty { padding: 40px 24px; text-align: center; color: var(--color-neutral-600); font-size: 14.5px; }
 
 /* Günlük Kalite — First Off sekmesi (liste hücreleri + form: gerekçe kutucukları, numune ızgarası) */
@@ -1571,13 +1574,6 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   background-color: var(--color-surface);
 }
 
-/* Günlük Kalite Raporları ≤600px: sekmeler kendi kutusunda yatay kayar (filtre düzeni
-   aşağıdaki tek 2×2 bloğunda). */
-@media (max-width: 600px) {
-  .gkr-tabs { overflow-x: auto; }
-  .gkr-tab { flex: none; }
-}
-
 /* Tarama (yan yana düğme/sekme şeritleri): Görev Takibi 5 sekme, İş Emirleri 3 sekme
    360px'te taşıyordu — kendi kutularında yatay kaysınlar, sayfa kaymasın. */
 @media (max-width: 600px) {
@@ -1590,7 +1586,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
    Kapatıcı katmanlar sayfa zemini (--color-bg) — şeritlerin arkası yüzey değil; yoksa
    uçlarda beyaz şerit görünürdü. (Gölge tekniği: 911bd1d tablolarla aynı.) */
 @media (max-width: 600px) {
-  .gkr-tabs, .gt-tabs, #wo-tabs, .ss-filters {
+  .gt-tabs, #wo-tabs, .ss-filters {
     overflow-y: hidden; overscroll-behavior-x: contain;
     background:
       linear-gradient(to right, var(--color-bg), var(--color-bg)) 0 0 / 28px 100% no-repeat local,
@@ -1601,29 +1597,30 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   }
   /* sekmeli şeritlerde alt çizgi box-shadow ile; margin-bottom:-1px (Y taşması) kalkar.
      Aktif sekme (opak yüzey) çizginin üstünü örtüp çizgiyle birleşik görünür — masaüstüyle aynı. */
-  .gkr-tabs, .gt-tabs { border-bottom: 0; box-shadow: inset 0 -1px 0 var(--color-neutral-400); }
-  .gkr-tab, .gt-tab { margin-bottom: 0; }
+  .gt-tabs { border-bottom: 0; box-shadow: inset 0 -1px 0 var(--color-neutral-400); }
+  .gt-tab { margin-bottom: 0; }
 }
 
-/* Günlük Kalite filtre kutusu ≤600px — 2×2 ızgara: Ürün | Operasyon / Tarih | Vardiya,
-   dört kutu birebir aynı ölçü. (Önceki iki yama bu tek blokla değiştirildi.) */
+/* Günlük Kalite ≤600px: araç çubuğu satırlara iner (tarih tam satır, vardiya, ürün,
+   operasyon); First Off formundaki alanlar (.gkr-f) aynı ölçüde. */
 @media (max-width: 600px) {
-  .gkr-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; overflow: visible; }
+  .gkr-tools .gkr-day, .gkr-tools .seg, .gkr-tools select.input { flex: 1 1 100%; }
+  .gkr-day .input { flex: 1; width: auto; min-width: 0; }
+  .gkr-step { width: 44px; min-height: 44px; }
+  .gkr-tools .seg { display: flex; }
+  .gkr-tools .seg-opt { flex: 1 1 0; justify-content: center; min-height: 40px; }
+  .gkr-sp { display: none; }
   .gkr-f { min-width: 0; }
   .gkr-f label { display: block; height: 16px; line-height: 16px; margin-bottom: 6px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* dört kontrolün kutusu birebir aynı */
-  .gkr-f .input, .gkr-shift { width: 100%; min-width: 0; height: 44px; margin: 0;
+  .gkr-f .input { width: 100%; min-width: 0; height: 44px; margin: 0;
     border: 1px solid var(--color-neutral-400); border-radius: var(--radius); }
   .gkr-f select.input { min-width: 0; }
   /* iOS tarih kutusu kendi ölçüsünü dayatmasın */
   .gkr-f input[type=date] { -webkit-appearance: none; appearance: none; display: block;
     padding: 0 12px; line-height: 42px; background: var(--color-surface); }
   .gkr-f input[type=date]::-webkit-date-and-time-value { text-align: left; }
-  /* vardiya: kutunun içinde üç eşit düğme */
-  .gkr-shift { display: flex; overflow: hidden; }
-  .gkr-shift-btn { flex: 1 1 0; width: auto; height: 100%; }
-  .gkr-summary { grid-column: 1 / -1; margin-left: 0; white-space: normal; }
 }
 
 /* Yönetim Raporu (17 Aralık) */
@@ -1691,7 +1688,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 /* Kart: paneller ve tablo/liste kutuları. Panellerde overflow:hidden YOK — içlerindeki
    açılır listeler (fk-select) kırpılmasın. */
 .panel, .cpanel, .tree-wrap, .part-list, .mp-sum, .site-tablewrap, .ss-tablewrap,
-.gkr-filter, .rt-empty-search, .wh-summary {
+.rt-empty-search, .wh-summary {
   border-color: var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .part-list, .mp-sum, .site-tablewrap, .ss-tablewrap { overflow: hidden; }
 .site-tablewrap, .ss-tablewrap { overflow-x: auto; }
@@ -1729,7 +1726,7 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   :root { --r-card: 30px; --r-tile: 24px; --r-ctl: 16px; --r-sm: 12px; --r-xs: 6px; --radius: 16px; }
   .btn, .input, .fk-control, .fk-pop, .seg, .seg-opt, .tag, .status-badge, .flag-chip, .facet-chip,
   .table-wrap, .panel, .cpanel, .kpi, .state, .skeleton, .dialog, .drawer, .toast, .hk-box,
-  .tree-wrap, .part-list, .mp-sum, .site-tablewrap, .ss-tablewrap, .gkr-filter, .wh-summary,
+  .tree-wrap, .part-list, .mp-sum, .site-tablewrap, .ss-tablewrap, .wh-summary,
   .gb-kpi, .gt-kpi, .uo-kpi, .yr-kpi, .ss-kpi, .pano-kpi, .pano-card, .cap-mstat-card,
   .gsearch, .ss-modal, .uo-modal, .ss-badge, .stok-badge, .gt-chip, .gkr-chip,
   .flow, .flow a, .mflow, .how, .counter, .more, .rmenu, .rmenu-i, .summary-box, .alert,
@@ -1776,6 +1773,8 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .flow .fn { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--color-neutral-400); font-family: var(--font-mono); font-size: 11px; }
 .flow > a.cur .fn { border-color: #fff; }
+.flow-sub { font-size: 11.5px; color: var(--color-muted); }
+.flow > a.cur .flow-sub { color: rgba(255, 255, 255, 0.72); }
 .flow .fa { flex: none; color: var(--color-neutral-400); font-size: 13px; }
 .flow-h { margin-left: auto; padding-left: 12px; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; font-size: 12.5px; color: var(--color-muted); }
@@ -1853,6 +1852,8 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .summary-box p { margin: 0; font-size: 16.5px; line-height: 1.6; max-width: 980px; }
 .summary-box b, .summary-box strong { font-weight: 600; }
+.summary-lbl { display: block; margin-bottom: 6px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--color-muted); }
 
 /* Uyarı satırı: sarı / kırmızı / mavi */
 .alert { display: flex; align-items: flex-start; gap: 10px; margin-bottom: var(--space-4); padding: 10px 14px;

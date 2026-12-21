@@ -70,23 +70,38 @@ const FLOWS = {
 /**
  * Süreç şeridi. Masaüstünde tam şerit, telefonda (≤600 px) tek satır özet; ikisi de çizilir,
  * CSS seçer.
- * @param {'production'|'purchasing'|'definitions'} flow
+ * @param {'production'|'purchasing'|'definitions'|{title:string, aria?:string,
+ *          steps:Array<{label:string, sub?:string, href?:string, onClick?:Function}>}} flow
+ *   Ad verilirse FLOWS'tan; nesne verilirse özel akış (çevrilmiş metinlerle; ör. bir ekranın
+ *   sekmeleri — onClick verilen adım bağlantı yerine o işlevi çalıştırır).
  * @param {{ current:number|number[], hint?:string }} o
  *   current: bulunulan adım(lar), 1'den. hint: sağdaki "Buradasınız: …" (HTML; çağıran kaçırır).
  */
 export function flowStrip(flow, { current, hint = '' } = {}) {
-  const def = FLOWS[flow];
+  let title, aria, steps;
+  if (typeof flow === 'string') {
+    const def = FLOWS[flow];
+    title = t(def.title); aria = t(def.aria);
+    steps = def.steps.map(([key, label]) => ({ label: t(label), href: '#' + key }));
+  } else {
+    title = flow.title; aria = flow.aria || flow.title; steps = flow.steps;
+  }
   const cur = new Set([].concat(current));
-  const steps = def.steps;
   const wrap = el('div', 'flow-wrap');
+  const link = (step, cls, html) => {
+    const a = el('a', cls, html);
+    a.href = step.href || '#';
+    if (step.onClick) a.addEventListener('click', (e) => { e.preventDefault(); step.onClick(); });
+    return a;
+  };
 
   const nav = el('nav', 'flow');
-  nav.setAttribute('aria-label', t(def.aria));
-  nav.appendChild(el('span', 'flow-t', esc(t(def.title))));
-  steps.forEach(([key, label], i) => {
+  nav.setAttribute('aria-label', aria);
+  nav.appendChild(el('span', 'flow-t', esc(title)));
+  steps.forEach((step, i) => {
     const n = i + 1;
-    const a = el('a', cur.has(n) ? 'cur' : '', `<span class="fn">${n}</span>${esc(t(label))}`);
-    a.href = '#' + key;
+    const a = link(step, cur.has(n) ? 'cur' : '',
+      `<span class="fn">${n}</span>${esc(step.label)}${step.sub ? ` <span class="flow-sub">${esc(step.sub)}</span>` : ''}`);
     if (cur.has(n)) a.setAttribute('aria-current', 'page');
     nav.appendChild(a);
     if (n < steps.length) nav.appendChild(el('span', 'fa', '→')).setAttribute('aria-hidden', 'true');
@@ -97,17 +112,18 @@ export function flowStrip(flow, { current, hint = '' } = {}) {
   // Telefon özeti: "Süreç · adım 3 / 6", aşama noktaları, önceki / sonraki bağlantı, ipucu.
   const first = Math.min(...cur);
   const m = el('nav', 'mflow');
-  m.setAttribute('aria-label', t(def.aria));
+  m.setAttribute('aria-label', aria);
   const dots = steps.map((_, i) => `<i class="${i + 1 < first ? 'd' : i + 1 === first ? 'c' : ''}"></i>`).join('');
   m.appendChild(el('div', 'mflow-r',
-    `<span class="lbl">${esc(t('ui.stepOf', { title: t(def.title), i: first, n: steps.length }))}</span>` +
+    `<span class="lbl">${esc(t('ui.stepOf', { title, i: first, n: steps.length }))}</span>` +
     `<span class="mflow-d" aria-hidden="true">${dots}</span>`));
-  m.appendChild(el('div', 'mflow-c', esc(t(steps[first - 1][1]))));
+  m.appendChild(el('div', 'mflow-c', esc(steps[first - 1].label)));
   const prev = steps[first - 2], next = steps[first];
   if (prev || next) {
-    m.appendChild(el('div', 'mflow-n',
-      (prev ? `<a href="#${prev[0]}">‹ ${esc(t(prev[1]))}</a>` : '<span></span>') +
-      (next ? `<a href="#${next[0]}">${esc(t(next[1]))} ›</a>` : '')));
+    const row = el('div', 'mflow-n');
+    row.appendChild(prev ? link(prev, '', '‹ ' + esc(prev.label)) : el('span'));
+    if (next) row.appendChild(link(next, '', esc(next.label) + ' ›'));
+    m.appendChild(row);
   }
   if (hint) m.appendChild(el('div', 'mflow-h', hint));
   wrap.appendChild(m);
@@ -288,9 +304,11 @@ function openRowMenu(btn, items, focusFirst) {
 
 /* ------------------------------------------------------------------ özet, uyarı */
 
-/** Rapor ekranının başındaki bir-iki cümlelik yorum. html: çağıran kaçırır. */
-export function summaryBox(html) {
+/** Rapor ekranının başındaki bir-iki cümlelik yorum. html: çağıran kaçırır.
+ *  label: cümlenin üstünde küçük başlık (ör. "16.12.2026 · günlük özet"; düz metin). */
+export function summaryBox(html, { label = '' } = {}) {
   const s = el('section', 'summary-box');
+  if (label) s.appendChild(el('span', 'summary-lbl', esc(label)));
   s.appendChild(el('p', '', html));
   return s;
 }

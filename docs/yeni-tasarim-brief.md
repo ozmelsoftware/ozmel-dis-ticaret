@@ -175,7 +175,24 @@ Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yön
 
 Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesap isteyen yerler:
 
-- (henüz yok)
+- **Günlük Kalite özeti:** tasarım özeti vardiya vardiya veriyor ("1. vardiya özeti"); bugünkü
+  özet günün bütün vardiyalarını kapsıyor. Özet aynı kaldı; vardiya seçimi yalnız First Off ve
+  Saatlik sekmelerinde görünüyor.
+- **Günlük Kalite saat kutuları:** tasarımda vardiya başına 8 saat var; sistemde saatlik kontrol
+  4 sabit saatte (10:30, 12:00, 15:00, 18:00). Kutular bu 4 saati (ve varsa başka girilen
+  saatleri) gösteriyor.
+- **Günlük Kalite "Sonuç" sütunu:** tasarım First Off ile saatlik ölçümleri birleştiren tek bir
+  sonuç (Uygun / Şartlı kabul / Kontrol yok) gösteriyor. Böyle bir kural yok; sütun eklenmedi.
+  First Off kararı ve saatlik uygunsuz sayısı ayrı sütunlarda duruyor.
+
+## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
+
+- **Kabuk:** konum satırında ev simgesi yok (ana sayfa yok). Kartlarda buzlu cam (blur) yok
+  (performans). Tablo satır boşluğu 12 px (tasarım 14). Menü katlanır kaldı (Karar 2).
+  Telefon menüsünde rol satırı mevcut "Yazma / Salt okuma" etiketlerini kullanıyor.
+- **Günlük Kalite:** başlıktaki "+ Kontrol Kaydı" düğmesi eklenmedi (hangi kontrolün kaydı
+  açılacağı belli değil; her sekmenin kendi "Yeni" düğmesi var). Özet sekmesinde ürün /
+  operasyon / vardiya seçimleri gizli (özeti etkilemiyorlar). "Tüm ürünler" seçeneği yok.
 
 ## Sıra ve teslim
 

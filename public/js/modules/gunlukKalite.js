@@ -10,7 +10,8 @@
 // BE'de TR; gösterim çevrilir. i18n: dil değişince VERİ ÇEKMEDEN yeniden çizilir.
 
 import { resource } from '../core/api.js';
-import { errorState, esc } from '../core/states.js';
+import { errorState, emptyState, esc } from '../core/states.js';
+import { pageHead, flowStrip, counterFilter, summaryBox, howBox, mobileCards } from '../core/ui.js';
 import { toast } from '../core/toast.js';
 import { loadLookup, mapProduct, mapNamed, outOfTolerance, fmtMeasure, FIRST_OFF_REASON_OPTIONS } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
@@ -29,11 +30,18 @@ const TABS = [
   ['ozet', 'gkr.tabSummary'], ['firstoff', 'gkr.tabFirstOff'], ['saatlik', 'gkr.tabHourly'], ['giris', 'gkr.tabIncoming'],
 ];
 const FIXED_HOURS = ['10:30', '12:00', '15:00', '18:00'];   // Saatlik sabit saatler (Adım 4'te kullanılır)
+// Yeni tasarım (docs/yeni-tasarim-brief.md, ekran 1): sekmeler "Kontrol sırası" şeridinde
+// süreç sırasıyla durur; sayaç kartları da sekme değiştirir (sayaç = filtre).
+const FLOW_TABS = ['giris', 'firstoff', 'saatlik', 'ozet'];
+const TAB_LABEL = Object.fromEntries(TABS);
+const TAB_SUB = { giris: 'gkr.flowSubIncoming', firstoff: 'gkr.flowSubFirstOff', saatlik: 'gkr.flowSubHourly' };
 
 export async function viewGunlukKalite(container) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
   let products, ops, centers, foPoints, hrPoints, routes;
-  let foRecords = null, hrRecords = null;   // TEMBEL: yalnız o sekme açılınca inecek
+  // Kayıtlar ekran açılınca bir kez iner: sayaç kartları her sekmede günün sayısını gösterir.
+  let foRecords = null, hrRecords = null;
+  let iiRecords = null;   // giriş kalite muayeneleri: yalnız sayaç için; inemezse sayaç boş (—) kalır
   try {
     // Çekirdek (filtre + özet için hep gerekli) paralel; kayıtlar (foRecords/hrRecords) sekmeye göre lazy.
     const d = (n) => resource(n).listAll().then(r => r.data);
@@ -121,18 +129,26 @@ export async function viewGunlukKalite(container) {
   }
   syncOperation();
 
-  // O anki sekmenin ihtiyacı olan kayıtları (yoksa) çeker — sekmeye girmeden veri inmez.
+  // Kayıtları (yoksa) çeker. First Off + saatlik kayıtlar özet ve sayaçlar için gerekli;
+  // giriş kalite listesi yalnız sayaç içindir, inemezse ekran yine açılır (sayaç "—").
   async function ensureRecords() {
     const jobs = [];
-    if ((tab === 'ozet' || tab === 'firstoff') && foRecords == null) jobs.push(resource('first-off-records').listAll().then(r => { foRecords = r.data; }));
-    if ((tab === 'ozet' || tab === 'saatlik') && hrRecords == null) jobs.push(resource('hourly-records').listAll().then(r => { hrRecords = r.data; }));
+    if (foRecords == null) jobs.push(resource('first-off-records').listAll().then(r => { foRecords = r.data; }));
+    if (hrRecords == null) jobs.push(resource('hourly-records').listAll().then(r => { hrRecords = r.data; }));
+    if (iiRecords == null) jobs.push(resource('incoming-inspections').listAll().then(r => { iiRecords = r.data; }, () => {}));
     if (jobs.length) await Promise.all(jobs);
   }
-  // Sekmeye geç: gereken kayıtları yükle, sonra çiz (yükleme sırasında kısa "yükleniyor").
+  // Sekmeye geç: gereken kayıtları yükle, sonra çiz.
   async function show() {
-    await ensureRecords();
+    try { await ensureRecords(); }
+    catch (err) {
+      container.innerHTML = '';
+      container.appendChild(errorState({ message: err.message, err, onRetry: () => show() }));
+      return;
+    }
     render();
   }
+  const go = (id) => { if (id === tab) return; tab = id; save(); show(); };
 
   show();
   bindLang(container, render);   // dil değişimi: mevcut sekmenin verisi zaten yüklü
@@ -147,66 +163,70 @@ export async function viewGunlukKalite(container) {
 
   function render() {
     const opOpts = syncOperation();
-    const opHidden = tab === 'giris';   // Giriş Kalite'de operasyon filtresi gizli
+    // Ürün / operasyon / vardiya yalnız giriş yapılan sekmelerde (First Off, Saatlik) anlamlı;
+    // özet günün bütün kayıtlarını, Giriş Kalite kendi listesini gösterir.
+    const entryTab = tab === 'firstoff' || tab === 'saatlik';
 
-    const summaryBits = [products.byId.get(product)?.code || '—'];
-    if (!opHidden) summaryBits.push(ops.byId.get(operation)?.name || '—');
-    summaryBits.push(fmtDateTR(date), t('gkr.shiftN', { n: shift }));
+    container.innerHTML = '';
+    container.appendChild(pageHead({ title: t('menu.gunluk-kalite'), desc: t('gkr.desc') }));
+    container.appendChild(flowStrip({
+      title: t('gkr.flowTitle'),
+      steps: FLOW_TABS.map(id => ({ label: t(TAB_LABEL[id]), sub: TAB_SUB[id] ? t(TAB_SUB[id]) : '', onClick: () => go(id) })),
+    }, { current: FLOW_TABS.indexOf(tab) + 1, hint: esc(t('gkr.flowHint')) }));
 
-    container.innerHTML = `
-      <div class="module-head" style="margin-bottom:16px;">
-        <div>
-          <h2>${esc(t('menu.gunluk-kalite'))}</h2>
-          <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('gkr.subtitle'))}</div>
-        </div>
+    const tools = document.createElement('div');
+    tools.className = 'toolbar gkr-tools';
+    tools.innerHTML = `
+      <div class="gkr-day">
+        <button type="button" class="btn btn-sm gkr-step" data-day="-1" aria-label="${esc(t('gkr.prevDay'))}">‹</button>
+        <input type="date" class="input mono" id="gkr-date" value="${esc(date)}" aria-label="${esc(t('field.date'))}">
+        <button type="button" class="btn btn-sm gkr-step" data-day="1" aria-label="${esc(t('gkr.nextDay'))}">›</button>
       </div>
-
-      <div class="gkr-filter">
-        <div class="gkr-f">
-          <label>${esc(t('gkr.filterProduct'))}</label>
-          <select class="input mono" id="gkr-product">
-            ${productIds.length ? productIds.map(id => `<option value="${id}"${id === product ? ' selected' : ''}>${esc(products.byId.get(id)?.code || ('#' + id))}</option>`).join('')
-              : `<option value="">—</option>`}
-          </select>
-        </div>
-        <div class="gkr-f"${opHidden ? ' style="display:none;"' : ''}>
-          <label>${esc(t('gkr.filterOperation'))}</label>
-          <select class="input" id="gkr-operation">
-            ${opOpts.map(o => `<option value="${o.value}"${o.value === operation ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="gkr-f">
-          <label>${esc(t('field.date'))}</label>
-          <input type="date" class="input mono" id="gkr-date" value="${esc(date)}">
-        </div>
-        <div class="gkr-f">
-          <label>${esc(t('field.shift'))}</label>
-          <div class="gkr-shift">
-            ${['1', '2', '3'].map(v => `<button type="button" class="gkr-shift-btn${v === shift ? ' on' : ''}" data-shift="${v}">${v}</button>`).join('')}
-          </div>
-        </div>
-        <div class="gkr-summary mono">${esc(summaryBits.join(' · '))}</div>
+      ${entryTab ? `<div class="seg" role="radiogroup" aria-label="${esc(t('field.shift'))}">
+        ${['1', '2', '3'].map(v => `<label class="seg-opt"><input type="radio" name="gkr-shift" value="${v}"${v === shift ? ' checked' : ''}>${esc(t('gkr.shiftN', { n: v }))}</label>`).join('')}
       </div>
+      <span class="gkr-sp"></span>
+      <select class="input mono" id="gkr-product" aria-label="${esc(t('gkr.filterProduct'))}">
+        ${productIds.length ? productIds.map(id => `<option value="${id}"${id === product ? ' selected' : ''}>${esc(products.byId.get(id)?.code || ('#' + id))}</option>`).join('')
+          : `<option value="">—</option>`}
+      </select>
+      <select class="input" id="gkr-operation" aria-label="${esc(t('gkr.filterOperation'))}">
+        ${opOpts.map(o => `<option value="${o.value}"${o.value === operation ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
+      </select>` : ''}`;
+    container.appendChild(tools);
 
-      <div class="gkr-tabs">
-        ${TABS.map(([id, lbl]) => `<button type="button" class="gkr-tab${id === tab ? ' on' : ''}" data-tab="${id}">${esc(t(lbl))}</button>`).join('')}
-      </div>
+    // Sayaç = sekme. Sayılar seçili günün kayıtları; liste inemediyse "—" (kart kapalı).
+    const dayOf = (list, field) => (list ? list.filter(r => r[field] === date).length : null);
+    container.appendChild(counterFilter({
+      items: [
+        { id: 'ozet', n: foRecords && hrRecords ? summaryRows().length : null, label: t('gkr.tabSummary'), desc: t('gkr.cntSummary') },
+        { id: 'giris', n: dayOf(iiRecords, 'inspectionDate'), label: t('gkr.tabIncoming'), desc: t('gkr.cntIncoming') },
+        { id: 'firstoff', n: dayOf(foRecords, 'date'), label: t('gkr.tabFirstOff'), desc: t('gkr.cntFirstOff') },
+        { id: 'saatlik', n: dayOf(hrRecords, 'date'), label: t('gkr.tabHourly'), desc: t('gkr.cntHourly') },
+      ],
+      active: tab, onChange: go,
+    }));
 
-      <div class="gkr-body">${
-        tab === 'ozet' ? tabSummary()
-        : tab === 'firstoff' ? tabFirstOff()
-        : tab === 'saatlik' ? tabHourly()
-        : tab === 'giris' ? '<div id="gkr-giris"></div>'
-        : placeholder()
-      }</div>`;
+    const body = document.createElement('div');
+    body.className = 'gkr-body';
+    if (tab === 'ozet') body.append(...tabSummary());
+    else body.innerHTML = tab === 'firstoff' ? tabFirstOff()
+      : tab === 'saatlik' ? tabHourly()
+      : tab === 'giris' ? '<div id="gkr-giris"></div>'
+      : placeholder();
+    container.appendChild(body);
 
     // filtre olayları — bağlam değişince First Off formu listeye döner
     const resetFo = () => { foView = 'liste'; foDraft = null; };
     container.querySelector('#gkr-product')?.addEventListener('change', (e) => { product = Number(e.target.value) || null; operation = null; resetFo(); save(); render(); });
     container.querySelector('#gkr-operation')?.addEventListener('change', (e) => { operation = Number(e.target.value) || null; resetFo(); save(); render(); });
     container.querySelector('#gkr-date')?.addEventListener('change', (e) => { date = e.target.value || date; resetFo(); save(); render(); });
-    container.querySelectorAll('.gkr-shift-btn').forEach(b => b.addEventListener('click', () => { shift = b.dataset.shift; save(); render(); }));
-    container.querySelectorAll('.gkr-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; save(); show(); }));
+    container.querySelectorAll('.gkr-step').forEach(b => b.addEventListener('click', () => {
+      const d = new Date(date + 'T00:00:00');
+      d.setDate(d.getDate() + Number(b.dataset.day));
+      date = fmtISO(startOfDay(d)); resetFo(); save(); render();
+    }));
+    container.querySelectorAll('input[name="gkr-shift"]').forEach(r => r.addEventListener('change', () => { shift = r.value; save(); render(); }));
 
     if (tab === 'firstoff') bindFirstOff();
     if (tab === 'saatlik') bindHourly();
@@ -220,7 +240,9 @@ export async function viewGunlukKalite(container) {
   }
 
   // ---- Sekme 1: Günlük Özet — o tarihte fiilen kayıt girilen ürün/operasyonlar ----
-  function tabSummary() {
+  // Satır verisi (hesap aynen: First Off kararları + saatlik ölçüm/uygunsuz sayımı; günün
+  // bütün vardiyaları). Sayaç da aynı satır sayısını gösterir.
+  function summaryRows() {
     const foDay = foRecords.filter(r => r.date === date);
     const hrDay = hrRecords.filter(r => r.date === date);
 
@@ -256,50 +278,105 @@ export async function viewGunlukKalite(container) {
       }
       if (!foList.length && !filledHours.length) continue;   // kaydı olmayan kombinasyon basılmaz
 
-      const hoursSorted = [...new Set(filledHours)].sort();
-      const decision = foList.length
-        ? t('gkr.decDist', { ok: foUygun, bad: foRed })
-        : t('gkr.decNone');
       const decCls = foRed > 0 ? 'danger' : foList.length ? 'success' : 'neutral';
       rows.push({
         code: products.byId.get(pid)?.code || ('#' + pid),
         op: ops.byId.get(opId)?.name || ('#' + opId),
-        foCount: foList.length, decision, decCls,
-        hours: hoursSorted.length ? hoursSorted.join(', ') : '—',
+        wc: workCenterFor(pid, opId) || '',
+        foCount: foList.length, foUygun, foRed, decCls,
+        foTimes: foList.map(r => r.checkTime).filter(Boolean).sort(),
+        hours: [...new Set(filledHours)].sort(),
         measCount, nonconf,
       });
     }
     rows.sort((a, b) => a.code.localeCompare(b.code, 'tr') || a.op.localeCompare(b.op, 'tr'));
+    return rows;
+  }
 
-    const chip = (txt, cls) => `<span class="gkr-chip gkr-chip-${cls}">${esc(txt)}</span>`;
-    const body = rows.map(r => `
-      <tr>
-        <td class="mono">${esc(r.code)}</td>
-        <td>${esc(r.op)}</td>
-        <td class="gkr-num mono">${esc(fmtTr(r.foCount))}</td>
-        <td>${chip(r.decision, r.decCls)}</td>
-        <td class="mono gkr-hours">${esc(r.hours)}</td>
-        <td class="gkr-num mono">${esc(fmtTr(r.measCount))}</td>
-        <td class="gkr-num">${r.nonconf > 0 ? chip(fmtTr(r.nonconf), 'danger') : `<span class="mono text-muted">0</span>`}</td>
-      </tr>`).join('');
+  // Özet sekmesi: özet cümlesi + tablo (telefonda kart) + terimler kutusu. DOM düğümleri döner.
+  function tabSummary() {
+    const rows = summaryRows();
+    if (!rows.length) {
+      return [emptyState({
+        title: t('gkr.summaryEmptyTitle'), message: t('gkr.summaryEmpty'),
+        actions: [{ label: t('gkr.prevDay'), primary: true, onClick: () => container.querySelector('.gkr-step[data-day="-1"]')?.click() }],
+      }), termsBox()];
+    }
 
-    const cols = ['gkr.colProduct', 'gkr.colOperation', 'gkr.colFirstOff', 'gkr.colDecisions', 'gkr.colHours', 'gkr.colMeasurements', 'gkr.colNonconf'];
-    const head = cols.map((c, i) => `<th class="${i === 2 || i === 5 || i === 6 ? 'gkr-num' : ''}">${esc(t(c))}</th>`).join('');
+    // Özet cümlesi — satırlardaki sınıflamanın sayımı (yeni hesap yok).
+    const ok = rows.filter(r => r.decCls === 'success').length;
+    const bad = rows.filter(r => r.decCls === 'danger').length;
+    const none = rows.filter(r => r.decCls === 'neutral').length;
+    const nonconf = rows.reduce((a, r) => a + r.nonconf, 0);
+    const parts = [];
+    if (ok) parts.push(`<b class="r-ok">${esc(t('gkr.sumOk', { n: fmtTr(ok) }))}</b>`);
+    if (bad) parts.push(`<b class="r-da">${esc(t('gkr.sumBad', { n: fmtTr(bad) }))}</b>`);
+    if (none) parts.push(`<b>${esc(t('gkr.sumNone', { n: fmtTr(none) }))}</b>`);
+    const sentence = `<b>${esc(t('gkr.sumChecked', { n: fmtTr(rows.length) }))}</b>: ${parts.join(', ')}. ` +
+      (nonconf ? `<b class="r-da">${esc(t('gkr.sumNonconf', { n: fmtTr(nonconf) }))}</b>` : esc(t('gkr.sumNoNonconf')));
 
-    return `
-      <div class="panel gkr-panel">
-        <div class="gkr-panel-head">
-          <span class="gkr-panel-title">${esc(t('gkr.summaryTitle'))}</span>
-          <span class="gkr-panel-sub">${esc(t('gkr.summarySub', { date: fmtDateTR(date) }))}</span>
-        </div>
-        <div class="gkr-tablewrap">
-          <table class="gkr-table">
-            <thead><tr>${head}</tr></thead>
-            <tbody>${body}</tbody>
-          </table>
-        </div>
-        ${rows.length ? '' : `<div class="gkr-empty">${esc(t('gkr.summaryEmpty'))}</div>`}
+    const badge = (r) => {
+      const txt = r.decCls === 'success' ? t('gkr.foOk') : r.decCls === 'danger' ? t('gkr.foBad') : t('gkr.foNone');
+      return `<span class="status-badge ${r.decCls}">${esc(txt)}</span>`;
+    };
+    const foSub = (r) => r.foCount
+      ? esc(t('gkr.decDist', { ok: fmtTr(r.foUygun), bad: fmtTr(r.foRed) })) +
+        (r.foTimes.length ? ' · <span class="mono">' + esc(r.foTimes.slice(0, 3).join(', ') + (r.foTimes.length > 3 ? '…' : '')) + '</span>' : '')
+      : '';
+    const hourList = (r) => [...new Set([...FIXED_HOURS, ...r.hours])].sort();
+    const hourBoxes = (r) => {
+      const all = hourList(r), filled = new Set(r.hours);
+      return `<span class="gkr-hr" role="img" aria-label="${esc(t('gkr.hoursAria', { n: r.hours.length, total: all.length }))}">` +
+        all.map(h => `<i class="${filled.has(h) ? 'f' : ''}" title="${esc(h)}"></i>`).join('') + '</span>';
+    };
+    const hourSub = (r) => esc(t('gkr.hoursSub', { n: r.hours.length, total: hourList(r).length })) +
+      (r.hours.length ? ' · <span class="mono">' + esc(r.hours.join(', ')) + '</span>' : '');
+    const meas = (r) => r.measCount
+      ? `<span class="mono">${esc(fmtTr(r.measCount))}</span> ${esc(t('gkr.measUnit'))}`
+      : '<span class="text-muted">—</span>';
+    const measSub = (r) => !r.measCount ? ''
+      : r.nonconf ? `<span class="r-da">${esc(t('gkr.nonconfN', { n: fmtTr(r.nonconf) }))}</span>` : esc(t('gkr.nonconfNone'));
+    const sub = (html) => (html ? `<span class="cell-sub">${html}</span>` : '');
+    const prodOp = (r) => `<span class="mono"><b>${esc(r.code)}</b></span> · ${esc(r.op)}`;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'has-cards';
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table class="table gkr-sum-table">
+          <thead><tr>
+            <th>${esc(t('gkr.colProductOp'))}</th><th>${esc(t('gkr.colFirstOff'))}</th>
+            <th>${esc(t('gkr.colHourly'))}</th><th>${esc(t('gkr.colMeasurements'))}</th>
+          </tr></thead>
+          <tbody>${rows.map(r => `
+            <tr>
+              <td>${prodOp(r)}${sub(esc(r.wc))}</td>
+              <td>${badge(r)}${sub(foSub(r))}</td>
+              <td>${hourBoxes(r)}${sub(hourSub(r))}</td>
+              <td>${meas(r)}${sub(measSub(r))}</td>
+            </tr>`).join('')}</tbody>
+        </table>
       </div>`;
+    wrap.appendChild(mobileCards(rows, {
+      title: prodOp, sub: (r) => esc(r.wc), aside: badge,
+      fields: [
+        { label: t('gkr.colFirstOff'), html: foSub, wide: true },
+        { label: t('gkr.colHourly'), html: (r) => hourBoxes(r) + sub(hourSub(r)), wide: true },
+        { label: t('gkr.colMeasurements'), html: (r) => meas(r) + sub(measSub(r)), wide: true },
+      ],
+    }));
+    return [summaryBox(sentence, { label: t('gkr.sumLabel', { date: fmtDateTR(date) }) }), wrap, termsBox()];
+  }
+
+  // "Bu ekran nasıl okunur? (terimler)" — kapalı gelir.
+  function termsBox() {
+    return howBox([
+      `<b>${esc(t('gkr.tabFirstOff'))}:</b> ${esc(t('gkr.howFirstOff'))}`,
+      `<b>${esc(t('gkr.tabHourly'))}:</b> ${esc(t('gkr.howHourly', { hours: FIXED_HOURS.join(', ') }))} ` +
+        `<span class="gkr-hr"><i class="f"></i></span> ${esc(t('gkr.howFilled'))} · <span class="gkr-hr"><i></i></span> ${esc(t('gkr.howEmpty'))}`,
+      `<b>${esc(t('gkr.howNonconfT'))}:</b> ${esc(t('gkr.howNonconf'))}`,
+      esc(t('gkr.howAllShifts')),
+    ], { title: t('gkr.howTitle') });
   }
 
   // ---- Sekme 2: First Off (İlk Parça) — liste + form ----
