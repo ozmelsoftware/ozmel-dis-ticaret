@@ -55,6 +55,10 @@ const prioPill = (v, key = '') => v
   : `<span class="text-muted">${esc(t('common.dash'))}</span>`;
 const pctOf = (g) => g.completionRatio != null ? Math.round(g.completionRatio * 100) : 0;   // hesapKatalog: taskCompletion
 
+// Görev kişisi eşleyicisi. updatedAt düzenlemede geri gönderilir (eşzamanlılık denetimi:
+// başkası arada değiştirdiyse sunucu 409 döner; eskiden damga gitmediği için üstüne yazılıyordu).
+const mapPerson = (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, updatedAt: r.updatedAt });
+
 export async function viewTasks(container, params = {}) {
   const detailId = params.id && /^\d+$/.test(String(params.id)) ? Number(params.id) : null;
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
@@ -62,7 +66,7 @@ export async function viewTasks(container, params = {}) {
   let hist = null, histErr = null;   // ayrıntı: { events, meta }
   try {
     [people, tasks] = await Promise.all([
-      loadLookup('task-people', (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone })),
+      loadLookup('task-people', mapPerson),
       api.listAll().then(r => r.data),
     ]);
   } catch (err) {
@@ -687,7 +691,7 @@ export async function viewTasks(container, params = {}) {
   }
 
   async function reloadPeople() {
-    try { people = await loadLookup('task-people', (r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone })); }
+    try { people = await loadLookup('task-people', mapPerson); }
     catch (err) { toast(err.message, 'danger'); }
     render();
   }
