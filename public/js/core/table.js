@@ -7,7 +7,7 @@
 import { skeleton, emptyState, errorState, esc } from './states.js';
 import { flashRow } from './toast.js';
 import { t, onLangChange } from './i18n.js';
-import { rowMenu, mobileCards } from './ui.js';
+import { rowMenu, mobileCards, pageHead, counterFilter } from './ui.js';
 
 // Etiketler string ya da () => string olabilir — modüller t()'yi geçirip dile göre çevirir.
 const lbl = (v) => (typeof v === 'function' ? v() : (v ?? ''));
@@ -34,6 +34,11 @@ export class DataTable {
    *                               // cardHide:true o alanı kartta gizler.
    *   rowClickEdit?: boolean      // satıra tıklamak Düzenle'yi açar (varsayılan: onEdit varsa ve
    *                               // yazma yetkisi varsa açık; expandOnRowClick'te kapalı)
+   *   desc?: string|Function      // yeni tasarım başlığı (core/ui.js pageHead: başlık + açıklama)
+   *   intro?: () => Node          // başlığın altına (ör. flowStrip süreç şeridi)
+   *   counter?: { items: Array<{id, label, desc?, tone?, test?:(row)=>boolean}>, initial?: string }
+   *                               // sayaç = filtre (core/ui.js counterFilter); test'siz öğe "Tümü"
+   *   searchPlaceholder?: string|Function
    * }} opts
    *
    * Yeni tasarım (docs/yeni-tasarim-brief.md, kural 5): satır işlemleri (rowActions, Düzenle,
@@ -55,6 +60,7 @@ export class DataTable {
     this.expanded = new Set();   // genişletilmiş satır id'leri (opts.expand verilmişse)
     this.flagActive = false;     // flagFilter sayacı açık mı (yalnızca işaretli satırlar)
     this.facetActive = new Set();// facetFilter'da seçili değerler (boşsa: hepsi)
+    this.counterActive = this.o.counter ? (this.o.counter.initial ?? this.o.counter.items[0]?.id) : null;
     // Dil değişince yalnızca ETİKETLER yeniden çizilir (veri + sayfa/arama/filtre korunur).
     this._unsub = onLangChange(() => this.relabel());
     this.render();
@@ -71,6 +77,8 @@ export class DataTable {
     this.c.innerHTML = '';
     this._headEl = this.head();
     this.c.appendChild(this._headEl);
+    if (this.o.intro) { const n = this.o.intro(); if (n) this.c.appendChild(n); }
+    if (this.o.counter) { this.counterHost = el('div', 'counter-host'); this.c.appendChild(this.counterHost); }
     if (this.o.searchable) this.c.appendChild(this.toolbar());
     if (this.o.facetFilter) { this.facetHost = el('div', 'facet-bar'); this.c.appendChild(this.facetHost); }
     this.body = document.createElement('div');
@@ -123,6 +131,19 @@ export class DataTable {
 
   // --- parcalar ---
   head() {
+    if (this.o.desc) {   // yeni tasarım başlığı: başlık + açıklama + ekleme düğmesi sağda
+      this.addBtn = null;
+      const acts = [];
+      if (this.o.addLabel && this.o.onAdd) {
+        const b = el('button', 'btn btn-primary', esc(lbl(this.o.addLabel)));
+        b.type = 'button';
+        if (!this.o.canWrite) { b.disabled = true; b.title = t('common.readonlyHint'); }
+        else b.addEventListener('click', () => this.o.onAdd());
+        acts.push(b);
+        this.addBtn = b;
+      }
+      return pageHead({ title: lbl(this.o.title), desc: lbl(this.o.desc), actions: acts });
+    }
     const head = el('div', 'module-head');
     const left = el('div');
     left.appendChild(el('h2', '', esc(lbl(this.o.title))));
@@ -149,7 +170,8 @@ export class DataTable {
     const inp = document.createElement('input');
     inp.className = 'input';
     inp.type = 'search';
-    inp.placeholder = t('action.search');
+    inp.placeholder = lbl(this.o.searchPlaceholder) || t('action.search');
+    inp.setAttribute('aria-label', inp.placeholder);
     inp.value = this.search;
     let deb;
     inp.addEventListener('input', () => {
@@ -199,8 +221,27 @@ export class DataTable {
     }
   }
 
+  // Sayaç = filtre: sayılar güncel this.all'dan; tıklanınca this.counterActive değişir.
+  renderCounter() {
+    if (!this.o.counter || !this.counterHost) return;
+    this.counterHost.innerHTML = '';
+    const items = this.o.counter.items.map(it => ({
+      id: it.id, label: it.label, desc: it.desc, tone: it.tone,
+      n: (this.all || []).filter(r => (it.test ? it.test(r) : true)).length,
+    }));
+    this.counterHost.appendChild(counterFilter({ items, active: this.counterActive,
+      onChange: (id) => { this.counterActive = id; this.page = 1; this.paint(); } }));
+  }
+
+  _counterTest() {
+    if (!this.o.counter) return null;
+    return this.o.counter.items.find(it => it.id === this.counterActive)?.test || null;
+  }
+
   filtered() {
     let rows = this.all;
+    const ct = this._counterTest();
+    if (ct) rows = rows.filter(ct);
     if (this.flagActive && this.o.flagFilter) rows = rows.filter(r => this.o.flagFilter.test(r));
     if (this.o.facetFilter && this.facetActive.size) {
       rows = rows.filter(r => this.facetActive.has(this.o.facetFilter.get(r)));
@@ -213,6 +254,7 @@ export class DataTable {
   paint() {
     this.renderFlag();   // sayacı güncelle (this.all değişmiş/filtre değişmiş olabilir)
     this.renderFacets(); // facet çiplerini (seçili durumla) yeniden çiz
+    this.renderCounter();
     this.body.innerHTML = '';
     const rows = this.filtered();
 
@@ -232,10 +274,12 @@ export class DataTable {
         return;
       }
       // Kayıt var ama arama / filtre yüzünden görünmüyor: nedenini söyle, tek tıkla genişlet.
-      const filtered = this.flagActive || this.facetActive.size > 0;
+      const filtered = this.flagActive || this.facetActive.size > 0 || !!this._counterTest();
       const actions = [];
       if (filtered) actions.push({ label: t('ui.showAll'), primary: true, onClick: () => {
-        this.flagActive = false; this.facetActive.clear(); this.page = 1; this.paint();
+        this.flagActive = false; this.facetActive.clear(); this.page = 1;
+        if (this.o.counter) this.counterActive = (this.o.counter.items.find(it => !it.test) || this.o.counter.items[0]).id;
+        this.paint();
       }});
       if (this.search.trim()) actions.push({ label: t('ui.clearSearch'), primary: !filtered, onClick: () => {
         this.search = ''; this.page = 1;

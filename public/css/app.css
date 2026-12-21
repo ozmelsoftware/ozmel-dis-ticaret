@@ -266,6 +266,25 @@ textarea.input { min-height: 84px; resize: vertical; }
 
 /* form bolum basligi (uzun formlari gruplar, or. kod tanimlari) */
 .form-section { margin: var(--space-6) 0 var(--space-3); }
+/* Katlanır form bölümü (drawer: section + fold) — başlık + içindekiler; açılınca alanlar */
+.form-fold { border-top: 1px solid var(--line-soft); }
+.form-fold:first-child { border-top: 0; }
+.field + .form-fold { margin-top: var(--space-2); }
+.form-fold:last-child { border-bottom: 1px solid var(--line-soft); }
+.form-fold > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-height: 44px; padding: 12px 2px;
+  list-style: none; cursor: var(--imlec-el); }
+.form-fold > summary::-webkit-details-marker { display: none; }
+.form-fold > summary::before { content: ''; flex: none; align-self: center; width: 7px; height: 7px; margin: 0 4px 0 2px;
+  border-right: 1.5px solid var(--color-muted); border-bottom: 1.5px solid var(--color-muted);
+  transform: rotate(-45deg); transition: transform .15s; }
+.form-fold[open] > summary::before { transform: translate(1px, -2px) rotate(45deg); }
+.form-fold > summary:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-sm); }
+.ff-t { font-size: 14px; font-weight: 600; color: var(--color-text); }
+.ff-h { font-size: 12.5px; color: var(--color-muted); }
+.form-fold-b { padding: 2px 0 var(--space-2); }
+/* Düğmeli seçim (drawer: select + seg) — tam genişlik, eşit düğmeler */
+.seg-fill { display: flex; }
+.seg-fill .seg-opt { flex: 1 1 0; justify-content: center; text-align: center; }
 .form-section:first-child { margin-top: 0; }
 .form-section h4 { font-family: var(--font-heading); font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--color-neutral-700); padding-bottom: 5px; border-bottom: 1px solid var(--color-divider); }
@@ -453,14 +472,18 @@ textarea.input { min-height: 84px; resize: vertical; }
 .tree-toggle { width: 18px; height: 18px; flex: none; display: grid; place-items: center; cursor: var(--imlec-el);
   background: none; border: 0; color: var(--color-neutral-600); padding: 0; }
 
+/* — Kod Tanımları (yeni tasarım, ekran 15): kod kalın, durum küçük — */
+.table td.pc-code { font-weight: 600; }
+.table td.pc-st { font-size: 13px; color: var(--color-muted); }
+
 /* — Ürün Ağaçları (yeni tasarım, ekran 14): ağaç tablosu; ≤600px girintili liste — */
 .pt-bar { flex-wrap: wrap; gap: 10px 12px; }
 .pt-lg { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 12.5px; color: var(--color-muted); }
-.pt-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
+.mt-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
   white-space: nowrap; background: var(--color-neutral-100); color: var(--color-neutral-800); }
-.pt-tag.u { background: var(--color-accent-100); color: var(--color-accent-800); }
-.pt-tag.y { background: var(--color-neutral-200); color: var(--color-neutral-900); }
-.pt-tag.h { background: var(--color-neutral-100); color: var(--color-neutral-700); box-shadow: inset 0 0 0 1px var(--color-neutral-300); }
+.mt-tag.u { background: var(--color-accent-100); color: var(--color-accent-800); }
+.mt-tag.y { background: var(--color-neutral-200); color: var(--color-neutral-900); }
+.mt-tag.h { background: var(--color-neutral-100); color: var(--color-neutral-700); box-shadow: inset 0 0 0 1px var(--color-neutral-300); }
 .pt-t { min-width: 640px; --pt-step: 22px; }
 .pt-t td { vertical-align: middle; }
 .pt-t tbody tr.top { background: color-mix(in srgb, var(--color-neutral-100) 70%, transparent); }
@@ -485,6 +508,7 @@ textarea.input { min-height: 84px; resize: vertical; }
 .pt-c-act { width: 1%; text-align: right; white-space: nowrap; }
 .pt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (pointer: coarse) {
+  .seg-fill .seg-opt { min-height: 44px; }
   .pt-tg::after { content: ""; position: absolute; inset: -10px; }   /* dokunma alanı 44px */
   .pt-bar .btn { min-height: 44px; }
 }

@@ -251,7 +251,7 @@ function unitLabel(u) {
 function typeTag(v) {
   const cls = v === 'Ürün' ? 'u' : v === 'Yarı Mamül' ? 'y' : v === 'Hammadde' ? 'h' : '';
   const k = 'mt.' + v; const s = t(k);
-  return `<span class="pt-tag${cls ? ' ' + cls : ''}">${esc(s === k ? v : s)}</span>`;
+  return `<span class="mt-tag${cls ? ' ' + cls : ''}">${esc(s === k ? v : s)}</span>`;
 }
 function el(tag, cls, html) {
   const n = document.createElement(tag);

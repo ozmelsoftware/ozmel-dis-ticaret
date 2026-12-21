@@ -374,6 +374,17 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   (tasarım örneğinde bazı ürünler kapalı); "Tümünü daralt" basılınca düğme "Tümünü aç" olur.
   Arama bugünkü gibi kod + açıklamada (ürün adında değil). Açıklamadaki kalın vurgu yok
   (ortak başlık bileşeni düz metin). Ekran dili "düğüm" → "parça" (form başlıkları dahil).
+- **Kod Tanımları:** düzenleme **sağda sabit panel değil, bugünkü yan çekmece** (satıra
+  tıklayınca açılır; çekmece ortak bileşen, diğer ekranlarla aynı). Çekmecedeki katlanır
+  bölümler ve tip düğmeleri ortak bileşene isteğe bağlı eklendi (`fold`, `seg`); diğer
+  formlar değişmedi. Tasarımdakinden fazla alan var (durum, kategori, revizyon tarihi, koli
+  adedi, tedarikçiler, not) — hepsi kaldı; Ölçüler bölümü yalnız Hammadde'de, açık gelir.
+  Müşteri "Stok ve tedarik"ten "Bağlantılar"a taşındı (gönderilen veri aynı). Kod/Birim yan
+  yana değil, alt alta. Birimde "pcs" burada **olduğu gibi** görünür (tanım ekranı; Ürün
+  Ağaçları'ndaki gibi çevrilmez). Salt okuma kullanıcısı satırı genişletip ek alanları görür
+  (form açılmaz); düzenleyende genişletme yok. Şerit ipucu diğer tanım ekranlarıyla aynı
+  ("Bir kez kurulur…"), tasarımdaki "İlk adım: her şey bir kodla başlar" değil. Tip etiketi
+  renkleri Ürün Ağaçları ile ortak (`.mt-tag`).
 
 ## Sıra ve teslim
 

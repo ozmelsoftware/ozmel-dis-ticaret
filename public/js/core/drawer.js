@@ -5,6 +5,10 @@
 // Alan tipleri: text, number, date, time, textarea, select ({options:[{value,label}]}),
 // bool (Evet/Hayir), fk ({fk: FkSelect ornegi}), password (goster/gizle dugmeli;
 // varsayilan gizli, panel kapaninca temizlenir), phone (TR canli bicim; DB'ye yalniz rakam).
+// İsteğe bağlı (yeni tasarım): section + fold:true → katlanır bölüm (<details>; help = başlık
+// yanındaki ipucu, open:true açık başlar); sonraki alanlar bir sonraki bölüme kadar içine girer,
+// hatalı alan varsa bölüm açılır. select + seg:true → düğmeli seçim (radyo grubu; boş değerli
+// seçenek gösterilmez, seçilmezse '' okunur).
 
 import { ValidationError, ConflictError, ApiError } from './api.js';
 import { choiceDialog, esc } from './states.js';
@@ -59,10 +63,13 @@ export function openDrawer(opts) {
   const controls = {};   // name -> { read(), setError(msg), clearError(), fieldEl }
   const forceShow = new Set();  // showIf ile gizliyken sunucu hatasi alan alanlar gorunur kalir
   const form = h('form');
+  let host = form;   // katlanır bölüm (fold) açıkken alanlar onun gövdesine girer
   for (const f of fields) {
     const ctl = buildField(f, values[f.name], onFieldChange, form);
     controls[f.name] = ctl;
-    form.appendChild(ctl.fieldEl);   // alanı forma ekle (yoksa panel boş açılır)
+    if (f.type === 'section') host = form;
+    host.appendChild(ctl.fieldEl);   // alanı forma ekle (yoksa panel boş açılır)
+    if (f.type === 'section' && ctl.body) host = ctl.body;
   }
   bodyEl.appendChild(form);
   drawer.appendChild(bodyEl);
@@ -157,6 +164,7 @@ export function openDrawer(opts) {
         for (const [name, msg] of Object.entries(err.fields)) {
           if (controls[name]) {
             controls[name].setError(msg);
+            controls[name].fieldEl.closest('details.form-fold')?.setAttribute('open', '');   // katlanır bölümdeyse aç
             forceShow.add(name);   // showIf ile gizliyse bile hatayi gorunur kil
             firstBad = firstBad || controls[name];
           }
@@ -246,6 +254,20 @@ export function openDrawer(opts) {
 // --- tek alan kurulumu ---
 function buildField(f, value, markDirty, form) {
   // Bolum basligi — girdi degil, formu gruplar. read() deger uretmez.
+  if (f.type === 'section' && f.fold) {
+    // Katlanır bölüm: başlık + ipucu; gövdeye sonraki alanlar eklenir (openDrawer döngüsü)
+    const det = h('details', 'form-fold');
+    if (f.open) det.open = true;
+    const sum = h('summary');
+    const tEl = h('span', 'ff-t', esc(lbl(f.label)));
+    const hEl = f.help ? h('span', 'ff-h', esc(lbl(f.help))) : null;
+    sum.appendChild(tEl);
+    if (hEl) sum.appendChild(hEl);
+    const body = h('div', 'form-fold-b');
+    det.append(sum, body);
+    const relabel = () => { tEl.textContent = lbl(f.label); if (hEl) hEl.textContent = lbl(f.help); };
+    return { fieldEl: det, body, read: () => undefined, relabel, setError() {}, clearError() {}, focus() {} };
+  }
   if (f.type === 'section') {
     const sec = h('div', 'form-section');
     const h4 = h('h4', '', esc(lbl(f.label)));
@@ -303,6 +325,22 @@ function buildField(f, value, markDirty, form) {
     wrap.appendChild(seg);
     extraRelabel = () => { for (const [span, key] of boolSpans) span.textContent = t(key); };
     read = () => Number(form.querySelector(`input[name="${cssEsc(f.name)}"]:checked`)?.value ?? 0);
+  } else if (f.type === 'select' && f.seg) {
+    // Düğmeli seçim: az seçenekli select (ör. malzeme tipi). Boş değerli seçenek ("— seçin —") yok.
+    const seg = h('div', 'seg seg-fill');
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', lbl(f.label));
+    for (const o of (f.options || []).filter(o => String(o.value) !== '')) {
+      const opt = h('label', 'seg-opt');
+      opt.innerHTML = `<input type="radio" name="${esc(f.name)}" value="${esc(String(o.value))}"${String(value ?? '') === String(o.value) ? ' checked' : ''}> `;
+      const span = document.createElement('span');
+      span.textContent = o.label;
+      opt.appendChild(span);
+      seg.appendChild(opt);
+    }
+    seg.addEventListener('change', markDirty);
+    wrap.appendChild(seg);
+    read = () => form.querySelector(`input[name="${cssEsc(f.name)}"]:checked`)?.value ?? '';
   } else if (f.type === 'select') {
     const sel = h('select', 'input');
     for (const o of (f.options || [])) {

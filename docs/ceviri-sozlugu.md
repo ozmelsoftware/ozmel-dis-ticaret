@@ -1055,6 +1055,39 @@ Yeni:
 | tree.how2 | Birimde "pcs" her yerde "adet" olarak gösterilir. Uzun ondalıklar 4 haneye yuvarlanır (0,037408759… → 0,0374); tam değer miktarın üzerine gelince ve düzenleme ekranında görünür. | Piece units ("pcs" and "adet") are shown the same way everywhere. Long decimals are rounded to 4 places (0.037408759… → 0.0374); the exact value appears when you hover over the quantity and in the edit screen. |
 | tree.how3 | Alt parça ekleme, düzenleme ve silme satır sonundaki <b>⋯</b> menüsündedir. | Adding, editing and deleting sub-parts is in the <b>⋯</b> menu at the end of the row. |
 
+### Kod Tanımları — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 15)
+
+Başlık + "+ Yeni Kod", Tanımlar şeridi (1. adım), tip sayaçları (= filtre: Tümü / Ürün /
+Yarı Mamül / Hammadde), "Kod ya da ad…" araması, Kod · Ad · Tip · Birim · Durum tablosu.
+Form: kimlik alanları üstte, tip düğmeli; Ölçüler (yalnız Hammadde, açık), Çizim, Stok ve
+tedarik, Bağlantılar, Not katlanır bölümler (başlık yanında içindekiler).
+
+Değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| pc.new | + Yeni Kod | + New Code |
+| pc.secDrawing | Çizim | Drawing |
+| pc.secMeasures | Ölçüler | Measurements |
+| pc.secStock | Stok ve tedarik | Stock and supply |
+| pc.secRel | Bağlantılar | Links |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| pc.desc | Sistemdeki her ürünün ve malzemenin kimlik kartı. Ürün ağacı, rota, stok ve siparişler bu kodları kullanır; önce burada tanımlanır. | The identity card of every product and material in the system. Product trees, routes, stock and orders use these codes, so they are defined here first. |
+| pc.cAll | Tümü | All |
+| pc.cU | Satılan son ürün | Finished product we sell |
+| pc.cY | Bizde üretilen ara parça | Intermediate part we make |
+| pc.cH | Satın alınan malzeme | Purchased material |
+| pc.searchPh | Kod ya da ad… | Code or name… |
+| pc.typeHelp | Ölçüler (dış/iç çap, boy, ağırlık) yalnızca Hammadde tipinde görünür. | Measurements (outer/inner diameter, length, weight) appear only for the Raw Material type. |
+| pc.secMeasuresH | dış/iç çap, boy, ağırlık | outer/inner diameter, length, weight |
+| pc.secDrawingH | çizim no, revizyon, tarih | drawing no., revision, date |
+| pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
+| pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):
