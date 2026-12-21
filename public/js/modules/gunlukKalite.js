@@ -152,7 +152,9 @@ export async function viewGunlukKalite(container) {
   const go = (id) => { if (id === tab) return; tab = id; save(); show(); };
 
   show();
-  bindLang(container, render);   // dil değişimi: mevcut sekmenin verisi zaten yüklü
+  // Dil değişimi: show() eksik kayıtları yükleyip çizer (yükleme sürerken render() boş
+  // kayıtlarla çökerdi; yükleme hatasında hata kutusu yeniden gösterilir).
+  bindLang(container, show);
 
   function save() {
     localStorage.setItem(LS + 'tab', tab);

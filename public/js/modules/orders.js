@@ -18,7 +18,7 @@ import { FkSelect } from '../core/fkselect.js';
 import { toast } from '../core/toast.js';
 import { confirmDialog, errorState, emptyState, esc } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
-import { t, tStatus } from '../core/i18n.js';
+import { t, tStatus, bindLang } from '../core/i18n.js';
 import { fmtTr, fmtDateTR } from '../core/format.js';
 import { fmtISO, parseISO, startOfDay } from '../core/report.js';
 import { estimateCompletion } from '../core/eta.js';
@@ -140,6 +140,14 @@ export async function viewOrders(container, params) {
 
   render();
   if (params?.id != null) setTimeout(() => focusRow(Number(params.id)), 0);
+  // Dil değişince sayfa yeniden çizilir (eskiden abonelik yoktu, ekran Türkçe kalıyordu).
+  // Form / iş emri aç penceresi sayfa alanının içinde: çizim alanı sileceği için açık pencere
+  // (girilmiş değerleriyle) geri eklenir.
+  bindLang(container, () => {
+    const acik = [...container.querySelectorAll(':scope > .uo-modal-backdrop')];
+    render();
+    for (const m of acik) container.appendChild(m);
+  });
 
   function render() {
     const open = orders.filter(isOpen);

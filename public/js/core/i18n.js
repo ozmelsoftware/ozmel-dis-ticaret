@@ -3456,18 +3456,17 @@ export function onLangChange(cb) {
 
 /**
  * Özel görünüm (DataTable kullanmayan modül) için: dil değişince render()'ı VERİ ÇEKMEDEN
- * yeniden çağırır (veri modülün closure'ında). Başka modüle geçilince (container içeriği
- * değişip işaretçi DOM'dan düşünce) aboneliği otomatik bırakır — leak/çakışma yok.
- * KULLANIM: modül ilk render()'ını yaptıktan SONRA çağrılır.
+ * yeniden çağırır (veri modülün closure'ında). Başka modüle geçilince aboneliği bırakır.
+ * Kabuk her gezinmede modüle yeni bir .page-area verir; eski alan belgeden kopar
+ * (isConnected false) — canlılık ölçütü budur. Eskiden "ilk çocuk" işaretçisine bakılıyordu:
+ * modül kendini bir kez yeniden çizince (sayaç/sekme) işaretçi düşüyor, dil değişimi o ekranı
+ * artık çizmiyordu; eski alan da işaretçiyi içermeye devam ettiği için ayrılınca bırakılmıyordu.
+ * KULLANIM: görünüm başına BİR kez, ilk render()'dan sonra.
  */
 export function bindLang(container, render) {
-  let marker = container.firstElementChild;   // bu modülün kök öğesi
   const unsub = onLangChange(() => {
-    // Modül değişti -> bırak. Kabuk her gezinmede yeni .page-area açtığından eski alan belgeden
-    // kopar ama işaretçiyi içermeye devam eder: belgeye bağlılık (isConnected) da bakılır.
-    if (!container.isConnected || (marker && !container.contains(marker))) { unsub(); return; }
+    if (!container.isConnected) { unsub(); return; }   // modülden ayrıldı -> bırak
     render();
-    marker = container.firstElementChild;      // yeniden çizimden sonra işaretçiyi tazele
   });
   return unsub;
 }
