@@ -64,6 +64,9 @@ export async function viewTasks(container, params = {}) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
   let tasks, people;
   let hist = null, histErr = null;   // ayrıntı: { events, meta }
+  // Kaydedilmemiş not taslağı: sayfadaki her değişiklik (durum, kaydırıcı, dil) her şeyi yeniden
+  // çiziyor; taslak burada tutulmazsa yazılan not kayboluyordu.
+  let noteDraft = '';
   try {
     [people, tasks] = await Promise.all([
       loadLookup('task-people', mapPerson),
@@ -571,13 +574,15 @@ export async function viewTasks(container, params = {}) {
         <div class="gt-nf-r"><span class="text-muted">${esc(t('gt.noteHint'))}</span><span class="ur-sp"></span>
         <button type="button" class="btn btn-primary btn-sm" id="gt-note-save" disabled>${esc(t('gt.noteSave'))}</button></div>`;
       const ta = f.querySelector('#gt-note'), sb = f.querySelector('#gt-note-save');
-      ta.addEventListener('input', () => { sb.disabled = !ta.value.trim(); });
+      ta.value = noteDraft; sb.disabled = !noteDraft.trim();
+      ta.addEventListener('input', () => { noteDraft = ta.value; sb.disabled = !ta.value.trim(); });
       sb.addEventListener('click', async () => {
         const body = ta.value.trim();
         if (!body) return;
         sb.disabled = true;
         try {
           await request('/tasks/' + g.id + '?op=not', { method: 'POST', body: { body } });
+          noteDraft = '';
           toast(t('gt.noteSaved'), 'success');
         } catch (err) { toast(err.message, 'danger'); sb.disabled = false; return; }
         await refresh();
