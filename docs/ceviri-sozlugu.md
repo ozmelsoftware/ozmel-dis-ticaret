@@ -1190,15 +1190,15 @@ Kullanıcı başına yetki: Yazma (`editor`) / Salt okuma (`viewer`).
 
 İlerleme çubukları ve yüzdelerin üzerine gelince açılan kutu (`core/hesapKutusu.js`,
 katalog `core/hesapKatalog.js`). Yapı: `hk.<tür>.t` başlık, `.f1…` formül satırları,
-`.n1…` notlar; `hk.src.*` veri kaynakları (sade dil). Teknik bölüm (tablo/alan adları)
-çevrilmez. `{kapsam}` bileşen tarafından `hk.scope.*` ile doldurulur. TR `%{pct}`,
-EN `{pct}%`.
+`.n1…` notlar; `hk.src.*` veri kaynakları (sade dil). Yönetici bölümü: `.d1…` alınan
+veriler ("Sayfa → Alan: hangi kayıtlar"), `.x1…` genel formül (yuvarlama, sınırlar).
+Kod, tablo ya da dosya adı gösterilmez. `{kapsam}` bileşen tarafından `hk.scope.*` ile
+doldurulur. TR `%{pct}`, EN `{pct}%`.
 
 | Anahtar | Türkçe | English |
 |---|---|---|
 | hk.data | Veri | Data |
 | hk.tech | Teknik (yönetici) | Technical (admin) |
-| hk.where | Hesap | Computed in |
 | hk.scope.upTo | {date} dahil önceki tüm günler | all days up to and including {date} |
 | hk.scope.all | bugüne kadarki tüm kayıtlar | all records to date |
 | hk.src.prodWo | Üretim Girişi kayıtları — bu iş emri, {kapsam} (sağlam adet; fire hariç) | Production Entry records — this work order, {kapsam} (good quantity; scrap excluded) |
@@ -1325,3 +1325,83 @@ EN `{pct}%`.
 | hk.operatorTargetPct.f1 | Üretilen {produced} ÷ Kayıtlardaki hedef toplamı {target} = %{pct} | Produced {produced} ÷ Sum of targets on records {target} = {pct}% |
 | hk.operatorTargetPct.n1 | Dönem: {period}; {records} kayıt. | Period: {period}; {records} records. |
 | hk.operatorTargetPct.n2 | Hedefi boş kayıtların üretimi paya girer, paydaya girmez; oran şişebilir. | Production on records without a target is in the numerator but not the denominator, which can inflate the rati … |
+| hk.techData | Alınan veriler | Data used |
+| hk.techFormula | Formül | Formula |
+| hk.woProgress.d1 | Üretim Girişi → Üretilen: bu iş emrinin ({label}) kayıtları, {kapsam} | Production Entry → Produced: records of this work order ({label}), {kapsam} |
+| hk.woProgress.d2 | İş Emirleri → Hedef Miktar: bu iş emri | Work Orders → Target Quantity: this work order |
+| hk.woProgress.x1 | % = Σ Üretilen ÷ Hedef Miktar × 100 · tam sayıya yuvarlanır, en çok 100 | % = Σ Produced ÷ Target Quantity × 100 · rounded to a whole number, at most 100 |
+| hk.woProgress.x2 | Kalan = Hedef Miktar − Σ Üretilen · en az 0 | Remaining = Target Quantity − Σ Produced · at least 0 |
+| hk.dayPct.d1 | Üretim Girişi → Üretilen, Vardiya: {label}, yalnız {date} | Production Entry → Produced, Shift: {label}, {date} only |
+| hk.dayPct.d2 | Üretim Planı → Hedef: {label}, {date} (bu plan satırı) | Production Plan → Target: {label}, {date} (this plan row) |
+| hk.dayPct.x1 | Gün toplamı = Σ Üretilen (Sabah) + Σ Üretilen (Öğleden Sonra) + Σ Üretilen (diğer vardiyalar) | Day total = Σ Produced (Morning) + Σ Produced (Afternoon) + Σ Produced (other shifts) |
+| hk.dayPct.x2 | % = Gün toplamı ÷ Hedef × 100 · tam sayıya yuvarlanır, üst sınır yok | % = Day total ÷ Target × 100 · rounded to a whole number, no upper limit |
+| hk.dayTotalPct.d1 | Üretim Planı → Hedef: {date} günündeki bütün plan satırları | Production Plan → Target: all plan rows on {date} |
+| hk.dayTotalPct.d2 | Üretim Girişi → Üretilen: {date} günündeki bütün kayıtlar | Production Entry → Produced: all records on {date} |
+| hk.dayTotalPct.x1 | Planlı girilen = her plan satırının iş emrine o gün girilen Üretilen toplamı | Planned entered = sum of Produced entered that day on each plan row's work order |
+| hk.dayTotalPct.x2 | % = Planlı girilen ÷ Σ Hedef × 100 · tam sayıya yuvarlanır | % = Planned entered ÷ Σ Target × 100 · rounded to a whole number |
+| hk.orderStepsPct.d1 | İş Emirleri → Hedef Miktar: {orderNo} siparişinin bütün iş emirleri (A/B ayrı) | Work Orders → Target Quantity: all work orders of order {orderNo} (A/B separately) |
+| hk.orderStepsPct.d2 | Üretim Girişi → Üretilen: bu iş emirlerinin kayıtları, {kapsam} | Production Entry → Produced: records of these work orders, {kapsam} |
+| hk.orderStepsPct.x1 | Biten iş emri = Σ Üretilen ≥ Hedef Miktar olan iş emri · hedefi 0 olan bitmiş sayılmaz | Finished work order = one with Σ Produced ≥ Target Quantity · a target of 0 does not count as finished |
+| hk.orderStepsPct.x2 | % = Biten iş emri ÷ İş emri sayısı × 100 · tam sayıya yuvarlanır | % = Finished work orders ÷ Number of work orders × 100 · rounded to a whole number |
+| hk.orderAvgPct.d1 | Satış Siparişleri: Sevk Tarihi boş ve Durumu "Tamamlandı" olmayan siparişler | Sales Orders: orders with an empty Shipping Date and a Status other than "Completed" |
+| hk.orderAvgPct.x1 | Sipariş % = Biten iş emri ÷ İş emri sayısı × 100 (listedeki her siparişin yüzdesi) | Order % = Finished work orders ÷ Number of work orders × 100 (the percentage of each order in the list) |
+| hk.orderAvgPct.x2 | Ortalama = Σ Sipariş % ÷ Sipariş sayısı · tam sayıya yuvarlanır | Average = Σ Order % ÷ Number of orders · rounded to a whole number |
+| hk.orderQtyPct.d1 | İş Emirleri → Hedef Miktar: {orderNo} siparişinin bütün iş emirleri ({n}) | Work Orders → Target Quantity: all work orders of order {orderNo} ({n}) |
+| hk.orderQtyPct.d2 | Üretim Girişi → Üretilen: bu iş emirlerinin bütün kayıtları | Production Entry → Produced: all records of these work orders |
+| hk.orderQtyPct.x1 | % = Σ min(Σ Üretilen, Hedef Miktar) ÷ Σ Hedef Miktar × 100 · her iş emri kendi hedefiyle sınırlanır · tam sayı … | % = Σ min(Σ Produced, Target Quantity) ÷ Σ Target Quantity × 100 · each work order is capped at its own target … |
+| hk.stepPct.d1 | İş Emirleri → Sıra, Hedef Miktar: sırası {seq} olan iş emirleri ({labels}) | Work Orders → Sequence, Target Quantity: work orders with sequence {seq} ({labels}) |
+| hk.stepPct.d2 | Üretim Girişi → Üretilen: bu iş emirlerinin bütün kayıtları | Production Entry → Produced: all records of these work orders |
+| hk.stepPct.x1 | % = Σ Üretilen ÷ Σ Hedef Miktar × 100 · tam sayıya yuvarlanır, en çok 100 | % = Σ Produced ÷ Σ Target Quantity × 100 · rounded to a whole number, at most 100 |
+| hk.woProgressEntry.d1 | Üretim Girişi → Üretilen: {label} kayıtları, bütün tarih ve vardiyalar (düzenlenen kayıt hariç) | Production Entry → Produced: records of {label}, all dates and shifts (except the record being edited) |
+| hk.woProgressEntry.d2 | Bu kart → Üretilen alanına yazılan değer | This card → value typed in the Produced field |
+| hk.woProgressEntry.d3 | İş Emirleri → Hedef Miktar: {label} | Work Orders → Target Quantity: {label} |
+| hk.woProgressEntry.x1 | Toplam = Σ Üretilen (kayıtlı) + kartta yazılan | Total = Σ Produced (recorded) + value typed on the card |
+| hk.woProgressEntry.x2 | % = Toplam ÷ Hedef Miktar × 100 · tam sayıya yuvarlanır, en çok 100 · Kalan = Hedef Miktar − Toplam, en az 0 | % = Total ÷ Target Quantity × 100 · rounded to a whole number, at most 100 · Remaining = Target Quantity − Tot … |
+| hk.shiftHeaderPct.d1 | Üretim Planı → Hedef: {date} günü planlanan iş emirleri ({n}) | Production Plan → Target: work orders planned on {date} ({n}) |
+| hk.shiftHeaderPct.d2 | Çalışma Saatleri → Net çalışma: {shift} vardiyası ve günün tamamı | Working Hours → Net work: the {shift} shift and the whole day |
+| hk.shiftHeaderPct.d3 | Üretim Girişi → Üretilen: {date}, {shift} vardiyası, bu iş emirlerinin kayıtları | Production Entry → Produced: {date}, {shift} shift, records of these work orders |
+| hk.shiftHeaderPct.x1 | Vardiya payı = vardiyanın Net çalışması ÷ günün Net çalışması = {oran} | Shift share = shift's Net work ÷ day's Net work = {oran} |
+| hk.shiftHeaderPct.x2 | Vardiya hedefi = Hedef × Vardiya payı · her iş emri için ayrı, tam sayıya yuvarlanır | Shift target = Target × Shift share · per work order, rounded to a whole number |
+| hk.shiftHeaderPct.x3 | % = Σ Üretilen ÷ Σ Vardiya hedefi × 100 · tam sayıya yuvarlanır | % = Σ Produced ÷ Σ Shift target × 100 · rounded to a whole number |
+| hk.orderLastStepPct.d1 | İş Emirleri → Sıra, Hedef Miktar: {orderNo} siparişinde sırası en büyük adımın iş emirleri ({n}) | Work Orders → Sequence, Target Quantity: work orders of the highest-sequence step of order {orderNo} ({n}) |
+| hk.orderLastStepPct.d2 | Üretim Girişi → Üretilen: bu iş emirlerinin bütün kayıtları | Production Entry → Produced: all records of these work orders |
+| hk.orderLastStepPct.x1 | % = Σ Üretilen ÷ Σ Hedef Miktar × 100 · tam sayıya yuvarlanır, üst sınır yok | % = Σ Produced ÷ Σ Target Quantity × 100 · rounded to a whole number, no upper limit |
+| hk.orderRouteLastStepPct.d1 | Rotalar → Sıra: ürünün rotasındaki en büyük sıra ({seq}) | Routes → Sequence: highest sequence in the product's route ({seq}) |
+| hk.orderRouteLastStepPct.d2 | İş Emirleri: {orderNo} siparişinde sırası {seq} olan iş emirleri | Work Orders: work orders of order {orderNo} with sequence {seq} |
+| hk.orderRouteLastStepPct.d3 | Üretim Girişi → Üretilen: bu iş emirlerinin bütün kayıtları | Production Entry → Produced: all records of these work orders |
+| hk.orderRouteLastStepPct.d4 | Üretim Siparişleri → Hedef Miktar: {orderNo} | Production Orders → Target Quantity: {orderNo} |
+| hk.orderRouteLastStepPct.x1 | % = Σ Üretilen ÷ Sipariş Hedef Miktarı × 100 · tam sayıya yuvarlanır, üst sınır yok | % = Σ Produced ÷ Order Target Quantity × 100 · rounded to a whole number, no upper limit |
+| hk.dayPlanPct.d1 | Üretim Planı → Hedef: {label}, {date} (bu plan satırı) | Production Plan → Target: {label}, {date} (this plan row) |
+| hk.dayPlanPct.d2 | Üretim Girişi → Üretilen: {label}, {date}, bütün vardiyalar | Production Entry → Produced: {label}, {date}, all shifts |
+| hk.dayPlanPct.x1 | % = Σ Üretilen ÷ Hedef × 100 · tam sayıya yuvarlanır, üst sınır yok | % = Σ Produced ÷ Target × 100 · rounded to a whole number, no upper limit |
+| hk.dayPlanTotalPct.d1 | Üretim Planı → Hedef: {date} günündeki bütün plan satırları | Production Plan → Target: all plan rows on {date} |
+| hk.dayPlanTotalPct.d2 | Üretim Girişi → Üretilen: {date}, plan satırlarının iş emirlerine girilen kayıtlar | Production Entry → Produced: {date}, records on the plan rows' work orders |
+| hk.dayPlanTotalPct.x1 | % = Σ (her plan satırının iş emrine o gün girilen Üretilen) ÷ Σ Hedef × 100 · tam sayıya yuvarlanır | % = Σ (Produced entered that day on each plan row's work order) ÷ Σ Target × 100 · rounded to a whole number |
+| hk.periodPlanPct.d1 | Üretim Planı → Hedef: {from} – {to} arasında iş emrine bağlı plan satırları ({n}) | Production Plan → Target: plan rows linked to a work order between {from} and {to} ({n}) |
+| hk.periodPlanPct.d2 | Üretim Girişi → Üretilen: her plan satırının iş emri ve günündeki kayıtlar | Production Entry → Produced: records for each plan row's work order and day |
+| hk.periodPlanPct.x1 | % = Σ (her plan satırının iş emrine o gün girilen Üretilen) ÷ Σ Hedef × 100 · tam sayıya yuvarlanır | % = Σ (Produced entered that day on each plan row's work order) ÷ Σ Target × 100 · rounded to a whole number |
+| hk.periodAllPct.d1 | Üretim Girişi → Üretilen: {from} – {to} arasındaki bütün kayıtlar; makine/ürün satırında kaydın iş emrinin İş … | Production Entry → Produced: all records between {from} and {to}; in machine/product rows the Work Center / Pr … |
+| hk.periodAllPct.d2 | Üretim Planı → Hedef: {from} – {to} arasındaki bütün plan satırları; makine/ürün satırında planın kendi İş Mer … | Production Plan → Target: all plan rows between {from} and {to}; in machine/product rows the plan's own Work C … |
+| hk.periodAllPct.x1 | % = Σ Üretilen ÷ Σ Hedef × 100 · tam sayıya yuvarlanır | % = Σ Produced ÷ Σ Target × 100 · rounded to a whole number |
+| hk.scrapPct.d1 | Üretim Girişi → Üretilen, Fire: {from} – {to} arasındaki bütün kayıtlar | Production Entry → Produced, Scrap: all records between {from} and {to} |
+| hk.scrapPct.x1 | Fire oranı = Σ Fire ÷ (Σ Üretilen + Σ Fire) × 100 · ekranda tam sayıya yuvarlanır | Scrap rate = Σ Scrap ÷ (Σ Produced + Σ Scrap) × 100 · shown rounded to a whole number |
+| hk.wcLoad.d1 | Üretim Planı → Hedef, Ürün: {name}, {from} – {to} | Production Plan → Target, Product: {name}, {from} – {to} |
+| hk.wcLoad.d2 | Kapasite Yönetimi → Kapasite (adet/gün): {code}, {name} | Capacity Management → Capacity (units/day): {code}, {name} |
+| hk.wcLoad.x1 | Baskın ürün = hafta içinde en çok Hedef planlanan ürün ({code}) | Dominant product = the product with the most Target planned in the week ({code}) |
+| hk.wcLoad.x2 | Haftalık kapasite = baskın ürünün Kapasitesi × 5 | Weekly capacity = dominant product's Capacity × 5 |
+| hk.wcLoad.x3 | % = Σ Hedef ÷ Haftalık kapasite × 100 · tam sayıya yuvarlanır | % = Σ Target ÷ Weekly capacity × 100 · rounded to a whole number |
+| hk.bottleneckRel.d1 | Rotalar → Sıra, İş Merkezi, Aktif: {code} ürününün rota adımları | Routes → Sequence, Work Center, Active: route steps of product {code} |
+| hk.bottleneckRel.d2 | Kapasite Yönetimi → Kapasite (adet/gün): her adımın aktif iş merkezi | Capacity Management → Capacity (units/day): the active work center of each step |
+| hk.bottleneckRel.x1 | Darboğaz = adımların en düşük Kapasitesi | Bottleneck = lowest Capacity among the steps |
+| hk.bottleneckRel.x2 | Çubuk = Darboğaz ÷ listedeki en yüksek darboğaz × 100 (liste: darboğazı en düşük 8 ürün) | Bar = Bottleneck ÷ highest bottleneck in the list × 100 (list: the 8 products with the lowest bottleneck) |
+| hk.riskFinalWoPct.d1 | İş Emirleri → Sıra, Hedef Miktar: {orderNo} siparişinde sırası en büyük ilk iş emri ({label}) | Work Orders → Sequence, Target Quantity: first work order with the highest sequence in order {orderNo} ({label … |
+| hk.riskFinalWoPct.d2 | Üretim Girişi → Üretilen: bu iş emrinin bütün kayıtları | Production Entry → Produced: all records of this work order |
+| hk.riskFinalWoPct.x1 | % = Σ Üretilen ÷ Hedef Miktar × 100 · tam sayıya yuvarlanır, en çok 100 | % = Σ Produced ÷ Target Quantity × 100 · rounded to a whole number, at most 100 |
+| hk.machineRemainingShare.d1 | İş Emirleri → Hedef Miktar, Durum, İş Merkezi: {name} makinesinde Durumu "Aktif" olan iş emirleri | Work Orders → Target Quantity, Status, Work Center: work orders on {name} with Status "Active" |
+| hk.machineRemainingShare.d2 | Üretim Girişi → Üretilen: bu iş emirlerinin bütün kayıtları | Production Entry → Produced: all records of these work orders |
+| hk.machineRemainingShare.x1 | Kalan = Hedef Miktar − Σ Üretilen · yalnız 0'dan büyükler toplanır | Remaining = Target Quantity − Σ Produced · only values above 0 are added |
+| hk.machineRemainingShare.x2 | Çubuk = Σ Kalan ÷ en yüklü makinenin Σ Kalanı × 100 · en az %2 çizilir | Bar = Σ Remaining ÷ Σ Remaining of the busiest machine × 100 · drawn at least 2% |
+| hk.taskCompletion.d1 | Görev Takibi → Tamamlanma (0–1): bu görev | Task Tracking → Completion (0–1): this task |
+| hk.taskCompletion.x1 | % = Tamamlanma × 100 · tam sayıya yuvarlanır; boşsa 0 | % = Completion × 100 · rounded to a whole number; 0 if empty |
+| hk.operatorTargetPct.d1 | Üretim Girişi → Üretilen, Vardiya Hedefi (kayıt anında yazılan): Operatör = {name}, {period} | Production Entry → Produced, Shift Target (written at entry time): Operator = {name}, {period} |
+| hk.operatorTargetPct.x1 | % = Σ Üretilen ÷ Σ Vardiya Hedefi × 100 · tam sayıya yuvarlanır | % = Σ Produced ÷ Σ Shift Target × 100 · rounded to a whole number |

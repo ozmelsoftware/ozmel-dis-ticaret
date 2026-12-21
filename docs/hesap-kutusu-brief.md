@@ -11,7 +11,10 @@ veriden geldiğini gösterir.
 ## Kararlar (Oytun)
 
 - **Kime:** herkes sade açıklamayı görür (ekran adlarıyla). Yöneticiler (`adminLevel ≥ 1`,
-  `/me`) ek olarak teknik bölümü görür: tablo/alan adları ve hesabın yapıldığı dosya.
+  `/me`) ek olarak teknik bölümü görür: **alınan veriler** ("Sayfa → Alan: hangi kayıtlar",
+  ör. "Üretim Girişi → Üretilen: bu iş emrinin kayıtları, 18.12.2026 dahil önceki tüm günler")
+  ve **genel formül** (yuvarlama ve sınırlar dahil). Kod, tablo/alan ya da dosya adı
+  gösterilmez (Oytun, 21.12 — ilk sürümdeki tablo/dosya adları kaldırıldı).
 - **Kapsam:** ilerleme, gerçekleşme ve doluluk çubukları **ve** yüzde yazıları (Gün Toplamı
   altındaki %, KPI kutuları). Hariç: Pareto/dağılım çubukları, Kalite Kontrol tolerans
   göstergesi.

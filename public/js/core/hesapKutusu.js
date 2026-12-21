@@ -2,8 +2,9 @@
 //
 // İlerleme çubuğu / yüzde öğesine hk(tür, değerler) ile nitelik eklenir; imleç üstüne
 // gelince (dokunmatikte dokununca, klavyede odakla) kutu açılır: başlık, formül (gerçek
-// sayılarla), veri kaynakları, notlar; yöneticiye (adminLevel ≥ 1) ek olarak tablo/alan
-// adları ve hesabın yapıldığı dosya. Metinler core/hesapKatalog.js + i18n (hk.*).
+// sayılarla), veri kaynakları, notlar; yöneticiye (adminLevel ≥ 1) ek olarak alınan veriler
+// ("Sayfa → Alan: hangi kayıtlar") ve genel formül (yuvarlama, sınırlar). Kod, tablo ya da
+// dosya adı gösterilmez. Metinler core/hesapKatalog.js + i18n (hk.*).
 //
 // Kutular BUGÜNKÜ formülü anlatır. Bir formül değişirse katalog metni de güncellenir
 // (hesap satırında "// hesapKatalog: <tür>" yorumu durur).
@@ -61,11 +62,6 @@ function bicimle(vars) {
   return out;
 }
 
-// Teknik metinler çevrilmez; {değer} ham değerle doldurulur.
-function doldur(s, vars) {
-  return String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m));
-}
-
 /** Bir türün kutu içeriği (HTML). Test için dışa açık. */
 export function kutuHTML(kind, vars, teknik = false) {
   const k = KATALOG[kind];
@@ -79,10 +75,17 @@ export function kutuHTML(kind, vars, teknik = false) {
       + k.src.map(s => `<li>${esc(t('hk.src.' + s, v))}</li>`).join('') + '</ul>';
   }
   for (let i = 1; i <= (k.n || 0); i++) h += `<div class="hk-note">${esc(t(p + 'n' + i, v))}</div>`;
-  if (teknik && (k.tech || k.where)) {
+  if (teknik && (k.d || k.x)) {
     h += `<div class="hk-tech"><div class="hk-label">${esc(t('hk.tech'))}</div>`;
-    if (k.tech) h += '<ul class="hk-list">' + k.tech.map(s => `<li>${esc(doldur(s, vars))}</li>`).join('') + '</ul>';
-    if (k.where) h += [].concat(k.where).map(w => `<div class="hk-where">${esc(t('hk.where'))}: ${esc(w)}</div>`).join('');
+    if (k.d) {
+      h += `<div class="hk-sublabel">${esc(t('hk.techData'))}</div><ul class="hk-list">`;
+      for (let i = 1; i <= k.d; i++) h += `<li>${esc(t(p + 'd' + i, v))}</li>`;
+      h += '</ul>';
+    }
+    if (k.x) {
+      h += `<div class="hk-sublabel">${esc(t('hk.techFormula'))}</div>`;
+      for (let i = 1; i <= k.x; i++) h += `<div class="hk-formula">${esc(t(p + 'x' + i, v))}</div>`;
+    }
     h += '</div>';
   }
   return h;
