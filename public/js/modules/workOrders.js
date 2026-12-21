@@ -626,11 +626,11 @@ export async function viewWorkOrders(container, params) {
           }
         }
         if (addTarget > 0) {
+          // Yalnız hedef gönderilir (kısmi güncelleme): iş emri no gönderilince sunucunun
+          // no + ürün kontrolü A/B kardeşini ya da taşınamayıp kalan kopyayı "zaten var" sayıp
+          // reddediyordu; kopyalar silinmiş olduğundan eklenecek hedef kayboluyordu.
           await resource('work-orders').update(kept.id, {
-            woNo: kept.woNo, orderId: kept.orderId, productCodeId: kept.productCodeId,
-            operationId: kept.operationId, workCenterId: kept.workCenterId, sequence: kept.sequence,
-            targetQuantity: (Number(kept.targetQuantity) || 0) + addTarget, status: kept.status,
-            splitLabel: kept.splitLabel, updatedAt: kept.updatedAt,
+            targetQuantity: (Number(kept.targetQuantity) || 0) + addTarget, updatedAt: kept.updatedAt,
           });
         }
       }

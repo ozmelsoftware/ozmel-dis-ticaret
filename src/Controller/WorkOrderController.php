@@ -73,16 +73,20 @@ final class WorkOrderController
         }
 
         $cols = WorkOrder::toColumns($input);
-        // Benzersizlik no + urun bilesik; guncelleme ikisinden birini degistiriyorsa
-        // etkin cifti (degismeyen alan icin mevcut deger) kontrol et.
-        if (array_key_exists('wo_no', $cols) || array_key_exists('product_code_id', $cols)) {
+        // Benzersizlik no + urun + bolme etiketi (veritabani anahtari 029 gibi); guncelleme
+        // bunlardan birini gonderiyorsa etkin ucluyu (gonderilmeyen icin mevcut deger) kontrol et.
+        // Eskiden bolme etiketine bakilmiyordu: A/B bolmeli adimda kardesi ayni noyu tasidigi icin
+        // tam govdeli guncelleme reddediliyordu.
+        if (array_key_exists('wo_no', $cols) || array_key_exists('product_code_id', $cols)
+            || array_key_exists('split_label', $cols)) {
             $existing = $this->repo->find($id);
             if ($existing === null) {
                 Response::fail(404, 'Is emri bulunamadi');
             }
             $woNo      = $cols['wo_no']           ?? (string) $existing['wo_no'];
             $productId = $cols['product_code_id'] ?? (int) $existing['product_code_id'];
-            if ($this->repo->woNoExists($woNo, $productId, $id)) {
+            $split     = array_key_exists('split_label', $cols) ? $cols['split_label'] : $existing['split_label'];
+            if ($this->repo->woKeyExists($woNo, $productId, $split !== null ? (string) $split : null, $id)) {
                 Response::invalid(['woNo' => 'Bu is emri no altinda bu urun zaten var']);
             }
         }

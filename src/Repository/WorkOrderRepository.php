@@ -41,6 +41,25 @@ final class WorkOrderRepository extends BaseRepository
     }
 
     /**
+     * Guncellemede tekillik: (no, urun, bolme etiketi) uclusu baska bir kayitta var mi.
+     * Veritabani anahtari (029) gibi bolme etiketine de bakar: ayni no + urunun A/B bolmeleri
+     * birbirini engellemez. split_label NULL ise NULL olanlarla karsilastirilir.
+     */
+    public function woKeyExists(string $woNo, int $productCodeId, ?string $splitLabel, int $exceptId): bool
+    {
+        $sql = "SELECT COUNT(*) FROM `{$this->table()}`
+                 WHERE tenant_id = :t AND wo_no = :w AND product_code_id = :p AND id <> :id AND "
+             . ($splitLabel === null ? 'split_label IS NULL' : 'split_label = :s');
+        $params = ['t' => $this->ctx->tenantId, 'w' => $woNo, 'p' => $productCodeId, 'id' => $exceptId];
+        if ($splitLabel !== null) {
+            $params['s'] = $splitLabel;
+        }
+        $stmt = $this->pdo()->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /**
      * Is emrini siler. Uretim kayitlari (production) FK ON DELETE CASCADE ile
      * ayni islemde gider. Tek DELETE + kaskad zaten atomiktir; "yarim kalmaz"
      * garantisini acikca ifade etmek icin transaction'a alinir (siparis silmesiyle ayni desen).
