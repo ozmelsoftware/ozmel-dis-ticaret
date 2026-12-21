@@ -137,9 +137,18 @@ export async function viewTasks(container, params = {}) {
     if (detailId) await loadHist();
     render();
   }
-  async function patch(g, data, okKey) {
+  // Değişiklikler sıraya alınır: art arda iki değişiklikte (kaydırıcıda iki adım, çift tıklama)
+  // ikincisi birincinin eski updatedAt'iyle gidip 409 alıyordu. Her istek öncekinin bitip
+  // listenin yenilenmesini bekler ve görevin o anki (taze) updatedAt'ini gönderir.
+  let patchSirasi = Promise.resolve();
+  function patch(g, data, okKey) {
+    patchSirasi = patchSirasi.catch(() => {}).then(() => patchNow(g, data, okKey));
+    return patchSirasi;
+  }
+  async function patchNow(g, data, okKey) {
+    const cur = byId(g.id) || g;
     try {
-      await api.update(g.id, { ...data, updatedAt: g.updatedAt });
+      await api.update(g.id, { ...data, updatedAt: cur.updatedAt });
       toast(t(okKey), 'success');
     } catch (err) { toast(err.message, 'danger'); }
     await refresh();
