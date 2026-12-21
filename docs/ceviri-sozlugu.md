@@ -1011,6 +1011,50 @@ Yeni:
 | hk.capStepRel.x1 | Kapasite = Dakika/adet doluysa ⌊günlük net dakika ÷ Dakika/adet⌋, değilse girilen Kapasite | Capacity = if Minutes/unit is set ⌊daily net minutes ÷ Minutes/unit⌋, otherwise the entered Capacity |
 | hk.capStepRel.x2 | Çubuk = adım Kapasitesi ÷ üründeki en yüksek adım Kapasitesi × 100 · en az %2 çizilir | Bar = step Capacity ÷ highest step Capacity in the product × 100 · drawn at least 2% |
 
+### Ürün Ağaçları — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 14)
+
+Başlık + "+ Yeni Ürün Ağacı", Tanımlar şeridi (2. adım), arama + tip açıklaması + "Tümünü
+daralt / aç"; ağaç tablosu Parça · Miktar · Birim · Tip · ⋯ (Alt parça ekle / Düzenle / Sil);
+kapalı satırda "· N parça". Ekranda "düğüm" yerine "parça" denir (form başlıkları dahil).
+Miktar en çok 4 ondalık; birimde "pcs" → "adet" yalnız ekranda. Kaldırılan: `tree.subtitle`.
+
+Değişen:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| tree.new | + Yeni Ürün Ağacı | + New Product Tree |
+| tree.colNode | Parça | Part |
+| tree.noMatch | Eşleşen parça yok. | No matching part. |
+| tree.empty | Henüz ürün ağacı yok. "+ Yeni Ürün Ağacı" ile başlayın. | No product trees yet. Start with "+ New Product Tree". |
+| tree.addChild | Alt parça ekle | Add sub-part |
+| tree.editTitle | Parçayı Düzenle | Edit Part |
+| tree.addChildTitle | Alt Parça Ekle | Add Sub-part |
+| tree.newTitle | Yeni Ürün Ağacı | New Product Tree |
+| tree.deleteTitle | Parça silinsin mi? | Delete this part? |
+| tree.deleteBody | "{name}" ve alt parçaları kalıcı olarak silinecek. | "{name}" and its sub-parts will be permanently deleted. |
+| tree.selectParent | Üst parça seçin… | Select parent part… |
+| tree.parentHelp | Boş bırakılırsa ağacın en üstünde (ürün olarak) durur. | If left empty, it sits at the top of the tree (as a product). |
+| field.parentNode | Üst Parça | Parent Part |
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| tree.desc | Bir ürünün neyden yapıldığını gösterir. Her satır, bir üstündeki parçanın 1 adedi için gereken miktardır. Stok Durumu, hammadde ihtiyacını buradan hesaplar. | Shows what a product is made of. Each row is the quantity needed for 1 unit of the part above it. Stock Status calculates raw material needs from here. |
+| tree.lgU | satılan | sold |
+| tree.lgY | bizde üretilen ara parça | intermediate part made in-house |
+| tree.lgH | satın alınan | purchased |
+| tree.expandAll | Tümünü aç | Expand all |
+| tree.parts | {n} parça | {n} parts |
+| tree.subParts | {n} alt parça | {n} sub-parts |
+| tree.expandNode | {code}: alt parçaları göster | {code}: show sub-parts |
+| tree.collapseNode | {code}: alt parçaları gizle | {code}: hide sub-parts |
+| tree.rowMenu | {code}: işlemler | {code}: actions |
+| tree.unitPcs | adet | pcs |
+| tree.how1 | Örnek: 1 adet ürün için 1 adet yarı mamül, 1 adet yarı mamül için de 0,0374 kg boru gerekiyorsa 1.000 adet ürün → 37,4 kg boru. | Example: if 1 product needs 1 semi-finished part, and 1 semi-finished part needs 0.0374 kg of tube, then 1,000 products → 37.4 kg of tube. |
+| tree.how2 | Birimde "pcs" her yerde "adet" olarak gösterilir. Uzun ondalıklar 4 haneye yuvarlanır (0,037408759… → 0,0374); tam değer miktarın üzerine gelince ve düzenleme ekranında görünür. | Piece units ("pcs" and "adet") are shown the same way everywhere. Long decimals are rounded to 4 places (0.037408759… → 0.0374); the exact value appears when you hover over the quantity and in the edit screen. |
+| tree.how3 | Alt parça ekleme, düzenleme ve silme satır sonundaki <b>⋯</b> menüsündedir. | Adding, editing and deleting sub-parts is in the <b>⋯</b> menu at the end of the row. |
+
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
 Paylaşılan alan/enum anahtarları (kalite modülleri + ölçüm detayı):

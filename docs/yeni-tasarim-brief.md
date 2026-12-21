@@ -368,6 +368,12 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   katlanır kutu olarak kaldı. "fason" etiketi yok (veride karşılığı yok). Karşılaştırma çubuğu
   yeni bir GÖSTERİM: adım kapasitesi ÷ üründeki en yüksek adım kapasitesi (hesap kutusu
   `capStepRel`); darboğaz hesabı değişmedi.
+- **Ürün Ağaçları:** tasarımdaki "birimler tek tipe çekildi" **veride yapılmadı** — yalnız ekranda
+  "pcs" "adet" gösterilir (ürün kodundaki birim değişmez). Miktar en çok 4 ondalık gösterilir;
+  tam değer miktarın üzerine gelince (title) ve formda. Açılış durumu bugünkü gibi hepsi açık
+  (tasarım örneğinde bazı ürünler kapalı); "Tümünü daralt" basılınca düğme "Tümünü aç" olur.
+  Arama bugünkü gibi kod + açıklamada (ürün adında değil). Açıklamadaki kalın vurgu yok
+  (ortak başlık bileşeni düz metin). Ekran dili "düğüm" → "parça" (form başlıkları dahil).
 
 ## Sıra ve teslim
 

@@ -1,8 +1,12 @@
-// Ürün Ağaçları — v2 modülü. Tasarım: Urun-Agaclari.dc.html.
-// Açılır/kapanır hiyerarşik ağaç (chevron, tümünü daralt). Kolonlar: Düğüm / Miktar /
-// Birim / Tip. Öz-referanslı; parentId kendi tablosundan seçilir (kendini seçemez).
+// Ürün Ağaçları — yeni tasarım (Claude Design, ekran 14; docs/yeni-tasarim-brief.md).
+// Açılır/kapanır ağaç tablosu: Parça · Miktar · Birim · Tip · ⋯ (Alt parça ekle / Düzenle / Sil).
+// Üst satır (ürün) vurgulu; kapalı satırda "· N parça". "Tümünü daralt / aç". Telefonda aynı
+// satırlar girintili liste olur (CSS). Öz-referanslı; parentId kendi tablosundan seçilir.
 // i18n: özel görünüm — bindLang render()'ı veri çekmeden yeniden çağırır (search/açık
 // düğümler/aktif kayıt korunur, closure'da). Drawer kendi relabel'ıyla (drawer.js) çevrilir.
+//
+// GÖSTERİM: miktar en çok 4 ondalık (tam değer satırın title'ında ve düzenleme formunda);
+// birimde "pcs" → "adet" yalnız EKRANDA (veri değişmez). Kayıt/silme/form değişmedi.
 //
 // 9 Aralık referansı: "Tüketildiği Operasyon" (consumedOperation) — bu düğümün malzemesi
 // hangi operasyonda tüketilir (boş = rotanın ilk adımı). Stok hesabı kullanır (stok.js).
@@ -15,6 +19,8 @@ import { toast, flashRow } from '../core/toast.js';
 import { confirmDialog, errorState, esc } from '../core/states.js';
 import { loadLookup } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
+import { pageHead, flowStrip, howBox, rowMenu } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 
 const mapProductFull = (r) => ({ id: r.id, code: r.code, name: r.name, unit: r.unit, type: r.type });
 
@@ -57,42 +63,55 @@ export async function viewProductTrees(container) {
   bindLang(container, render);   // dil değişince yeniden çiz (search/açık düğümler korunur)
 
   function render() {
-    container.innerHTML = `
-      <div class="module-head">
-        <div>
-          <h2>${esc(t('menu.product-trees'))}</h2>
-          <div class="text-muted" style="font-size:13.5px; margin-top:6px;">${esc(t('tree.subtitle'))}</div>
-        </div>
-        <div style="display:flex; gap:10px;">
-          <button class="btn btn-secondary" id="pt-collapse">${esc(t('tree.collapseAll'))}</button>
-          <button class="btn btn-primary" id="pt-add"${canWrite ? '' : ` disabled title="${esc(t('common.readonlyHint'))}"`}>${esc(t('tree.new'))}</button>
-        </div>
-      </div>
-      <div class="toolbar"><div class="search">
-        <input class="input" type="search" id="pt-search" placeholder="${esc(t('tree.search'))}" value="${esc(search)}">
-      </div></div>
-      <div class="tree-wrap">
-        <div class="tree-head"><div>${esc(t('tree.colNode'))}</div><div>${esc(t('field.quantity'))}</div><div>${esc(t('field.unit'))}</div><div>${esc(t('field.type'))}</div><div></div></div>
-        <div id="pt-body"></div>
-      </div>`;
+    container.innerHTML = '';
+    const add = el('button', 'btn btn-primary', esc(t('tree.new')));
+    add.type = 'button';
+    add.id = 'pt-add';
+    if (!canWrite) { add.disabled = true; add.title = t('common.readonlyHint'); }
+    container.appendChild(pageHead({ title: t('menu.product-trees'), desc: t('tree.desc'), actions: [add] }));
+    container.appendChild(flowStrip('definitions', { current: 2, hint: esc(t('flow.defHint')) }));
 
-    const body = container.querySelector('#pt-body');
+    // Araç çubuğu: arama · tip açıklaması · tümünü daralt/aç
+    const parents = nodes.filter(n => childrenOf(n.id).length);
+    const allClosed = parents.length > 0 && parents.every(n => collapsed.has(n.id));
+    const bar = el('div', 'toolbar pt-bar',
+      `<div class="search"><input class="input" type="search" id="pt-search" placeholder="${esc(t('tree.search'))}" aria-label="${esc(t('tree.search'))}" value="${esc(search)}"></div>
+       <span class="ur-sp"></span>
+       <div class="pt-lg">${typeTag('Ürün')} ${esc(t('tree.lgU'))} · ${typeTag('Yarı Mamül')} ${esc(t('tree.lgY'))} · ${typeTag('Hammadde')} ${esc(t('tree.lgH'))}</div>
+       <button type="button" class="btn btn-secondary btn-sm" id="pt-collapse"${parents.length ? '' : ' disabled'}>${esc(t(allClosed ? 'tree.expandAll' : 'tree.collapseAll'))}</button>`);
+    container.appendChild(bar);
+
+    const wrap = el('div', 'table-wrap pt-wrap');
+    const table = el('table', 'table pt-t');
+    table.innerHTML = `<thead><tr><th scope="col">${esc(t('tree.colNode'))}</th><th scope="col" class="num">${esc(t('field.quantity'))}</th>
+      <th scope="col">${esc(t('field.unit'))}</th><th scope="col">${esc(t('field.type'))}</th><th scope="col"><span class="pt-sr">${esc(t('ui.more'))}</span></th></tr></thead>`;
+    const body = el('tbody');
     const visibleRoots = rootNodes().filter(subtreeMatches);
     if (visibleRoots.length === 0) {
-      body.innerHTML = `<div class="tree-row"><div class="text-muted" style="grid-column:1/-1">${
-        esc(search ? t('tree.noMatch') : t('tree.empty'))}</div></div>`;
+      body.innerHTML = `<tr class="pt-none"><td colspan="5" class="text-muted">${esc(search ? t('tree.noMatch') : t('tree.empty'))}</td></tr>`;
     } else {
       for (const r of visibleRoots) renderNode(body, r, 0);
     }
+    table.appendChild(body);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+    container.appendChild(howBox([t('tree.how1'), t('tree.how2'), t('tree.how3')], { title: t('ui.how') }));
 
     const searchEl = container.querySelector('#pt-search');
-    searchEl.addEventListener('input', () => { search = searchEl.value; render(); searchEl.focus();
-      searchEl.setSelectionRange(searchEl.value.length, searchEl.value.length); });
+    searchEl.addEventListener('input', () => { search = searchEl.value; render(); const s2 = container.querySelector('#pt-search'); s2.focus();
+      s2.setSelectionRange(s2.value.length, s2.value.length); });
     container.querySelector('#pt-collapse').addEventListener('click', () => {
-      nodes.forEach(n => { if (childrenOf(n.id).length) collapsed.add(n.id); }); render();
+      if (allClosed) collapsed.clear();
+      else nodes.forEach(n => { if (childrenOf(n.id).length) collapsed.add(n.id); });
+      render();
+      container.querySelector('#pt-collapse')?.focus();
     });
-    const addBtn = container.querySelector('#pt-add');
-    if (canWrite) addBtn.addEventListener('click', () => openForm(null, null));
+    if (canWrite) add.addEventListener('click', () => openForm(null, null));
+  }
+
+  // Alt parça sayısı (tüm alt düzeyler) — kapalı satırda "· N parça"
+  function descCount(id) {
+    return childrenOf(id).reduce((sum, c) => sum + 1 + descCount(c.id), 0);
   }
 
   function renderNode(body, node, depth) {
@@ -100,30 +119,33 @@ export async function viewProductTrees(container) {
     const kids = childrenOf(node.id);
     const isOpen = search ? true : !collapsed.has(node.id);
     const p = pc(node);
-    const row = document.createElement('div');
-    row.className = 'tree-row' + (String(node.id) === String(activeId) ? ' is-active' : '');
+    const code = p.code || '#' + node.productCodeId;
+    const d = Math.min(depth, 8);
+    const row = el('tr', `pt-row pt-d${d}${depth === 0 ? ' top' : ''}${String(node.id) === String(activeId) ? ' is-active' : ''}`);
     row.dataset.id = node.id;
+    const cnt = (!isOpen && kids.length)
+      ? ` <span class="pt-cnt">· ${esc(t(depth === 0 ? 'tree.parts' : 'tree.subParts', { n: descCount(node.id) }))}</span>` : '';
+    const tog = kids.length
+      ? `<button type="button" class="pt-tg" aria-expanded="${isOpen}" aria-label="${esc(t(isOpen ? 'tree.collapseNode' : 'tree.expandNode', { code }))}">${icon('next', 14)}</button>`
+      : '<span class="pt-sp"></span>';
+    const q = qty(node.unitQuantity);
     row.innerHTML = `
-      <div class="tree-node" style="padding-left:${12 + depth * 20}px">
-        <button class="tree-toggle${kids.length ? '' : ' leaf'}">${kids.length ? (isOpen ? '▾' : '▸') : '•'}</button>
-        <span class="tree-code">${esc(p.code || '#' + node.productCodeId)}</span>
-        <span class="tree-name">${esc(node.description || p.name || '')}</span>
-      </div>
-      <div class="tree-num">${node.unitQuantity ?? '—'}</div>
-      <div>${esc(p.unit || '—')}</div>
-      <div>${esc(p.type || '—')}</div>
-      <div class="tree-actions"></div>`;
+      <td class="pt-c-part"><div class="pt-b">${tog}<span class="pt-tx"><span class="mono pt-code">${esc(code)}</span> <span class="pt-nm">${esc(node.description || p.name || '')}</span>${cnt}</span></div></td>
+      <td class="num mono pt-c-qty"${q.full ? ` title="${esc(q.full)}"` : ''}>${esc(q.text)}</td>
+      <td class="pt-c-unit">${esc(unitLabel(p.unit))}</td>
+      <td class="pt-c-type">${p.type ? typeTag(p.type) : '<span class="text-muted">—</span>'}</td>
+      <td class="pt-c-act"></td>`;
 
-    if (kids.length) row.querySelector('.tree-toggle').addEventListener('click', () => {
+    if (kids.length) row.querySelector('.pt-tg').addEventListener('click', () => {
       if (collapsed.has(node.id)) collapsed.delete(node.id); else collapsed.add(node.id); render();
+      container.querySelector(`.pt-row[data-id="${node.id}"] .pt-tg`)?.focus();
     });
-    const actions = row.querySelector('.tree-actions');
     if (canWrite) {
-      actions.append(
-        btn(t('tree.addChild'), 'btn-ghost', () => openForm(null, node.id)),
-        btn(t('action.edit'), 'btn-ghost', () => openForm(node, null)),
-        btn(t('action.delete'), 'btn-danger', () => remove(node))
-      );
+      row.querySelector('.pt-c-act').appendChild(rowMenu([
+        { label: t('tree.addChild'), onClick: () => openForm(null, node.id) },
+        { label: t('action.edit'), onClick: () => openForm(node, null) },
+        { label: t('action.delete'), danger: true, onClick: () => remove(node) },
+      ], { label: t('tree.rowMenu', { code }) }));
     }
     body.appendChild(row);
 
@@ -175,7 +197,7 @@ export async function viewProductTrees(container) {
         await reloadNodes();
         activeId = saved.id;
         render();
-        flashRow(container.querySelector(`.tree-row[data-id="${saved.id}"]`));
+        flashRow(container.querySelector(`.pt-row[data-id="${saved.id}"]`));
       },
       onClose: () => { activeId = null; markActive(); }
     });
@@ -191,7 +213,7 @@ export async function viewProductTrees(container) {
   }
 
   function markActive() {
-    container.querySelectorAll('.tree-row').forEach(r =>
+    container.querySelectorAll('.pt-row').forEach(r =>
       r.classList.toggle('is-active', String(r.dataset.id) === String(activeId)));
   }
 
@@ -212,10 +234,28 @@ export async function viewProductTrees(container) {
   }
 }
 
-function btn(label, kind, on) {
-  const b = document.createElement('button');
-  b.className = `btn ${kind} btn-sm`;
-  b.textContent = label;
-  b.addEventListener('click', on);
-  return b;
+// Miktar: en çok 4 ondalık (tr-TR); yuvarlandıysa tam değer title'da
+function qty(v) {
+  if (v == null || v === '' || !isFinite(Number(v))) return { text: '—', full: '' };
+  const n = Number(v);
+  const text = n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
+  const full = n.toLocaleString('tr-TR', { maximumFractionDigits: 12 });
+  return { text, full: full !== text ? full : '' };
+}
+// Birim: "pcs"/"pc" ekranda "adet" (veri değişmez); diğerleri olduğu gibi
+function unitLabel(u) {
+  if (!u) return '—';
+  return /^(pcs?|adet)$/i.test(String(u).trim()) ? t('tree.unitPcs') : u;
+}
+// Tip etiketi: BE değeri TR (Ürün / Yarı Mamül / Hammadde); ekranda dile göre (mt.*)
+function typeTag(v) {
+  const cls = v === 'Ürün' ? 'u' : v === 'Yarı Mamül' ? 'y' : v === 'Hammadde' ? 'h' : '';
+  const k = 'mt.' + v; const s = t(k);
+  return `<span class="pt-tag${cls ? ' ' + cls : ''}">${esc(s === k ? v : s)}</span>`;
+}
+function el(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
 }
