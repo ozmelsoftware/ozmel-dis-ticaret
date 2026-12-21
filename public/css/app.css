@@ -1895,6 +1895,14 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 .dt-pn .pr-rec-wrap { border-width: 1px 0 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: none; }
 .pr-t th.num, .pr-t td.num, .pr-rt th.num, .pr-rt td.num { text-align: right; }
 .pr-note { white-space: pre-wrap; font-size: 14px; }
+/* Satın Alma Girişleri (ekran 19) */
+.table.prc-t { min-width: 820px; }
+.prc-t th.num, .prc-t td.num { text-align: right; }
+.prc-t td:first-child { white-space: nowrap; }
+.prc-b { font-weight: 600; }
+.prc-rl { color: var(--color-accent-700); text-decoration: none; font-weight: 600; }
+.prc-rl:hover { text-decoration: underline; }
+.prc-note { font-style: italic; }
 
 /* — Ayrıntı sayfası (ortak kalıp, #ekran?id=…): geri bağlantısı, başlık rozetleri, panel,
      adım şeridi, bilgi listesi, iki sütun. Başlıkta veri olduğu için büyük harf yok. — */

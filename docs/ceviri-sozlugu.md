@@ -1088,6 +1088,39 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Satın Alma Girişleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 19)
+
+Başlık + "+ Giriş Kaydet", süreç şeridi (2), arama + "Son giriş en üstte · n giriş", tablo Tarih ·
+Malzeme · Gelen · Bağlı istek · Giriş kalite · ⋯ (telefonda kart). Giriş kalite rozetleri ve
+"ortak rapor · n giriş" Satın Alma İstekleri'ndeki `pr.qc*` anahtarlarını kullanır.
+
+Kaldırılan: `prc.subtitle`, `prc.empty`, `prc.requestCol`. `prc.new` ("Giriş Kaydet") istek
+ekranında kullanılmaya devam ediyor.
+
+Yeni:
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| prc.desc | Teslim alınan sevkiyatların kaydı. Her giriş bir satın alma isteğine bağlanır; isteğin durumu ve stok miktarı buna göre kendiliğinden güncellenir. | Record of received shipments. Each receipt is linked to a purchase request; the request status and stock quantity update automatically. |
+| prc.newBtn | + Giriş Kaydet | + Record Receipt |
+| prc.flowHint | Buradasınız: gelen malzemeyi kaydetme | You are here: recording received material |
+| prc.loadErr | Girişler yüklenemedi | Receipts could not be loaded |
+| prc.emptyT | Henüz satın alma girişi yok | No purchase receipts yet |
+| prc.emptyB | Tedarikçiden gelen her sevkiyatı “+ Giriş Kaydet” ile bağlı olduğu isteğe kaydedin. | Record each shipment from a supplier against its request with “+ Record Receipt”. |
+| prc.searchPh | Malzeme, istek no, tedarikçi… | Material, request no, supplier… |
+| prc.sortNew | Son giriş en üstte | Newest first |
+| prc.sumN | {n} giriş | {n} receipts |
+| prc.emptyQ | “{q}” ile eşleşen giriş yok | No receipts match “{q}” |
+| prc.reqCol | Bağlı istek | Linked request |
+| prc.menuAria | {date} girişi için işlemler | Actions for receipt {date} |
+| prc.allIn | tamamı geldi | all received |
+| prc.totalOf | toplam {q} | total {q} |
+| prc.noteOf | not: {note} | note: {note} |
+| prc.openReq | İsteği aç | Open request |
+| prc.how1T | Bağlı istek | Linked request |
+| prc.how1 | altındaki yazı, o isteğin bu girişle nerede olduğunu söyler: “tamamı geldi” ya da “3. giriş · toplam …”. Bir istek birden çok sevkiyatla gelebilir. | — the line below shows where that request stands with this receipt: “all received” or “Receipt 3 · total …”. A request can arrive in several shipments. |
+| prc.how2 | gelen malzemenin muayene sonucu. “Kontrol yok” = muayene kaydı girilmemiş. Birkaç giriş tek raporla kontrol edildiyse “ortak rapor” yazar. | the incoming inspection result. “Not inspected” = no inspection record entered. If several receipts were checked with one report, “shared report” is shown. |
+
 ### Satın Alma İstekleri — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 18)
 
 Liste: başlık + "+ Yeni İstek", süreç şeridi (1), 4 sayaç = filtre (Tümü, Bekleniyor, Gecikti,

@@ -27,6 +27,7 @@ import { fmtDateTR } from '../core/format.js';
 import { kpiStrip } from '../core/report.js';
 import { pageHead, flowStrip, counterFilter, howBox, rowMenu, mobileCards, alertRow } from '../core/ui.js';
 import { icon } from '../core/icons.js';
+import { mapInspections, qcOf as qcLookup, qcHtml as qcBadge, fmtNum } from './_purchase.js';
 
 const api = resource('purchase-requests');
 const recApi = resource('purchase-receipts');
@@ -36,8 +37,6 @@ const DAY_MS = 86400000;
 const PR = { filter: 'all', noMat: false };
 // Durum → [anahtar, rozet sınıfı]. 'late' = Gecikti (tamamı gelmemiş, tarih geçmiş).
 const ST = { waiting: ['pr.st.waiting', 'neutral'], partial: ['pr.st.partial', 'warn'], closed: ['pr.st.closed', 'success'], late: ['pr.st.late', 'danger'] };
-// Giriş kalite sonucu → rozet sınıfı. Kayıt yok = "Kontrol yok".
-const QC_CLS = { 'Kabul': 'success', 'Şartlı Kabul': 'warn', 'Red': 'danger' };
 
 export async function viewPurchaseRequests(container, params) {
   container.innerHTML = `<div class="loading">${t('common.loading')}</div>`;
@@ -76,17 +75,6 @@ export async function viewPurchaseRequests(container, params) {
       loadErr = null;
     } catch (err) { loadErr = err; }
     render();
-  }
-
-  // Giriş → ilk kapsayan kalite kaydı (stokModel ile aynı: referans .find). n = kaydın kapsadığı giriş sayısı.
-  function mapInspections(list) {
-    const m = new Map();
-    for (const i of list) {
-      const ids = (i.purchaseReceiptIds && i.purchaseReceiptIds.length) ? i.purchaseReceiptIds
-        : (i.purchaseReceiptId != null ? [i.purchaseReceiptId] : []);
-      for (const rid of ids) if (!m.has(rid)) m.set(rid, { ins: i, n: ids.length });
-    }
-    return m;
   }
 
   // ---------------------------------------------------------------- kurallar (değişmedi)
@@ -144,21 +132,9 @@ export async function viewPurchaseRequests(container, params) {
     if (!r.expectedDate) return `<span class="mono text-muted">${esc(dash())}</span>`;
     return `<span class="mono${gecikti(r) ? ' r-da' : ''}">${esc(fmtDateTR(r.expectedDate))}</span>`;
   }
-  // Giriş kalite rozeti (girişin kalite kaydı) + ortak rapor notu.
-  function qcOf(g) {
-    if (!inspByReceipt) return null;
-    const hit = inspByReceipt.get(g.id);
-    if (!hit) return { label: t('pr.qcNone'), cls: 'neutral', none: true };
-    const v = hit.ins.overallResult;
-    if (!v) return { label: t('pr.qcPending'), cls: 'neutral', n: hit.n, ins: hit.ins };
-    const k = 'qc.' + v, s = t(k);
-    return { label: s === k ? v : s, cls: QC_CLS[v] || 'neutral', n: hit.n, ins: hit.ins, v };
-  }
-  function qcHtml(g) {
-    const q = qcOf(g);
-    if (!q) return `<span class="text-muted">${esc(dash())}</span>`;
-    return `<span class="status-badge ${q.cls}">${esc(q.label)}</span>` + (q.n > 1 ? sub(esc(t('pr.qcShared', { n: q.n }))) : '');
-  }
+  // Giriş kalite rozeti (girişin kalite kaydı; _purchase.js) + ortak rapor notu.
+  function qcOf(g) { return qcLookup(inspByReceipt, g.id); }
+  function qcHtml(g) { return qcBadge(qcOf(g)); }
 
   function openDetail(r) { location.hash = `#purchase-requests?id=${r.id}`; }
   function menuItems(r, inDetail = false) {
@@ -590,12 +566,6 @@ export async function viewPurchaseRequests(container, params) {
   // Yardımcılar (const) tanımlandıktan sonra ilk çizim (TDZ).
   await reload();
   bindLang(container, render);
-}
-
-// 1500 → "1.500", 12.5 → "12,5" (tr) — miktar gösterimi
-function fmtNum(n) {
-  const v = Number(n);
-  return Number.isFinite(v) ? v.toLocaleString('tr-TR', { maximumFractionDigits: 3 }) : String(n);
 }
 
 // --- drawer için basit özel editörler ({ el, getValue, setValue, onChange }) ---

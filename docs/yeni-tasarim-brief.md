@@ -448,6 +448,14 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   yok). Ayrıntıda giriş satırının ⋯ menüsü Düzenle / Sil (tarih, miktar, not); isteğin Düzenle /
   Sil'i başlıktaki ⋯ menüsünde. Not varsa ayrı panelde. Hata durumunda sayaçlar "—" yerine hiç
   çizilmiyor (bugünkü hata kartı; "Tekrar dene" + hata kodu).
+- **Satın Alma Girişleri:** "Bağlı istek" numarası her satırda isteğin ayrıntı sayfasına bağlantı
+  (tasarımda yalnız çok girişli isteklerde). Tek girişli ve tamamı gelmemiş istekte alt yazı
+  "%x geldi" (tasarımda örnek yok). Giriş kalite rozeti kayıttaki sonucu yazıyor (Kabul / Şartlı
+  Kabul / Red; tasarımda "Uygun") ve tıklanınca kalite kaydı açılmıyor (Satın Alma İstekleri ile
+  aynı gerekçe); "Nasıl okunur" metninden bu cümle çıkarıldı. Girişin notu malzeme altında
+  "not: …" olarak duruyor (eski Not sütunu). Satıra tıklayınca giriş düzenleme paneli açılır;
+  ⋯ menüsü İsteği aç / Düzenle / Sil. Giriş düzenlemesi artık `updatedAt` gönderiyor (başkası
+  aynı anda değiştirdiyse kaydetmez; istek ayrıntısındaki giriş düzenlemesiyle aynı).
 
 ## Sıra ve teslim
 
