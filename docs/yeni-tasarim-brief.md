@@ -550,6 +550,16 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   tarih). "Günlük hatırlatmada göster" anahtarı yok (karar). Düzenle çekmecesindeki Notlar
   alanı kaldı, yardım yazısı "yeni notları ayrıntı sayfasından ekleyin" diyor. Telefonda
   liste ve Kişiye göre / Kişiler kart; ayrıntıda iki sütun alt alta, durum seçici 2×2.
+- **Kullanıcı Yönetimi:** Tablo: Kişi (ad, kendi satırında "(siz)", altında kullanıcı adı) ·
+  Yetki · Yönetici · Durum · ⋯. Yetki adları tasarımdaki gibi "Düzenleyebilir / Sadece görür"
+  (eski "Yazma / Salt okuma"; çekmece seçenekleri ve yardım yazıları da). Sistem admini Yönetici
+  sütununda "Sistem admini" yazar (tasarımda yalnız "Yönetici"). ⋯ menüsü: Düzenle (ad,
+  kullanıcı adı, yetki, aktiflik; sistem admini için yöneticilik), Şifre sıfırla, Pasife al
+  (onay ister) / Aktif et, Kaldır (kalıcı, onaylı; tasarımda yok, bugün var). Kendi satırında
+  yalnız Düzenle ve Şifre sıfırla; dokunulamayan (üst seviyedeki) kullanıcıda ⋯ yok. Arama
+  kutusu kalktı (tasarımda yok, liste kısa). Sıra: aktifler önce, siz en üstte, sonra
+  yöneticiler, ada göre; pasif kullanıcı soluk. Yönetici olmayanlar tablonun altında "Kullanıcı
+  açma ve yetki değiştirme yalnız yöneticilere açık" görür. Telefonda kart.
 
 ## Sıra ve teslim
 

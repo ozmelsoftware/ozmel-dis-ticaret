@@ -1088,6 +1088,44 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Kullanıcı Yönetimi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 24)
+
+Tablo Kişi · Yetki · Yönetici · Durum · ⋯ (Düzenle, Şifre sıfırla, Pasife al / Aktif et, Kaldır);
+"Yetkiler ne demek?". Yetki adları "Düzenleyebilir / Sadece görür" oldu. Arama kalktı.
+
+| Anahtar | TR | EN |
+|---|---|---|
+| us.desc | Sisteme kimlerin girebildiği ve neler yapabildiği. Yeni kullanıcıyı yalnızca yöneticiler ekler. | Who can sign in and what they can do. Only managers add new users. |
+| us.loadErr | Kullanıcılar yüklenemedi | Could not load users |
+| us.newBtn | + Yeni Kullanıcı | + New User |
+| us.you | (siz) | (you) |
+| us.cPerson | Kişi | Person |
+| us.cAdmin | Yönetici | Manager |
+| us.menuAria | {name} için işlemler | Actions for {name} |
+| us.deactivate | Pasife al | Deactivate |
+| us.activate | Aktif et | Activate |
+| us.deactivateTitle | Kullanıcı pasife alınsın mı? | Deactivate this user? |
+| us.deactivateBody | {name} ({user}) giriş yapamayacak; açık oturumları kapanır. Girdiği kayıtlar ve yetkisi kalır; istediğiniz zaman "Aktif et" ile geri açabilirsiniz. | {name} ({user}) will not be able to sign in; open sessions are closed. Their records and permission are kept; you can re-open access any time with "Activate". |
+| us.deactivated | {name} pasife alındı | {name} deactivated |
+| us.activated | {name} aktif edildi | {name} activated |
+| us.menuHint | Satır sonundaki ⋯: adı ve yetkiyi değiştir, şifre sıfırla, pasife al. Kendi yetkinizi değiştiremezsiniz. | The ⋯ at the end of a row: change name and permission, reset password, deactivate. You cannot change your own permission. |
+| us.howTitle | Yetkiler ne demek? | What do the permissions mean? |
+| us.how1 | Kayıt ekler, değiştirir, siler. Üretim girişi, plan, sipariş. | Adds, changes and deletes records. Production entry, plans, orders. |
+| us.how2 | Her ekranı açar ama hiçbir şeyi değiştiremez; alanlar gri ve kilitli görünür. | Opens every screen but cannot change anything; fields look grey and locked. |
+| us.how3 | Ek olarak kullanıcı ekler, yetki verir, şifre sıfırlar. Yönetici atamayı yalnız sistem admini yapar. | Additionally adds users, grants permissions, resets passwords. Only the system admin assigns managers. |
+
+Değişen:
+
+| Anahtar | TR | EN |
+|---|---|---|
+| us.roleEditor | Düzenleyebilir | Can edit |
+| us.roleViewer | Sadece görür | View only |
+| us.roleHelp | Düzenleyebilir: kayıt girer, değiştirir, siler. Sadece görür: tüm ekranları ve raporları görür, hiçbir şeyi değiştiremez. Yetki değişince kullanıcının oturumu kapanır, yeniden giriş yapar. | Can edit: enters, changes and deletes records. View only: sees all screens and reports, cannot change anything. When the permission changes the user is signed out and signs in again. |
+| us.adminHelp | Yönetici: kullanıcı açar, yetki verir, şifre sıfırlar. Yönetici atamayı yalnız sistem admini yapar. Yöneticinin yetkisi "Düzenleyebilir" olmalı. | Manager: creates users, grants permissions, resets passwords. Only the system admin assigns managers. A manager must have the "Can edit" permission. |
+| us.removeBody | {name} ({user}) kalıcı olarak kaldırılacak ve programa (eski sürüm dahil) giremeyecek. Girdiği kayıtlar silinmez. Geçici durdurmak için ⋯ → Pasife al kullanın. | {name} ({user}) will be removed permanently and can no longer sign in (old version included). Records they entered are kept. To pause access, use ⋯ → Deactivate. |
+
+Kaldırılan: `us.summary`, `us.new`, `us.search`, `us.noMatch`, `us.username`.
+
 ### Görev Takibi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 23)
 
 Liste: başlık + açıklama, "Günlük hatırlatmayı hazırla" + "+ Yeni Görev"; 4 sayaç-filtre (Açık,

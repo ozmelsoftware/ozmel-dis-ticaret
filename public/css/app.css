@@ -1738,6 +1738,13 @@ button.ug-chip-b { cursor: var(--imlec-el); }
   .gt-tools .seg-opt, .gt-seg .seg-opt { min-height: 44px; }
 }
 
+/* Kullanıcı Yönetimi — yeni tasarım (ekran 24) */
+.us-t { min-width: 560px; }
+.us-n { font-weight: 600; }
+.us-me { font-size: 12.5px; }
+.us-off .us-n, .us-off .cell-sub, .mcard.us-off .mcard-t { color: var(--color-muted); }
+.us-hint { margin: 10px 0 var(--space-4); font-size: 13px; }
+
 /* Günlük Kalite Raporları v2 — yeni tasarım (21.12): tarih ‹ › + vardiya + ürün/operasyon çubuğu,
    sayaç = sekme (core/ui.js), Günlük Özet tablosu; First Off / Saatlik formları aşağıda. */
 .gkr-tools { gap: 10px; }
