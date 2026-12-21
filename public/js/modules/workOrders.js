@@ -148,6 +148,7 @@ export async function viewWorkOrders(container, params) {
   let oFiltre = 'devam';              // devam | biten | hepsi (sol liste)
   let planTarihi = '';                // sol kolon plan tarihi filtresi
   const acikAdim = new Map();         // 'orderId|sequence' -> ayrıntı açık mı
+  const eksikEkleniyor = new Set();   // orderId: "Eksikleri ekle" isteği sürüyor (çift tıklama)
   let orderUI = null;                 // { list, detail, split, steps } — Siparişe göre görünümü
   // Tüm iş emirleri
   let listeArama = '';
@@ -560,9 +561,13 @@ export async function viewWorkOrders(container, params) {
     return [...m.values()].filter(g => g.length > 1);
   }
 
+  // İstek sürerken ikinci tıklama yok sayılır: bölünmemiş adımda veritabanının tekil anahtarı
+  // (split_label NULL) yakalamadığı için aynı iş emri iki kez açılıyordu.
   async function addMissingSteps(o) {
+    if (eksikEkleniyor.has(o.id)) return;
     const missing = missingSteps(o);
     if (!missing.length) return;
+    eksikEkleniyor.add(o.id);
     const items = missing.map(s => ({
       orderId: o.id, productCodeId: o.productCodeId, woNo: `${o.orderNo}-${s.sequence}`,
       operationId: s.operationId, workCenterId: s.workCenterId, sequence: s.sequence,
@@ -573,6 +578,7 @@ export async function viewWorkOrders(container, params) {
       toast(t('wo.addMissingDone', { n: items.length }), 'success');
       await reloadAll();
     } catch (err) { toast((err && err.message) || t('err.GENERIC'), 'danger'); }
+    finally { eksikEkleniyor.delete(o.id); }
   }
 
   async function mergeDuplicates(o) {
