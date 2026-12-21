@@ -1,5 +1,11 @@
 # Claude Code brief — Üretim Girişi v2 (ekranın yeniden yazımı)
 
+> **21.12.2026:** ekranın görünümü Claude Design tuvaline (`UretimGirisi.dc.html`, Tablet, Mobil,
+> Salt) geçti — bkz. `docs/yeni-tasarim-brief.md` ekran 4. Kartlar → tablo (her satır bir kayıt;
+> ≤900 px'te makine kartı), satır başına Kaydet, "Bugünkü Girişler" tablosu yok, ikinci operatör
+> ayrı satır. Aşağıdaki hesap ve kayıt kuralları (vardiya hedefi, kalan tavanı, boş = 0 onayı,
+> duruş doğrulaması, mükerrer onayı, upsert) DEĞİŞMEDİ; görünüm tarifleri eskidir.
+
 Tasarım kaynağı: `tasarim/Uretim-Girisi-v2.dc.html`
 Referans mantık: `docs/referans/index.html` → `viewUretimGirisi()`
 İlgili rapor: `docs/tutarlilik-raporu.md` madde 1

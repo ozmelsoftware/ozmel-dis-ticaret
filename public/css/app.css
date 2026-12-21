@@ -906,6 +906,101 @@ button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-
   .wo-del { min-height: 44px; }
 }
 
+/* — Üretim Girişi (yeni tasarım, ekran 4): her satır bir üretim kaydı · satır başına Kaydet ·
+   ≤900 px'te aynı satırlar makine kartı (JS matchMedia ile; alanlar tek kopya) — */
+.ug-tools { gap: 10px; }
+.ug-day { display: flex; align-items: stretch; gap: 6px; }
+.ug-day .input { width: 160px; }
+.ug-sp { flex: 1; }
+.ug-sum { font-size: 13.5px; color: var(--color-muted); }
+.ug-sum b { color: var(--color-text); font-weight: 600; }
+.ug-pct { font-family: var(--font-mono); }
+/* tablo: makine adı esnek, diğer sütunlar sabit → girişler hizalı kalır */
+.ug-t { table-layout: fixed; min-width: 960px; }
+.ug-t thead th { white-space: normal; vertical-align: bottom; }
+.ug-t th:nth-child(2) { width: 124px; }
+.ug-t th:nth-child(3) { width: 176px; }
+.ug-t th:nth-child(4) { width: 100px; }
+.ug-t th:nth-child(5) { width: 80px; }
+.ug-t th:nth-child(6) { width: 168px; }
+.ug-t th:nth-child(7) { width: 164px; }
+.ug-t .num { text-align: right; }
+.ug-t td { vertical-align: top; }
+.ug-t .ug-row > td { border-bottom: 0; }
+.ug-t .ug-grp { border-bottom: 1px solid var(--line-row); }
+.ug-t .ug-grp:last-child { border-bottom: 0; }
+.ug-mname { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.ug-tv { display: block; font-size: 15px; font-weight: 500; }
+.ug-q, .ug-s { text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.ug-q::-webkit-inner-spin-button, .ug-q::-webkit-outer-spin-button,
+.ug-s::-webkit-inner-spin-button, .ug-s::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ug-root .input[aria-invalid="true"] { border-color: var(--color-danger); }
+.ug-warn { margin-top: 4px; white-space: nowrap; }
+.ug-wp { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; }
+.ug-wp-t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+.ug-wp-n { color: var(--color-text); }
+.ug-act { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 38px; }
+.ug-act .btn { white-space: nowrap; }
+.ug-act .btn .ico { margin-right: 4px; }
+.ug-st { font-size: 12.5px; white-space: nowrap; }
+/* duruş / not etiketleri (makine adının altında) */
+.ug-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ug-chips:empty { display: none; }
+.ug-chip { display: inline-flex; align-items: center; max-width: 100%; border-radius: var(--r-xs);
+  background: var(--color-neutral-100); color: var(--color-neutral-800); font-size: 12px; }
+.ug-chip.wa { background: var(--color-warning-fill); color: var(--color-warning-text); }
+.ug-chip-b { min-width: 0; max-width: 260px; padding: 3px 8px; border: 0; background: none; font: inherit; color: inherit;
+  text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.ug-chip-b { cursor: var(--imlec-el); }
+.ug-chip-x { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px;
+  padding: 0; border: 0; background: none; color: inherit; cursor: var(--imlec-el); }
+.ug-chip button:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-xs); }
+/* duruş ve not bölümü (satırın altında) */
+.ug-t .ug-x > td { padding-top: 0; }
+.ug-xp { padding: 12px 14px; border-radius: var(--r-tile); background: var(--color-neutral-100); }
+.ug-xp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13.5px; }
+.ug-xp-g { display: grid; grid-template-columns: 130px 130px 90px minmax(160px, 1fr) minmax(200px, 2fr); gap: 10px; align-items: end; }
+.ug-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12.5px; color: var(--color-muted); }
+.ug-f-dur b { display: flex; align-items: center; min-height: 38px; font-size: 15px; color: var(--color-text); }
+.ug-f-dur b.r-wa { color: var(--color-warning-text); }
+.ug-xp-hint { margin: 8px 0 0; font-size: 12px; color: var(--color-muted); }
+.ug-t .ug-msg > td { padding-top: 0; }
+.ug-err { margin: 0; }
+/* dar ekran: makine kartları */
+.ug-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
+.ug-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 16px;
+  background: var(--surface-card); border: 1px solid var(--line-soft); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.ug-card-h { display: flex; align-items: flex-start; gap: 12px; }
+.ug-card-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ug-card-t .ug-mname { font-family: var(--font-heading); font-size: 18px; line-height: 1.2; }
+.ug-card-tg { flex: none; max-width: 42%; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.ug-card-tg .ug-tv { font-size: 20px; line-height: 1.15; }
+.ug-tl { font-size: 12px; color: var(--color-muted); }
+.ug-card .ug-wp { padding-top: 0; }
+.ug-card-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+.ug-card .ug-act { justify-content: space-between; min-height: 0; }
+.ug-card .ug-act:empty { display: none; }
+.ug-card .ug-act .more { margin-left: auto; }
+.ug-card .ug-xp-g { grid-template-columns: 1fr 1fr; }
+.ug-card .ug-f-dur { grid-column: 1 / -1; }
+.ug-card .ug-f-w { grid-column: 1 / -1; }
+.ug-savebar:empty { display: none; }
+.ug-savebar .btn { width: 100%; min-height: 44px; }
+@media (max-width: 600px) {
+  .ug-tools .ug-day { flex: 1 1 100%; }
+  .ug-day .input { flex: 1; width: auto; min-width: 0; }
+  .ug-tools .seg { display: flex; flex: 1 1 100%; }
+  .ug-tools .seg-opt { flex: 1 1 0; justify-content: center; min-height: 44px; white-space: nowrap; }
+  .ug-sp { display: none; }
+  .ug-card { padding: 12px 14px; }
+  .ug-card-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ug-card-in .ug-f-op { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .ug-chip-b { min-height: 44px; }
+  .ug-chip-x { width: 44px; height: 44px; }
+}
+
 /* — üretim raporu (salt okunur pano) — */
 .ur-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .ur-modes { display: flex; gap: 4px; }
@@ -1680,11 +1775,6 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
 
 /* B5 — modullerden sinifa tasinan duzenler (satir ici stil medya sorgusuyla ezilemiyordu).
    Masaustu degerleri birebir ayni; mobil kural yalniz sinifa. */
-.ug-statbox { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
-  border: 1px solid var(--color-neutral-300); background: var(--color-neutral-100); padding: 10px 12px; }
-@media (max-width: 600px) {
-  .ug-statbox { grid-template-columns: 1fr; }
-}
 
 /* Kapasite Yönetimi: ≤900px'te liste üstte (kendi içinde kayar), detay altta tam genişlik */
 @media (max-width: 900px) {

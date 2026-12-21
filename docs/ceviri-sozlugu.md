@@ -523,24 +523,18 @@ tablosu; satıra tıklayınca ayrıntı. Hesaplar değişmedi. Kaldırılan anah
 
 | Anahtar | Türkçe | English |
 |---|---|---|
-| ug.subtitle | Üretim Planı'nda seçilen güne atanmış işler listelenir — iş emri seçmenize gerek yok | Jobs assigned to the selected day in Production Plan are listed — no need to pick a work order |
 | ug.prevDay / ug.nextDay | Önceki gün / Sonraki gün | Previous day / Next day |
 | ug.todayBadge | Bugün | Today |
-| ug.shiftAuto / ug.shiftManual | saate göre seçildi / elle seçildi | selected by time / selected manually |
-| ug.daySummary | {n} iş · hedef {target} · girilen {done} | {n} jobs · target {target} · entered {done} |
-| ug.dailyTarget / ug.shiftTarget / ug.remaining | GÜNLÜK HEDEF / VARDİYA HEDEFİ / KALAN | DAILY TARGET / SHIFT TARGET / REMAINING |
 | ug.shiftHint | {shift} vardiyası {pct} | {shift} shift {pct} |
 | ug.breakDeducted | mola düşülmüş | breaks deducted |
 | ug.produced / ug.scrap / ug.operator | Üretilen / Fire / Operatör | Produced / Scrap / Operator |
 | ug.selectPlaceholder | — Seçin — | — Select — |
-| ug.downtimeAdd / ug.downtimeRemove | + Duruş ekle / − Duruşu kaldır | + Add downtime / − Remove downtime |
-| ug.dtStart / ug.dtEnd / ug.dtDuration | Başlangıç / Bitiş / SÜRE | Start / End / DURATION |
+| ug.dtStart / ug.dtEnd / ug.dtDuration | Başlangıç / Bitiş / Süre | Start / End / Duration |
 | ug.downtimeReason | Duruş nedeni | Downtime reason |
 | ug.dtBreakNote | Mola süresi duruştan otomatik düşülür. | Break time is deducted from downtime automatically. |
 | ug.note / ug.notePlaceholder | Not (isteğe bağlı) / Kısa açıklama | Note (optional) / Short note |
 | ug.save / ug.update | Kaydet / Güncelle | Save / Update |
 | ug.badgeReached / ug.badgeBelow | Hedefe ulaşıldı / Hedefin altında | Target reached / Below target |
-| ug.downtimeBadge | {n} dk duruş | {n} min downtime |
 | ug.overWarn | Girilen miktar kalandan fazla (kalan: {n}). Yine de kaydedilecek. | Entered quantity exceeds remaining (remaining: {n}). It will still be saved. |
 | ug.errNoQtyTitle / ug.errNoQtySol | Üretilen miktar girilmedi / Bu vardiyada üretilen sağlam parça sayısını yazın. | Produced quantity not entered / Enter the number of good parts produced this shift. |
 | ug.errZeroTitle / ug.errZeroSol | Üretilen miktar sıfırdan büyük olmalı / Hiç üretim yapılmadıysa kaydetmeyin. | Produced quantity must be greater than zero / Don't save if nothing was produced. |
@@ -554,11 +548,42 @@ tablosu; satıra tıklayınca ayrıntı. Hesaplar değişmedi. Kaldırılan anah
 | ug.dupTitle | Kayıt zaten var | Entry already exists |
 | ug.dupBody | Bu iş emri için {date} / {shift} vardiyasında bu operatörün kaydı var (üretilen: {n}). Üzerine yazılsın mı? | This operator already has an entry for this work order on {date} / {shift} shift (produced: {n}). Overwrite it? |
 | ug.savedToast / ug.updatedToast | {n} adet kaydedildi / {n} adet güncellendi | {n} pcs saved / {n} pcs updated |
-| ug.entriesTitle | BUGÜNKÜ GİRİŞLER | TODAY'S ENTRIES |
-| ug.entriesSummary | {date} · {n} kayıt · duruş süreleri moladan arındırılmış | {date} · {n} records · downtime durations exclude breaks |
-| ug.entriesEmpty | Bu gün için henüz kayıt girilmedi. | No entries recorded for this day yet. |
-| ug.colTime / ug.colWo / ug.colProduct / ug.colShift / ug.colOperator | SAAT / İŞ EMRİ / ÜRÜN / VARDİYA / OPERATÖR | TIME / WORK ORDER / PRODUCT / SHIFT / OPERATOR |
-| ug.colProduced / ug.colScrap / ug.colDowntime / ug.colNote | ÜRETİLEN / FİRE / DURUŞ / NOT | PRODUCED / SCRAP / DOWNTIME / NOTE |
+
+### Üretim Girişi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 4)
+
+Kartlar → tablo (her satır bir üretim kaydı; ≤900 px'te makine kartı). Satır başına Kaydet kalır
+(karar 21.12); "Bugünkü Girişler" tablosu kalktı; ikinci operatör ayrı satır. Duruş ve not satırın
+altındaki "Duruş ve not" bölümünde; makine adının altında etiket. Hesaplar değişmedi. Kaldırılan
+anahtarlar: `ug.subtitle`, `ug.shiftAuto`, `ug.shiftManual`, `ug.daySummary`, `ug.dailyTarget`,
+`ug.shiftTarget`, `ug.remaining`, `ug.downtimeAdd`, `ug.downtimeRemove`, `ug.downtimeBadge`,
+`ug.shiftEntries`, `ug.newEntryOn`, `ug.newEntry`, `ug.cancelNew`, `ug.woProgress`,
+`ug.woProgressText`, `ug.entriesTitle`, `ug.entriesSummary`, `ug.entriesEmpty`, `ug.colTime`,
+`ug.colWo`, `ug.colProduct`, `ug.colShift`, `ug.colOperator`, `ug.colProduced`, `ug.colScrap`,
+`ug.colDowntime`, `ug.colNote`. Tasarımdaki "hedefin %92'si" gibi Türkçe sayı ekleri kullanılmaz
+(bugünkü "Hedefe ulaşıldı / Hedefin altında" kaldı).
+
+| Anahtar | Türkçe | English |
+|---|---|---|
+| ug.desc | Vardiya bitince her makinenin ürettiği adedi buraya yazın. Liste, Üretim Planı'nda bu güne konan işlerden gelir; iş emri aramanız gerekmez. | When the shift ends, enter what each machine produced. The list comes from the jobs placed on this day in the Production Plan, so there is no need to search for work orders. |
+| ug.flowHint | Buradasınız: yapılan üretimi kaydetme | You are here: recording production |
+| ug.roTitle / ug.roBody | Bu ekranı yalnızca görüntüleyebilirsiniz. / Salt okuma yetkiniz var: rakamları görürsünüz ama giriş yapamazsınız. Giriş yapmanız gerekiyorsa bir yöneticiden yazma yetkisi isteyin. | You can only view this screen. / You have read-only access: you can see the figures but cannot enter data. If you need to enter data, ask an administrator for write access. |
+| ug.shiftDone | girildi (vardiya düğmesinde "✓ girildi") | entered |
+| ug.jobsN / ug.jobsRest | {n} iş / · {d} girildi · {w} bekliyor | {n} jobs / · {d} entered · {w} waiting |
+| ug.colMachineJob / ug.colShiftTarget / ug.colWoProgress | Makine · iş / Vardiya hedefi / İş emri ilerlemesi | Machine · job / Shift target / Work order progress |
+| ug.dailyN / ug.remWork / ug.leftN | günlük {n} / kalan iş {n} adet / kalan {n} | daily {n} / {n} pcs left in job / {n} left |
+| ug.overShort | kalandan fazla ({n}) — uzun hali ug.overWarn ipucunda | more than left ({n}) |
+| ug.dtShort | Duruş (önünde + simgesi) | Downtime |
+| ug.dtAddMenu / ug.dtEdit | Duruş ekle / Duruşu düzenle | Add downtime / Edit downtime |
+| ug.noteAdd / ug.noteEdit | Not ekle / Notu düzenle | Add note / Edit note |
+| ug.addOpRow | Başka operatör için satır ekle | Add a row for another operator |
+| ug.revert / ug.removeRow | Değişikliği geri al / Satırı kaldır | Undo changes / Remove row |
+| ug.dtChip / ug.noteChip | Duruş {d} / Not: {s} | Downtime {d} / Note: {s} |
+| ug.dtRemoveAria | Duruşu kaldır | Remove downtime |
+| ug.xpTitle | Duruş ve not | Downtime and note |
+| ug.howTarget | Vardiya hedefi, makinenin günlük hedefinin bu vardiyaya düşen payıdır: {hint}. İş emrinde daha az iş kaldıysa hedef kalan adettir. | The shift target is the share of the machine's daily target that falls on this shift: {hint}. If less work is left on the work order, the target is the remaining quantity. |
+| ug.howProgress | İş emri ilerlemesi bu işin bütün günlerdeki toplamıdır. Yazdığınız adet çubuğa hemen eklenir, kaydedince kalıcı olur. | Work order progress is the total for this job across all days. The quantity you type is added to the bar right away and becomes permanent when you save. |
+| ug.howDowntime | Duruş: makine durduysa "+ Duruş" (ya da ⋯ → Duruş ekle) ile başlangıç, bitiş ve nedeni girin. Mola süresi duruştan otomatik düşülür. | Downtime: if the machine stopped, enter the start, end and reason with "+ Downtime" (or ⋯ → Add downtime). Break time is deducted from downtime automatically. |
+| ug.howRows | Her satır kendi Kaydet düğmesiyle kaydedilir. Aynı makinede ikinci bir operatör çalıştıysa ⋯ → "Başka operatör için satır ekle". | Each row is saved with its own Save button. If a second operator worked on the same machine, use ⋯ → "Add a row for another operator". |
 
 ### Parti D (Kalite: Giriş Kontrolleri / First-Off Noktaları & Kayıtları) — paylaşılan + modül metinleri
 
@@ -1094,16 +1119,12 @@ kartta ve Bugünkü Girişler tablosunda Sil, tabloda Düzenle.
 
 | Anahtar | Türkçe | English |
 |---|---|---|
-| ug.shiftEntries | Bu vardiyadaki girişler: | Entries this shift: |
 | ug.noOperator | Operatörsüz | No operator |
-| ug.newEntryOn | Yeni giriş | New entry |
-| ug.newEntry | + Başka operatör için yeni giriş | + New entry for another operator |
-| ug.cancelNew | ← Mevcut girişe dön | ← Back to existing entry |
-| ug.deleteRecord | Kaydı Sil | Delete Entry |
+| ug.deleteRecord | Kaydı sil | Delete entry |
 | ug.delTitle | Üretim kaydı silinsin mi? | Delete this production entry? |
 | ug.delBody | İE-{wo} · {date} / {shift} · {op} · {n} adet. Kayıt silinir; … | WO-{wo} · {date} / {shift} · {op} · {n} pcs. The entry is deleted; … |
 | ug.deletedToast | Üretim kaydı silindi | Production entry deleted |
-| ug.colActions | İŞLEM | ACTIONS |
+| ug.colActions | İşlem (görünmez sütun başlığı) | Actions (hidden column header) |
 
 
 ### Üretim Girişi — iş emri ilerlemesi; İş Emirleri — kayıt silme (17 Aralık)
@@ -1113,8 +1134,6 @@ görünümünde adımın üretim kayıtları tablosunda Sil (onay metni `ug.delT
 
 | Anahtar | Türkçe | English |
 |---|---|---|
-| ug.woProgress | İŞ EMRİ İLERLEMESİ | WORK ORDER PROGRESS |
-| ug.woProgressText | Üretilen {done} / {target} · Kalan {left} adet | Produced {done} / {target} · {left} pcs left |
 
 ### Yönetim Raporu (17 Aralık)
 
@@ -1277,9 +1296,9 @@ doldurulur. TR `%{pct}`, EN `{pct}%`.
 | hk.stepPct.n1 | Adım = aynı sıradaki iş emirleri ({n} iş emri). Bölünmüş (A/B) adımda üretilen ve hedefler, hedefle sınırlanma … | Step = work orders with the same sequence ({n} work orders). For a split (A/B) step, produced quantities and t … |
 | hk.stepPct.n2 | Hedefin üstündeki üretim %100 gösterilir. | Production above the target is shown as 100%. |
 | hk.woProgressEntry.t | İş emri ilerlemesi (bu giriş dahil) | Work order progress (including this entry) |
-| hk.woProgressEntry.f1 | Kayıtlı üretim {kayitli} + bu kart {bu} = {toplam} | Recorded production {kayitli} + this card {bu} = {toplam} |
+| hk.woProgressEntry.f1 | Kayıtlı üretim {kayitli} + bu giriş {bu} = {toplam} | Recorded production {kayitli} + this entry {bu} = {toplam} |
 | hk.woProgressEntry.f2 | {toplam} ÷ İş emri hedefi {target} = %{pct} · Kalan {left} | {toplam} ÷ Work order target {target} = {pct}% · Remaining {left} |
-| hk.woProgressEntry.n1 | Kayıtlı üretim: bu iş emrinin bütün tarih ve vardiyalardaki kayıtları (bu kartın kayıtlı değeri hariç). Rakam … | Recorded production: this work order's records on all dates and shifts (excluding this card's saved value). Up … |
+| hk.woProgressEntry.n1 | Kayıtlı üretim: bu iş emrinin bütün tarih ve vardiyalardaki kayıtları (bu girişin kayıtlı değeri hariç). Rakam … | Recorded production: this work order's records on all dates and shifts (excluding this entry's saved value). Up … |
 | hk.woProgressEntry.n2 | Hedefin üstündeki üretim %100 gösterilir. | Production above the target is shown as 100%. |
 | hk.shiftHeaderPct.t | Vardiya gerçekleşmesi (planlı iş emirleri) | Shift achievement (planned work orders) |
 | hk.shiftHeaderPct.f1 | Girilen {done} ÷ Vardiya hedefleri toplamı {target} = %{pct} | Entered {done} ÷ Sum of shift targets {target} = {pct}% |

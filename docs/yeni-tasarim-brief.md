@@ -179,6 +179,10 @@ Ayrıntı sayfaları hash adresiyle açılır (`#<ekran>?id=…`, bugünkü yön
 - **Üretim Girişi toplu kaydet** ("N satırı kaydet"). Bugün her kart ayrı kaydediliyor ve kayıt
   zaten varsa önce onay soruluyor. Toplu kayıtta bu onayın nasıl sorulacağı o adımda
   netleştirilir. Sunucu değişikliği beklenmiyor; her satır bugünkü uçla kaydedilir.
+  **Karar (Oytun, 21.12.2026):** satır başına Kaydet kalır (toplu "N satırı kaydet" yok);
+  onaylar bugünkü gibi satır satır sorulur. Alttaki "Bugünkü Girişler" tablosu kalkar (kayıt
+  satırda görünür, silme ⋯ menüsünde). Aynı vardiyada ikinci operatör = ayrı satır; ⋯ →
+  "Başka operatör için satır ekle".
 - Bir ekranda tasarımın istediği veri API yanıtında yoksa o ekranda durulur ve sorulur.
   Varsayılan: yeni uç ya da yoklama yok.
 
@@ -207,6 +211,12 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
 - **İş Emirleri tahmini bitiş:** tasarımın açıklaması "makine planı varsa ona, yoksa son 7 günün
   hızına" diyor; bugünkü hesap son adımın son 7 üretim kaydının ortalaması (plan kullanılmıyor).
   Açıklama metni bugünkü hesabı anlatıyor. Karar (gün bazlı + iş günü) sonraki işte.
+- **Üretim Girişi satır durumu:** tasarım "hedefin %100'ü / %92'si" diye yüzde gösteriyor. Yeni bir
+  yüzde hesabı eklenmedi; bugünkü "Hedefe ulaşıldı / Hedefin altında" (kayıtlı adet ≥ vardiya hedefi)
+  kaldı. Türkçe sayı ekleri de böylece gerekmedi.
+- **Üretim Girişi özeti:** tasarımın "2 dolduruldu · 6 bekliyor" sayısı kaydedilmemiş satırları
+  sayıyor (toplu kayıt). Satır başına kayıt kaldığı için sayı "girildi" oldu: bu vardiyada en az bir
+  kaydı olan iş. Başlıktaki vardiya yüzdesi (`shiftHeaderPct`, hesap kutulu) tasarımda yok ama kaldı.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -233,6 +243,16 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   ve Duruş kayıtları görünümleri tasarımda çizilmemiş: aynı dille yeniden düzenlendi, 12 sütun →
   6 (İş emri·sipariş, Ürün·operasyon, Makine, İlerleme·kalan, Durum·tahmini bitiş, Plana ekle).
   Telefonda adımlar, iş emirleri, duruşlar ve üretim kayıtları kart.
+- **Üretim Girişi:** satır başına Kaydet / Güncelle (karar 21.12); alttaki "Temizle · N satırı
+  kaydet" çubuğu yok. "Bugünkü Girişler" tablosu kalktı (karar), kaydın güncellenme saati artık
+  görünmüyor. Aynı vardiyada ikinci operatör ayrı satır (⋯ → "Başka operatör için satır ekle").
+  Duruş ve not satırın altında açılan "Duruş ve not" bölümünde (başlangıç, bitiş, süre, neden, not);
+  "+ Duruş" boş satırda, ayrıca ⋯ içinde; girilen duruş ve not makine adının altında etiket
+  (duruşta × ile kaldırma). Değişiklik geri alma ⋯ içinde. Adet alanında Enter o satırı kaydeder
+  (yeni kolaylık). Salt okuma uyarısında kişi adı yok ("bir yöneticiden"). "saate göre / elle
+  seçildi" notu kalktı (vardiya hâlâ saate göre seçilir). Tarih alanı tarayıcının tarih seçicisi
+  (tasarımda yazı alanı). Operatör seçiminde sicil no yok (yalnız ad). ≤900 px'te kartlar (tasarımın
+  tablet kartı); tabletteki "+ 3 makine daha" katlaması yok, bütün kartlar görünür.
 
 ## Sıra ve teslim
 
