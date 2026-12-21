@@ -122,7 +122,12 @@ export function confirmDialog({ title = t('confirm.title'), body = '', confirmLa
     document.body.appendChild(backdrop);
 
     const close = (val) => { backdrop.remove(); document.removeEventListener('keydown', onKey); resolve(val); };
-    const onKey = (e) => { if (e.key === 'Escape') close(false); if (e.key === 'Enter') close(true); };
+    // Enter odaktaki düğmeye göre: "Vazgeç"teyken iptal, aksi halde onay. preventDefault, düğmenin
+    // kendi tıklamasının ikinci kez çalışmasını önler.
+    const onKey = (e) => {
+      if (e.key === 'Escape') close(false);
+      if (e.key === 'Enter') { e.preventDefault(); close(e.target !== cancel); }
+    };
     cancel.addEventListener('click', () => close(false));
     ok.addEventListener('click', () => close(true));
     backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(false); });
