@@ -1088,6 +1088,45 @@ Yeni:
 | pc.secStockH | min. stok, tedarik süresi, koli adedi, tedarikçiler | min. stock, lead time, box quantity, suppliers |
 | pc.secRelH | müşteri, üst ürün, çıkış operasyonu | customer, parent product, outgoing operation |
 
+### Operatörler — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 25)
+
+4 sayaç-filtre (Aktif, Yetkinliği girilmemiş, Pasif, Tümü); görünüm Liste · Performans; arama.
+Tablo Ad soyad · Yetkin operasyonlar · Durum · ⋯; satır açılınca sicil no + operasyonlar;
+"Sicil no nereye gitti?". Kullanılan ortak anahtarlar: `opr.tabPerf`, `opr.perfRange*`,
+`opr.perf*`, `opr.col*`, `opr.skills`, `opr.noSkills`, `opr.empty`, `field.badgeNo`.
+
+| Anahtar | TR | EN |
+|---|---|---|
+| opr.desc | Makinede çalışan kişiler. Üretim Girişi'nde “operatör” olarak seçilirler; “yetkin operasyon”, kişinin hangi işleri yapabildiğini gösterir. | People who work on the machines. They are picked as “operator” in Production Entry; “skilled operations” shows which jobs a person can do. |
+| opr.loadErr | Operatörler yüklenemedi | Could not load operators |
+| opr.newBtn | + Yeni Operatör | + New Operator |
+| opr.cActive | Aktif | Active |
+| opr.cActiveD | Girişte seçilebilir | Can be picked in entries |
+| opr.cNoSkill | Yetkinliği girilmemiş | No skills entered |
+| opr.cNoSkillD | Hangi işi yaptığı belli değil | Unclear which jobs they do |
+| opr.cPassive | Pasif | Inactive |
+| opr.cPassiveD | Ayrıldı ya da çalışmıyor | Left or not working |
+| opr.cAll | Tümü | All |
+| opr.viewAria | Görünüm | View |
+| opr.vList | Liste | List |
+| opr.rangeAria | Dönem | Period |
+| opr.searchPh | Ad, sicil no ya da operasyon ara | Search name, badge no or operation |
+| opr.nOps | {n} operasyon | {n} operations |
+| opr.noSkillsShort | girilmemiş | not entered |
+| opr.sumN | {n} operatör | {n} operators |
+| opr.sumF | {total} operatörden {n} tanesi gösteriliyor | Showing {n} of {total} operators |
+| opr.emptyT | Henüz operatör yok | No operators yet |
+| opr.emptyQ | Aramaya uyan operatör yok. | No operators match the search. |
+| opr.emptyF | Bu filtrede operatör yok. | No operators in this filter. |
+| opr.toggle | Ayrıntıyı aç ya da kapat | Open or close details |
+| opr.menuAria | {name} için işlemler | Actions for {name} |
+| opr.howTitle | Sicil no nereye gitti? | Where did the badge no go? |
+| opr.howBadge | Eski sistemden gelen kayıtlarda sicil no rastgele üretilmiş iç kodlardır. Kullanıcıya bir şey anlatmadığı için listeden çıkarıldı; satıra tıklayınca açılan ayrıntıda görünür ve aramada bulunur. Gerçek sicil numaraları girilince listeye geri alınabilir. | In records from the old system the badge no is a randomly generated internal code. It tells users nothing, so it was taken out of the list; it shows in the details that open when you click a row, and search still finds it. Once real badge numbers are entered it can come back to the list. |
+| opr.perfLoadErr | Üretim kayıtları yüklenemedi | Could not load production records |
+| opr.perfEmptyT | Bu dönemde kayıt yok | No records in this period |
+
+Kaldırılan: `opr.new`, `opr.tabList`.
+
 ### Kullanıcı Yönetimi — yeni tasarım (21.12.2026, `docs/yeni-tasarim-brief.md` ekran 24)
 
 Tablo Kişi · Yetki · Yönetici · Durum · ⋯ (Düzenle, Şifre sıfırla, Pasife al / Aktif et, Kaldır);

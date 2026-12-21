@@ -328,6 +328,9 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   söylemiyor); Geciken; Tamamlandı; Tümü. Pano ve Kişiye göre sayıları eski Pano ve Kişi Özeti
   sekmeleriyle aynı. "Tamamlandı olarak işaretle" durumu Tamamlandı ve tamamlanma oranını 1
   (%100) yapar.
+- **Operatörler (Performans):** hesap değişmedi (Σüretilen ÷ Σhedef, fire ÷ (üretilen + fire),
+  duruş dakikası; hedefsiz kayıtlar paya girer — denetimde bulgu, sonraki işte). Rozet eşikleri
+  aynı: hedef ≥%90 yeşil (report.js eşiği), fire ≤%2 yeşil, ≤%5 sarı, üstü kırmızı.
 
 ## Tasarımdan sapmalar (ekran ekran — sondaki raporda toplanır)
 
@@ -560,6 +563,17 @@ Tasarımın gösterdiği ama bugünkü formülle farklı çıkan ya da yeni hesa
   kutusu kalktı (tasarımda yok, liste kısa). Sıra: aktifler önce, siz en üstte, sonra
   yöneticiler, ada göre; pasif kullanıcı soluk. Yönetici olmayanlar tablonun altında "Kullanıcı
   açma ve yetki değiştirme yalnız yöneticilere açık" görür. Telefonda kart.
+- **Operatörler:** Sekme şeridi yerine görünüm seçici Liste · Performans (seçim hatırlanır).
+  4 sayaç-filtre: Aktif, Yetkinliği girilmemiş (aktif olup yetkin operasyonu girilmemiş olanlar),
+  Pasif, Tümü. Tablo: Ad soyad · Yetkin operasyonlar ("n operasyon" ya da sarı "girilmemiş") ·
+  Durum · ⋯ (Düzenle, Sil). Sicil no listeden kalktı; satıra tıklayınca açılan ayrıntıda sicil
+  no ve operasyon adları görünür (eski açılır satır yalnız operasyonları gösteriyordu); arama
+  sicil noyu da bulur. "fason" etiketi yok (veride böyle bir alan yok). Sayfalama ("18 aktif
+  operatörden 12'si · devamı") yok, hepsi listelenir; üstte "n operatör". Sıra: aktifler önce,
+  yetkin operasyonu çok olan üstte, sonra ada göre. Performans: hesap ve eşikler aynı; dönem
+  seçici araç çubuğunda; rozetler yeni stilde; üretim kayıtları yalnız Performans açılınca
+  yüklenir. Telefonda kart; ayrıntı kartın içinde açılır. Liste ile "nasıl okunur" kutusu
+  arasına bölüm boşluğu (Görev Takibi listesinde de).
 
 ## Sıra ve teslim
 

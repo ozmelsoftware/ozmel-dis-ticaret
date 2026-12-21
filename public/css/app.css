@@ -1489,7 +1489,7 @@ button.ug-chip-b { cursor: var(--imlec-el); }
 .table.stok-t { min-width: 900px; }
 .table.stok-t.semi { min-width: 680px; }
 .stok-t th.num, .stok-t td.num, .stok-ex-t th.num, .stok-ex-t td.num { text-align: right; white-space: nowrap; }
-.stok-m, .yr-m { display: flex; align-items: flex-start; gap: 6px; }
+.stok-m, .yr-m, .op-m { display: flex; align-items: flex-start; gap: 6px; }
 .row-tg { flex: none; width: 28px; height: 28px; margin: -3px 0 0 -6px; display: grid; place-items: center;
   border: 0; background: transparent; border-radius: var(--r-xs); color: var(--color-muted); cursor: var(--imlec-el); }
 .row-tg:hover { background: var(--color-row-hover); color: var(--color-text); }
@@ -1744,6 +1744,35 @@ button.ug-chip-b { cursor: var(--imlec-el); }
 .us-me { font-size: 12.5px; }
 .us-off .us-n, .us-off .cell-sub, .mcard.us-off .mcard-t { color: var(--color-muted); }
 .us-hint { margin: 10px 0 var(--space-4); font-size: 13px; }
+
+/* Operatörler — yeni tasarım (ekran 25) */
+/* liste ile altındaki "nasıl okunur" kutusu arasında bölüm boşluğu (Görev Takibi de) */
+.op-body, .gt-body { margin-bottom: var(--space-4); }
+.op-sum { margin: 0 0 8px; }
+.op-none { margin: 0; font-size: 13.5px; }
+.op-t { min-width: 520px; }
+.op-n { font-weight: 600; }
+.op-off .op-n, .mcard.op-off .op-n { color: var(--color-muted); }
+.op-dtr > td { background: var(--color-row-hover); padding: 12px 18px 14px 50px; }
+.op-det { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 28px; margin: 0; font-size: 13.5px; }
+.op-det > div { display: grid; gap: 4px; min-width: 0; }
+.op-det dt { font-size: 12px; color: var(--color-muted); }
+.op-det dd { margin: 0; min-width: 0; }
+.op-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-chips .tag + .tag { margin-left: 0; }
+.mcard .op-det { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); grid-template-columns: minmax(0, 1fr); }
+.op-ma { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; white-space: nowrap; }
+.op-pf .table-wrap { border: 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: none; }
+.op-pf .mcards { padding: 12px; }
+.op-pt { min-width: 760px; }
+.op-pt th.num, .op-pt td.num { text-align: right; }
+@media (max-width: 600px) {
+  .op-tools .seg { max-width: 100%; overflow-x: auto; }
+  .op-tools .seg-opt { flex: none; white-space: nowrap; }
+}
+@media (pointer: coarse) {
+  .op-tools .seg-opt { min-height: 44px; }
+}
 
 /* Günlük Kalite Raporları v2 — yeni tasarım (21.12): tarih ‹ › + vardiya + ürün/operasyon çubuğu,
    sayaç = sekme (core/ui.js), Günlük Özet tablosu; First Off / Saatlik formları aşağıda. */
