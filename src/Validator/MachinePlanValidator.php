@@ -24,7 +24,8 @@ final class MachinePlanValidator extends Validator
 
         // Opsiyonel: is emri baglantisi ve hedef miktar.
         $this->positiveInt($input, 'workOrderId', 'Is emri')
-             ->numeric($input, 'targetQuantity', 'Hedef miktar');
+             ->numeric($input, 'targetQuantity', 'Hedef miktar')
+             ->nonNegative($input, 'targetQuantity', 'Hedef miktar');
 
         return $this;
     }

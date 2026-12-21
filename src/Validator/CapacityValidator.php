@@ -21,10 +21,12 @@ final class CapacityValidator extends Validator
         $this->positiveInt($input, 'operationId', 'Operasyon');
         if ($isCreate || array_key_exists('capacityPerShift', $input)) {
             $this->required($input, 'capacityPerShift', 'Kapasite')
-                 ->numeric($input, 'capacityPerShift', 'Kapasite');
+                 ->numeric($input, 'capacityPerShift', 'Kapasite')
+                 ->nonNegative($input, 'capacityPerShift', 'Kapasite');
         }
         // Dakika opsiyonel; verildiyse sayi olmali.
-        $this->numeric($input, 'minutes', 'Dakika');
+        $this->numeric($input, 'minutes', 'Dakika')
+             ->nonNegative($input, 'minutes', 'Dakika');
         return $this;
     }
 }

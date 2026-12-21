@@ -23,7 +23,8 @@ final class WorkOrderValidator extends Validator
         }
         if ($isCreate || array_key_exists('targetQuantity', $input)) {
             $this->required($input, 'targetQuantity', 'Hedef miktar')
-                 ->numeric($input, 'targetQuantity', 'Hedef miktar');
+                 ->numeric($input, 'targetQuantity', 'Hedef miktar')
+                 ->nonNegative($input, 'targetQuantity', 'Hedef miktar');
         }
         if ($isCreate || array_key_exists('status', $input)) {
             $this->required($input, 'status', 'Durum')

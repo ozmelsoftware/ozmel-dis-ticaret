@@ -31,7 +31,8 @@ final class OrderValidator extends Validator
         }
         if ($isCreate || array_key_exists('targetQuantity', $input)) {
             $this->required($input, 'targetQuantity', 'Hedef miktar')
-                 ->numeric($input, 'targetQuantity', 'Hedef miktar');
+                 ->numeric($input, 'targetQuantity', 'Hedef miktar')
+                 ->nonNegative($input, 'targetQuantity', 'Hedef miktar');
         }
 
         $this->maxLength($input, 'customer', 255, 'Musteri')

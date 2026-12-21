@@ -69,6 +69,16 @@ class Validator
         return $this;
     }
 
+    /** Sayi verildiyse eksi olamaz (miktar, hedef, kapasite). Bos gecerlidir; bicim numeric()'te. */
+    public function nonNegative(array $data, string $field, string $label): static
+    {
+        if (isset($data[$field]) && is_numeric($data[$field]) && (float) $data[$field] < 0
+            && !isset($this->errors[$field])) {
+            $this->errors[$field] = "$label eksi olamaz";
+        }
+        return $this;
+    }
+
     /** Tarih: 'YYYY-MM-DD'. Bos degilse bicim kontrol edilir. */
     public function date(array $data, string $field, string $label): static
     {
