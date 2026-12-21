@@ -63,8 +63,8 @@ export class TagList {
     // Yalnızca çipleri yenile. Input DOM'dan ÇIKARILMAZ — çıkarılırsa (innerHTML='')
     // odaklı input blur olur, blur handler değeri ikinci kez ekler (çift ekleme bug'ı).
     this.control.querySelectorAll('.fk-chip').forEach(c => c.remove());
-    this.tags.forEach((t, i) => {
-      const chip = node('span', 'fk-chip', esc(t));
+    this.tags.forEach((tag, i) => {   // "t" değil: içe aktarılan t() çeviri işlevini örter
+      const chip = node('span', 'fk-chip', esc(tag));
       const x = node('button', '', icon('close', 12));
       x.type = 'button'; x.setAttribute('aria-label', t('action.remove'));
       x.addEventListener('click', (e) => { e.stopPropagation(); this.remove(i); });
