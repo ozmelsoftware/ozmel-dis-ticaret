@@ -2761,3 +2761,12 @@ listelerinde listede olmayan eski değer `common.currentValue` ile gösterilir (
 | `proj.holidayRemoveTitle` | Tatil günü kaldırılsın mı? | Remove holiday? |
 | `proj.holidayRemoveBody` | {date} tatil listesinden çıkarılacak; projeksiyon bu günü iş günü sayacak. | {date} will be removed from the holidays; the projection will count it as a working day. |
 | `proj.holidayRemoved` | Tatil günü kaldırıldı | Holiday removed |
+
+### Kaydedilmemiş giriş koruması (22 Aralık, UI eksikleri — Üretim Girişi)
+
+| Anahtar | TR | EN |
+|---|---|---|
+| `leave.title` | Kaydedilmemiş girişler var | Unsaved entries |
+| `leave.body` | {n} satırdaki giriş henüz kaydedilmedi. Sayfadan çıkarsanız bu girişler kaybolur. | Entries in {n} row(s) are not saved yet. If you leave the page, they will be lost. |
+| `leave.confirm` | Kaydetmeden çık | Leave without saving |
+| `leave.stay` | Sayfada kal | Stay on page |

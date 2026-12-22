@@ -29,6 +29,7 @@ import { shiftRatio, shiftTarget, downtimeMinutes } from '../core/capacity.js';
 import { hk, setHk } from '../core/hesapKutusu.js';
 import { pageHead, flowStrip, howBox, rowMenu, alertRow, progressBar } from '../core/ui.js';
 import { icon } from '../core/icons.js';
+import { setLeaveGuard } from '../core/leaveGuard.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const api = resource('production');
@@ -110,16 +111,29 @@ export async function viewProduction(container) {
   const baseForm = (row) => row.rec ? recToForm(row.rec) : blankForm();
   const form = (row) => drafts.get(row.rk) || baseForm(row);
   const setDraft = (row, patch) => { drafts.set(row.rk, { ...form(row), ...patch }); };
+  const differs = (d, b) => Object.keys(b).some(k => String(d[k] ?? '') !== String(b[k] ?? ''));
   const isDirty = (row) => {
     const d = drafts.get(row.rk);
-    if (!d) return false;
-    const b = baseForm(row);
-    return Object.keys(b).some(k => String(d[k] ?? '') !== String(b[k] ?? ''));
+    return !!d && differs(d, baseForm(row));
+  };
+  // Kaydedilmemiş satır sayısı — bütün tarih ve vardiyalar (taslak anahtarı: iş emri|tarih|
+  // vardiya|kayıt id ya da "new"); kayıtla aynı olan taslak sayılmaz.
+  const dirtyCount = () => {
+    let n = 0;
+    for (const [rk, d] of drafts) {
+      const id = rk.slice(rk.lastIndexOf('|') + 1);
+      const rec = id === 'new' ? null : entries.find(e => String(e.id) === id);
+      if (differs(d, rec ? recToForm(rec) : blankForm())) n++;
+    }
+    return n;
   };
   const hasDt = (f) => !!(f.downtimeStart || f.downtimeEnd || f.downtimeReasonId);
 
   render();
   bindLang(container, render);
+  // Kaydedilmemiş giriş varken başka sayfaya geçmek ya da sekmeyi kapatmak önce sorar
+  // (eskiden girilen adetler uyarısız kayboluyordu).
+  if (canWrite) setLeaveGuard(container, dirtyCount);
   // Telefon/tablet ↔ masaüstü geçişi: aynı taslaklarla gövde yeniden çizilir. Ekrandan çıkılınca
   // (ya da ekran yeniden açılınca) dinleyici kendini kaldırır.
   if (mq) {

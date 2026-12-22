@@ -99,6 +99,7 @@
     import { initGlobalSearch } from './js/core/search.js';
     import { installHesapKutusu } from './js/core/hesapKutusu.js';
     import { toLogin } from './js/core/session.js';
+    import { confirmLeave } from './js/core/leaveGuard.js';
     // Oturum jetonu: giriş ekranı localStorage'a yazar; geliştirmede ?token= ile de gelebilir.
     const params = new URLSearchParams(location.search);
     window.SESSION_TOKEN = params.get('token') || localStorage.getItem('sessionToken') || '';
@@ -432,7 +433,16 @@
       if (e.persisted && !localStorage.getItem('sessionToken')) location.replace('login.html');
     });
 
+    // Kaydedilmemiş giriş koruması (ör. Üretim Girişi): adres değişmiş olsa da sayfa henüz
+    // değişmeden sorulur; "Sayfada kal" denirse adres eski haline döner (hashchange tetiklemez).
+    let shownHash = null, asking = false;
     async function route() {
+      if (asking) return;                       // soru açıkken gelen ikinci geçiş: cevap bekleniyor
+      if (shownHash !== null && location.hash !== shownHash) {
+        asking = true;
+        const ok = await confirmLeave().finally(() => { asking = false; });
+        if (!ok) { history.replaceState(null, '', shownHash || location.pathname); return; }
+      }
       setNav(false); // telefonda bağlantıya basınca açık menü kapansın
       let { key, params } = parseHash();
       // Bilinmeyen adres: önce adresi ilk sayfaya düzelt (hashchange tetiklemez), sonra
@@ -441,6 +451,7 @@
         key = FIRST_KEY;
         history.replaceState(null, '', '#' + FIRST_KEY);
       }
+      shownHash = location.hash;
       const m = BY_KEY[key];
       // Gidilen sayfanın üst grubu kapalı kaydedilmişse aç (kullanıcı sonra kapatabilir).
       if (!m.hidden && m.path[0]) {
@@ -479,7 +490,7 @@
           <div class="state-msg">${err && err.message ? err.message : err}</div></div>`;
       };
       try {
-        const mod = await import(`./js/modules/${m.file}?v=167`);
+        const mod = await import(`./js/modules/${m.file}?v=168`);
         // view fonksiyonu async — hatası sessiz kalmasın, ekranda göster.
         // params (ör. {id}) çapraz bağlantı odağı için modüle geçilir.
         const p = mod[m.fn](target, params);
