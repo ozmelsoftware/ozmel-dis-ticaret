@@ -18,6 +18,7 @@ import { icon } from './icons.js';
 
 // Etiketler string ya da () => string olabilir — canlı dil değişiminde yeniden çözülür.
 const lbl = (v) => (typeof v === 'function' ? v() : (v ?? ''));
+let fieldSeq = 0;   // alan kimlikleri (etiket ↔ alan, hata ↔ alan bağı) için sayaç
 
 // Lucide eye / eye-off — sifre goster/gizle dugmesi (tasarim sisteminde mevcut ikonlar).
 const EYE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -284,6 +285,8 @@ function buildField(f, value, markDirty, form) {
 
   const wrap = h('div', 'field');
   const label = h('label', '');
+  const fid = 'df-' + (++fieldSeq);
+  let ctl = null;   // etiketin bağlandığı kontrol (aşağıda tipe göre atanır)
   const paintLabel = () => { label.innerHTML = esc(lbl(f.label)) + (f.required ? ' <span class="req">*</span>' : ''); };
   paintLabel();
   wrap.appendChild(label);
@@ -298,12 +301,14 @@ function buildField(f, value, markDirty, form) {
     // panelini açmak otomatik doldurmayı tetiklemez (yalnız kullanıcı seçimi).
     fk.onChange((val) => { markDirty(); f.onChange?.(val); });
     wrap.appendChild(fk.el);
+    ctl = fk.control;
     read = () => fk.getValue();
   } else if (f.type === 'tags') {
     const tl = f.tags;
     if (value != null) tl.setValue(value);
     tl.onChange(markDirty);
     wrap.appendChild(tl.el);
+    ctl = tl.input;
     read = () => tl.getValue();
   } else if (f.type === 'component') {
     // Modülün sağladığı özel alt-editör: { el, getValue(), setValue?(), onChange?() }.
@@ -311,6 +316,9 @@ function buildField(f, value, markDirty, form) {
     if (value != null && c.setValue) c.setValue(value);
     c.onChange?.(markDirty);
     wrap.appendChild(c.el);
+    // Bileşenin kendisi tek bir alan ise (ör. Satın Alma "Malzeme Adı", "Birim") etiket ona bağlanır;
+    // karmaşık bileşen (ölçüm tablosu vb.) isterse c.labelTarget verir.
+    ctl = c.labelTarget || (/^(INPUT|SELECT|TEXTAREA)$/.test(c.el.tagName) ? c.el : null);
     read = () => c.getValue();
   } else if (f.type === 'bool') {
     const seg = h('div', 'seg');
@@ -326,14 +334,15 @@ function buildField(f, value, markDirty, form) {
       seg.appendChild(opt);
     }
     seg.addEventListener('change', markDirty);
+    seg.setAttribute('role', 'radiogroup');
     wrap.appendChild(seg);
+    ctl = seg;
     extraRelabel = () => { for (const [span, key] of boolSpans) span.textContent = t(key); };
     read = () => Number(form.querySelector(`input[name="${cssEsc(f.name)}"]:checked`)?.value ?? 0);
   } else if (f.type === 'select' && f.seg) {
     // Düğmeli seçim: az seçenekli select (ör. malzeme tipi). Boş değerli seçenek ("— seçin —") yok.
     const seg = h('div', 'seg seg-fill');
     seg.setAttribute('role', 'radiogroup');
-    seg.setAttribute('aria-label', lbl(f.label));
     for (const o of (f.options || []).filter(o => String(o.value) !== '')) {
       const opt = h('label', 'seg-opt');
       opt.innerHTML = `<input type="radio" name="${esc(f.name)}" value="${esc(String(o.value))}"${String(value ?? '') === String(o.value) ? ' checked' : ''}> `;
@@ -344,6 +353,7 @@ function buildField(f, value, markDirty, form) {
     }
     seg.addEventListener('change', markDirty);
     wrap.appendChild(seg);
+    ctl = seg;
     read = () => form.querySelector(`input[name="${cssEsc(f.name)}"]:checked`)?.value ?? '';
   } else if (f.type === 'select') {
     const sel = h('select', 'input');
@@ -355,12 +365,14 @@ function buildField(f, value, markDirty, form) {
     }
     sel.addEventListener('change', markDirty);
     wrap.appendChild(sel);
+    ctl = sel;
     read = () => sel.value;
   } else if (f.type === 'textarea') {
     const ta = h('textarea', 'input');
     ta.value = value ?? '';
     ta.addEventListener('input', markDirty);
     wrap.appendChild(ta);
+    ctl = ta;
     read = () => ta.value.trim();   // baştaki/sondaki boşlukları kırp
   } else if (f.type === 'password') {
     // Göster/gizle düğmeli şifre alanı. Varsayılan gizli; panel kapanınca temizlenir.
@@ -389,6 +401,7 @@ function buildField(f, value, markDirty, form) {
     extraRelabel = paint;   // dil değişince aria-label/title güncellensin
     pw.append(inp, toggle);
     wrap.appendChild(pw);
+    ctl = inp;
     read = () => inp.value;   // şifre KIRPILMAZ — boşluk anlamlı olabilir
     clear = () => { inp.value = ''; inp.type = 'password'; paint(); };
   } else if (f.type === 'phone') {
@@ -404,6 +417,7 @@ function buildField(f, value, markDirty, form) {
     inp.addEventListener('input', markDirty);
     attachPhoneFormat(inp);                  // canlı biçimlendirme
     wrap.appendChild(inp);
+    ctl = inp;
     read = () => normalizePhone(inp.value);  // yalnız rakam (TR 90 önekli)
   } else {
     const inp = document.createElement('input');
@@ -414,14 +428,40 @@ function buildField(f, value, markDirty, form) {
     inp.value = value ?? '';
     inp.addEventListener('input', markDirty);
     wrap.appendChild(inp);
+    ctl = inp;
     read = () => inp.value.trim();   // baştaki/sondaki boşlukları kırp
   }
 
   const helpEl = f.help ? h('small', 'text-muted', esc(lbl(f.help))) : null;
-  if (helpEl) wrap.appendChild(helpEl);
+  if (helpEl) { helpEl.id = fid + '-h'; wrap.appendChild(helpEl); }
   const errEl = h('span', 'field-error');
+  errEl.id = fid + '-e';
   errEl.style.display = 'none';
   wrap.appendChild(errEl);
+
+  // Etiket ↔ alan bağı: ekran okuyucu alanın adını okur, etikete tıklayınca imleç alana gider.
+  // Yerel alan (input/select/textarea) for= ile; FK kutusu ve düğmeli seçim aria-labelledby ile
+  // (bunlarda tıklama odağı elle taşır). Yardım ve hata yazısı aria-describedby ile bağlanır.
+  const describe = (withErr) => {
+    if (!ctl) return;
+    const ids = [helpEl && helpEl.id, withErr && errEl.id].filter(Boolean).join(' ');
+    if (ids) ctl.setAttribute('aria-describedby', ids); else ctl.removeAttribute('aria-describedby');
+  };
+  if (ctl) {
+    const native = /^(INPUT|SELECT|TEXTAREA)$/.test(ctl.tagName);
+    if (native) {
+      if (!ctl.id) ctl.id = fid;
+      label.htmlFor = ctl.id;
+    } else {
+      label.id = fid + '-l';
+      ctl.setAttribute('aria-labelledby', label.id);
+      label.addEventListener('click', () => {
+        if (ctl.getAttribute('role') === 'radiogroup') (ctl.querySelector('input:checked') || ctl.querySelector('input'))?.focus();
+        else ctl.focus();
+      });
+    }
+    describe(false);
+  }
 
   return {
     read,
@@ -435,8 +475,14 @@ function buildField(f, value, markDirty, form) {
       extraRelabel?.();   // bool Evet/Hayır, password göster/gizle ipuçları
     },
     focus: () => wrap.querySelector('input, textarea, select, .fk-control')?.focus(),
-    setError: (msg) => { wrap.classList.add('has-error'); errEl.textContent = msg; errEl.style.display = ''; },
-    clearError: () => { wrap.classList.remove('has-error'); errEl.textContent = ''; errEl.style.display = 'none'; }
+    setError: (msg) => {
+      wrap.classList.add('has-error'); errEl.textContent = msg; errEl.style.display = '';
+      ctl?.setAttribute('aria-invalid', 'true'); describe(true);
+    },
+    clearError: () => {
+      wrap.classList.remove('has-error'); errEl.textContent = ''; errEl.style.display = 'none';
+      ctl?.removeAttribute('aria-invalid'); describe(false);
+    }
   };
 }
 

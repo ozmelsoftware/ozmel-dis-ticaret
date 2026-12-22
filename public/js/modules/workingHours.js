@@ -82,10 +82,11 @@ export async function viewWorkingHours(container) {
       for (const [key, labelKey] of items) {
         const field = document.createElement('div');
         field.className = 'field';
-        field.innerHTML = `<label>${esc(t(labelKey))}</label>`;
+        field.innerHTML = `<label for="wh-${esc(key)}">${esc(t(labelKey))}</label>`;   // etiket alana bağlı
         const inp = document.createElement('input');
         inp.className = 'input';
         inp.type = 'time';
+        inp.id = 'wh-' + key;
         inp.dataset.key = key;
         inp.value = data[key] || '';
         if (!canWrite) inp.disabled = true;

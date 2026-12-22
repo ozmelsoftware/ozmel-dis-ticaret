@@ -31,6 +31,10 @@ export class FkSelect {
     this.control = document.createElement('div');
     this.control.className = 'fk-control';
     this.control.tabIndex = 0;
+    // Ekran okuyucu için seçim kutusu: adı çekmecede aria-labelledby ile etiketten gelir.
+    this.control.setAttribute('role', 'combobox');
+    this.control.setAttribute('aria-haspopup', 'listbox');
+    this.control.setAttribute('aria-expanded', 'false');
     this.el.appendChild(this.control);
 
     this.control.addEventListener('click', () => this.open());
@@ -93,6 +97,7 @@ export class FkSelect {
   async open() {
     if (this.pop) return;
     this.control.classList.add('open');
+    this.control.setAttribute('aria-expanded', 'true');
     this.pop = node('div', 'fk-pop');
     const searchWrap = node('div', 'fk-search');
     this.search = document.createElement('input');
@@ -129,6 +134,7 @@ export class FkSelect {
     this.pop = null;
     this.active = -1;
     this.control.classList.remove('open');
+    this.control.setAttribute('aria-expanded', 'false');
     document.removeEventListener('click', this._onDocClick);
   }
 

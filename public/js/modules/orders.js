@@ -486,25 +486,25 @@ export async function viewOrders(container, params) {
     bd.innerHTML = `<div class="uo-modal uo-modal-md" role="dialog" aria-modal="true" aria-labelledby="uo-f-title">
       <div class="uo-modal-head"><span class="uo-modal-title" id="uo-f-title">${esc(t(editing ? 'uo.editTitle' : 'uo.newTitle'))}</span>${closeBtn()}</div>
       <div class="uo-modal-body">
-        <div class="field"><label>${esc(t('field.product'))} <span class="req">*</span></label><div id="uo-f-product"></div></div>
+        <div class="field"><label id="uo-f-product-l">${esc(t('field.product'))} <span class="req">*</span></label><div id="uo-f-product"></div></div>
         <div id="uo-f-preview" class="uo-preview"></div>
-        <div class="field"><label>${esc(t('field.targetQuantity'))} <span class="req">*</span></label>
+        <div class="field"><label for="uo-f-qty">${esc(t('field.targetQuantity'))} <span class="req">*</span></label>
           <input type="number" step="any" class="input mono" id="uo-f-qty" value="${esc(row?.targetQuantity ?? '')}"></div>
         <div class="uo-frow">
-          <div class="field"><label>${esc(t('field.startDate'))}</label><input type="date" class="input mono" id="uo-f-start" value="${esc(row?.startDate || '')}"></div>
-          <div class="field"><label>${esc(t('field.requestedShipDate'))}</label><input type="date" class="input mono" id="uo-f-due" value="${esc(row?.requestedDeliveryDate || '')}"></div>
+          <div class="field"><label for="uo-f-start">${esc(t('field.startDate'))}</label><input type="date" class="input mono" id="uo-f-start" value="${esc(row?.startDate || '')}"></div>
+          <div class="field"><label for="uo-f-due">${esc(t('field.requestedShipDate'))}</label><input type="date" class="input mono" id="uo-f-due" value="${esc(row?.requestedDeliveryDate || '')}"></div>
         </div>
         <div class="uo-frow">
-          <div class="field"><label>${esc(t('field.source'))}</label>
+          <div class="field"><label for="uo-f-source">${esc(t('field.source'))}</label>
             <select class="input" id="uo-f-source">
               <option value="uretim"${(row?.source || 'uretim') === 'uretim' ? ' selected' : ''}>${esc(t('src.uretim'))}</option>
               <option value="stok"${row?.source === 'stok' ? ' selected' : ''}>${esc(t('src.stok'))}</option>
               ${row?.source === 'satis' ? `<option value="satis" selected>${esc(t('src.satis'))}</option>` : ''}
             </select></div>
-          <div class="field"><label>${esc(t('field.status'))}</label>
+          <div class="field"><label for="uo-f-status">${esc(t('field.status'))}</label>
             <select class="input" id="uo-f-status">${statusOpts.map(s => `<option value="${esc(s)}"${(row?.status || statuses[0]) === s ? ' selected' : ''}>${esc(tStatus(s))}</option>`).join('')}</select></div>
         </div>
-        <div class="field"><label>${esc(t('field.note'))}</label><input type="text" class="input" id="uo-f-note" value="${esc(row?.note || '')}"></div>
+        <div class="field"><label for="uo-f-note">${esc(t('field.note'))}</label><input type="text" class="input" id="uo-f-note" value="${esc(row?.note || '')}"></div>
         <div class="uo-form-err" id="uo-f-err" role="alert" hidden></div>
       </div>
       <div class="uo-modal-foot">
@@ -518,6 +518,9 @@ export async function viewOrders(container, params) {
 
     const productFk = new FkSelect({ source: products.source, rows: products.rows, value: row?.productCodeId ?? null, placeholder: t('ord.selectProduct') });
     bd.querySelector('#uo-f-product').appendChild(productFk.el);
+    // Ürün etiketi FK kutusuna bağlı (ekran okuyucu adı okur; etikete tıklayınca kutu odaklanır).
+    productFk.control.setAttribute('aria-labelledby', 'uo-f-product-l');
+    bd.querySelector('#uo-f-product-l').addEventListener('click', () => productFk.focus());
     const preview = bd.querySelector('#uo-f-preview');
     const paintPreview = () => {
       const pid = productFk.getValue();
