@@ -2048,8 +2048,8 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   /* dokunma hedefi: menu baglantilari en az 44px */
   .sidebar-nav a, .sidebar-nav .disabled { height: 44px; }
 
-  /* Üst bar (tasarım, telefon): ☰ · logo · arama simgesi · avatar. Dil ve çıkış menünün
-     başına taşınır (.nav-account). */
+  /* Üst bar (tasarım, telefon): ☰ · logo · arama simgesi · avatar. Dil ve çıkış açılan menünün
+     altına taşınır (.nav-account). */
   .topbar { height: 56px; padding: 0 6px; gap: 2px; }
   .topbar-logo { display: block; height: 22px; width: auto; margin-left: 2px; flex: none; }
   .topsearch { flex: none; margin-left: auto; width: 44px; height: 44px; padding: 0; justify-content: center;
@@ -2060,8 +2060,10 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .topbar .user { min-width: 44px; min-height: 44px; justify-content: center; }
   .crumb { font-size: 12.5px; gap: 6px; margin-bottom: 10px; }
 
-  /* Açılan menünün başı: kullanıcı, rol, dil, çıkış (tasarım: Mobil-Menu) */
-  .nav-account { display: block; flex: none; padding: 16px 16px 14px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  /* Açılan menünün altı: kullanıcı, rol, dil, çıkış — menü bağlantıları üstte kayar, bu blok
+     çekmecenin dibinde sabit kalır (22 Aralık, kullanıcı isteği; tasarımda menünün başındaydı) */
+  .nav-account { display: block; flex: none; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(255,255,255,.12); }
   .nav-user { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .nav-user .avatar { width: 40px; height: 40px; font-size: 17px; }
   .nav-user b { display: block; font-weight: 600; font-size: 15px; }

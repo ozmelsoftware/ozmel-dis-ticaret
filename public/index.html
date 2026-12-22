@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Özmel</title>
   <!-- ?v: onbellek kirici. app.css/modul degisince artir (build/versiyonlama yok). -->
-  <link rel="stylesheet" href="css/app.css?v=139">
+  <link rel="stylesheet" href="css/app.css?v=140">
   <link rel="icon" type="image/svg+xml" href="img/ozmel-ikon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="apple-touch-icon" href="img/favicon-180.png">
@@ -48,7 +48,8 @@
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 244.558594 259.648438 L 244.558594 240.191406 L 257.570312 240.191406 L 257.570312 245.46875 L 251.417969 245.46875 L 251.417969 247.347656 L 257 247.347656 L 257 252.355469 L 251.417969 252.355469 L 251.417969 254.367188 L 257.730469 254.367188 L 257.730469 259.648438 Z M 244.558594 259.648438 " />
 <path xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M 260.558594 259.648438 L 260.558594 240.191406 L 267.550781 240.191406 L 267.550781 253.335938 L 274.363281 253.335938 L 274.363281 259.648438 Z M 260.558594 259.648438 " />
 </g></svg><button class="nav-hide" id="nav-hide" type="button" aria-controls="sidebar" aria-expanded="true">«</button></div>
-      <!-- Telefonda (≤900px) açılan menünün başı: kullanıcı, dil, çıkış (yeni tasarım; masaüstünde gizli) -->
+      <nav class="sidebar-nav" id="nav"></nav>
+      <!-- Telefonda (≤900px) açılan menünün altı: kullanıcı, dil, çıkış (masaüstünde gizli) -->
       <div class="nav-account">
         <div class="nav-user"><span class="avatar" id="nav-avatar">?</span>
           <span><b id="nav-user-name">—</b><span class="nav-role" id="nav-role"></span></span></div>
@@ -60,7 +61,6 @@
           <button class="logout" id="nav-logout" type="button"><span class="logout-label"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M14 17l5-5-5-5"/><path d="M19 12H8"/></svg></button>
         </div>
       </div>
-      <nav class="sidebar-nav" id="nav"></nav>
     </aside>
     <main class="main">
       <!-- Üst bar (yeni tasarım): solda geniş arama, sağda dil · kullanıcı · çıkış. Konum satırı
