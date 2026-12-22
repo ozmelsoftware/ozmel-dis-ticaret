@@ -2462,6 +2462,14 @@ input.gkr-scell { text-align: right; font-family: var(--font-mono); }
   .rmenu-i { min-height: 44px; }
   .btn-ico, .btn-sm.btn-ico { width: 44px; min-height: 44px; }
   .rows-ed .row-x { min-width: 44px; min-height: 44px; }
+  /* Dokunma hedefi en az 44px (telefon/tablet; fareyle değişmez): ortak düğme, küçük düğme,
+     alan, düğmeli seçim. Tek tek ekran kuralları yerine bütün ekranlara ortak taban. */
+  .btn, .btn-sm, .input, .seg-opt { min-height: 44px; }
+  .rows-ed .input, .rows-ed .fk-control { min-height: 44px; }
+  .cap-mstat-row { min-height: 44px; }
+  /* Satır içi metin düğmesi (İş Emirleri kartında adım adı): görünüm aynı, dokunma alanı büyür */
+  .wo-sbtn { position: relative; }
+  .wo-sbtn::after { content: ""; position: absolute; inset: -12px -6px; }
 }
 /* Satıra tıklamak ayrıntıyı / düzenlemeyi açar */
 .table tbody tr.row-click { cursor: var(--imlec-el); }
