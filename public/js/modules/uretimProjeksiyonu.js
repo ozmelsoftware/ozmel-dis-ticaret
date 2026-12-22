@@ -5,7 +5,7 @@
 // makine dağılımını açar. Makine doluluğu ve tatil günleri katlanır kutularda.
 // Hammadde uyarıları KAPSAM DIŞI (Faz 2 stok).
 import { resource, request, ApiError } from '../core/api.js';
-import { errorState, emptyState, esc } from '../core/states.js';
+import { errorState, emptyState, esc, confirmDialog } from '../core/states.js';
 import { toast } from '../core/toast.js';
 import { loadLookup, mapNamed, mapProduct } from '../core/lookups.js';
 import { t, bindLang } from '../core/i18n.js';
@@ -330,12 +330,15 @@ export async function viewUretimProjeksiyonu(container) {
     a.aday.forEach(c => { yeni[c.key] = top > 0 ? c.capT / top * 100 : 0; });
     kararKaydet(orderId, sira, yeni);
   }
+  // Kaldırma/sıfırlama önce onay sorar ve sonucu bildirir (diğer silmelerle aynı).
   async function dagilimSifirla(orderId, sira) {
     const k = projeksiyonDagilimKaydi(decisions, orderId, sira); if (!k) return;
+    if (!await confirmDialog({ title: t('proj.resetTitle'), body: t('proj.resetBody'), confirmLabel: t('proj.toDefault'), danger: true })) return;
     try {
       await decApi.remove(k.id);
       decisions = decisions.filter(x => x.id !== k.id);
       render();
+      toast(t('proj.resetDone'), 'success');
     } catch (err) { toast(err instanceof ApiError ? err.message : t('err.GENERIC'), 'danger'); }
   }
   async function tatilEkle() {
@@ -350,10 +353,16 @@ export async function viewUretimProjeksiyonu(container) {
     } catch (err) { toast(err instanceof ApiError ? err.message : t('err.GENERIC'), 'danger'); }
   }
   async function tatilKaldir(id) {
+    const h = holidays.find(x => x.id === id); if (!h) return;
+    const ok = await confirmDialog({ title: t('proj.holidayRemoveTitle'),
+      body: t('proj.holidayRemoveBody', { date: fmtDateTR(h.date) + (h.note ? ' · ' + h.note : '') }),
+      confirmLabel: t('proj.remove'), danger: true });
+    if (!ok) return;
     try {
       await holApi.remove(id);
-      holidays = holidays.filter(h => h.id !== id);
+      holidays = holidays.filter(x => x.id !== id);
       render();
+      toast(t('proj.holidayRemoved'), 'success');
     } catch (err) { toast(err instanceof ApiError ? err.message : t('err.GENERIC'), 'danger'); }
   }
 

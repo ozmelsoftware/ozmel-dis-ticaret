@@ -2747,3 +2747,17 @@ listelerinde listede olmayan eski değer `common.currentValue` ile gösterilir (
 | `fmt.min` | {n} dk | {n} min |
 | `fmt.hr` | {n} sa | {n} h |
 | `common.currentValue` | {v} (mevcut) | {v} (current) |
+
+### Üretim Planı ve Projeksiyon — silme onayı ve bildirim (22 Aralık, UI eksikleri)
+
+| Anahtar | TR | EN |
+|---|---|---|
+| `mp.removeTitle` | Plandan çıkarılsın mı? | Remove from plan? |
+| `mp.removeBody` | {cell} · {job} plandan çıkarılacak. | {cell} · {job} will be removed from the plan. |
+| `mp.removed` | Plandan çıkarıldı | Removed from plan |
+| `proj.resetTitle` | Varsayılan dağılıma dönülsün mü? | Return to the default split? |
+| `proj.resetBody` | Bu aşama için elle girilen dağılım silinecek. | The split entered by hand for this stage will be deleted. |
+| `proj.resetDone` | Varsayılan dağılıma dönüldü | Returned to the default split |
+| `proj.holidayRemoveTitle` | Tatil günü kaldırılsın mı? | Remove holiday? |
+| `proj.holidayRemoveBody` | {date} tatil listesinden çıkarılacak; projeksiyon bu günü iş günü sayacak. | {date} will be removed from the holidays; the projection will count it as a working day. |
+| `proj.holidayRemoved` | Tatil günü kaldırıldı | Holiday removed |

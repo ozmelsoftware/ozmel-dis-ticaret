@@ -14,7 +14,7 @@
 
 import { resource, request } from '../core/api.js';
 import { toast } from '../core/toast.js';
-import { errorState, emptyState, esc } from '../core/states.js';
+import { errorState, emptyState, esc, confirmDialog } from '../core/states.js';
 import { loadLookup, mapProduct, mapNamed } from '../core/lookups.js';
 import { t, getLang, bindLang } from '../core/i18n.js';
 import { netWorkMinutes, resolveCapacity } from '../core/capacity.js';
@@ -437,13 +437,37 @@ export async function viewMachinePlans(container) {
       <div class="field"><label for="${uid}-q">${esc(t('mp.popQty'))}</label>
         <input id="${uid}-q" class="input mono" type="number" step="any" min="0" inputmode="decimal" aria-describedby="${uid}-h">
         <span class="mp-pop-hint" id="${uid}-h"></span></div>
+      <div class="mp-pop-err" role="alert" hidden></div>
       <div class="mp-pop-acts">
         ${plan ? `<button type="button" class="btn btn-ghost btn-sm mp-pop-del">${esc(t('mp.removeFromPlan'))}</button>` : ''}
-        <span class="mp-sp"></span>
-        <button type="button" class="btn btn-sm" data-x>${esc(t('action.cancel'))}</button>
-        <button type="submit" class="btn btn-primary btn-sm">${esc(t(plan ? 'action.save' : 'mp.addToPlan'))}</button>
+        <span class="mp-pop-btns">
+          <button type="button" class="btn btn-sm" data-x>${esc(t('action.cancel'))}</button>
+          <button type="submit" class="btn btn-primary btn-sm">${esc(t(plan ? 'action.save' : 'mp.addToPlan'))}</button>
+        </span>
       </div>`;
     const sel = p.querySelector('select'), qty = p.querySelector('input'), hint = p.querySelector('.mp-pop-hint');
+    const errBox = p.querySelector('.mp-pop-err'), saveBtn = p.querySelector('[type="submit"]');
+    const saveLabel = saveBtn.textContent;
+    // Kayıt/silme sürerken pencere açık ve kilitli kalır; hata olursa açık kalıp hatayı içinde gösterir
+    // (eskiden pencere istek gitmeden kapanıyor, hata olursa seçilen iş emri ve adet kayboluyordu).
+    const lock = (on) => {
+      p.querySelectorAll('button, select, input').forEach(x => { x.disabled = on; });
+      saveBtn.textContent = on ? t('action.saving') : saveLabel;
+    };
+    const showErr = (msg) => { errBox.textContent = msg; errBox.hidden = !msg; };
+    // Sonuç: başarı → kapat, bildir, yenile. Çakışma (başkası değiştirdi) → kapat, eski akış.
+    // Diğer hata → pencere açık, hata içinde; pencere bu arada kapatıldıysa bildirim.
+    const finish = async (run, okMsg) => {
+      showErr(''); lock(true);
+      try { await run(); }
+      catch (err) {
+        if (pop?.el !== p || err?.status === 409 || err?.code === 'STALE') { if (pop?.el === p) closePop(); onError(err); return; }
+        lock(false); showErr(err?.message || t('err.GENERIC')); return;
+      }
+      if (pop?.el === p) closePop();
+      toast(okMsg, 'success');
+      await reload().catch(onError);
+    };
     sel.value = plan ? (plan.workOrderId ? 'wo:' + plan.workOrderId : 'pr:' + plan.productCodeId) : '';
     if (sel.selectedIndex < 0) sel.value = '';
     qty.value = plan?.targetQuantity != null ? String(plan.targetQuantity) : '';
@@ -491,14 +515,26 @@ export async function viewMachinePlans(container) {
         if (!wo) return;
         f = { productCodeId: wo.productCodeId, workOrderId: wo.id, targetQuantity: q };
       } else f = { productCodeId: Number(v.slice(3)), workOrderId: null, targetQuantity: q };
-      closePop();
-      persist(wc, date, f);
+      finish(() => persist(wc, date, f), t('toast.saved'));
     });
     p.querySelector('[data-x]').addEventListener('click', () => closePop(true));
-    p.querySelector('.mp-pop-del')?.addEventListener('click', () => { closePop(); removeCell(wc, date); });
+    // Plandan çıkar: diğer bütün silmeler gibi önce onay (eskiden hücre sorusuz boşalıyordu).
+    p.querySelector('.mp-pop-del')?.addEventListener('click', async (e) => {
+      const delBtn = e.currentTarget;
+      const job = plan.workOrderId && woById.get(plan.workOrderId) ? woLabel(woById.get(plan.workOrderId))
+        : (products.byId.get(plan.productCodeId)?.code || '#' + plan.productCodeId);
+      const ok = await confirmDialog({ title: t('mp.removeTitle'), body: t('mp.removeBody', { cell: title, job }),
+        confirmLabel: t('mp.removeFromPlan'), danger: true });
+      if (pop?.el !== p) return;                 // onay sırasında pencere kapandıysa bir şey yapma
+      if (!ok) { delBtn.focus(); return; }
+      finish(() => removeCell(wc, date), t('mp.removed'));
+    });
     p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(true); } });
 
-    const onDown = (e) => { if (!p.contains(e.target) && !anchor.contains(e.target)) closePop(); };
+    const onDown = (e) => {
+      if (p.contains(e.target) || anchor.contains(e.target) || e.target.closest?.('.dialog-backdrop')) return;
+      closePop();
+    };
     const onResize = () => closePop();
     document.addEventListener('pointerdown', onDown, true);
     window.addEventListener('resize', onResize);
@@ -531,30 +567,25 @@ export async function viewMachinePlans(container) {
     return `${code} · ${woLabel(wo)} (${t('mp.remainingWord')} ${fmtTr(remaining(wo))})`;
   }
 
-  // --- kaydetme (upsert / sil) ---
+  // --- kaydetme (upsert / sil): yalnız istek; sonuç, bildirim ve yenileme pencerede (finish) ---
   async function persist(wc, date, f) {
     const existing = planFor(wc, date);
-    try {
-      if (existing) {
-        await api.update(existing.id, {
-          date, workCenterId: wc, productCodeId: f.productCodeId,
-          workOrderId: f.workOrderId ?? null, targetQuantity: f.targetQuantity ?? null,
-          note: existing.note ?? '', updatedAt: existing.updatedAt,
-        });
-      } else {
-        await api.create({
-          date, workCenterId: wc, productCodeId: f.productCodeId,
-          workOrderId: f.workOrderId ?? null, targetQuantity: f.targetQuantity ?? null, note: '',
-        });
-      }
-      await reload();
-    } catch (err) { onError(err); }
+    if (existing) {
+      await api.update(existing.id, {
+        date, workCenterId: wc, productCodeId: f.productCodeId,
+        workOrderId: f.workOrderId ?? null, targetQuantity: f.targetQuantity ?? null,
+        note: existing.note ?? '', updatedAt: existing.updatedAt,
+      });
+    } else {
+      await api.create({
+        date, workCenterId: wc, productCodeId: f.productCodeId,
+        workOrderId: f.workOrderId ?? null, targetQuantity: f.targetQuantity ?? null, note: '',
+      });
+    }
   }
   async function removeCell(wc, date) {
     const existing = planFor(wc, date);
-    if (!existing) return;
-    try { await api.remove(existing.id); await reload(); }
-    catch (err) { onError(err); }
+    if (existing) await api.remove(existing.id);
   }
   function onError(err) {
     // Çakışma sadeleştirilmiş: 409 STALE → uyarı + yeniden yükle (kişi/saat, fark YOK).

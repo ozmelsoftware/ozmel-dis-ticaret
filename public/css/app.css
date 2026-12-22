@@ -836,6 +836,10 @@ button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-
 .mp-pop-hint { display: block; margin-top: 5px; font-size: 12px; color: var(--color-muted); }
 .mp-pop-hint.over { color: var(--color-danger); }
 .mp-pop-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Vazgeç + Kaydet birlikte sağda; sığmazsa ikisi birlikte alt satıra geçer (Kaydet tek kalmasın) */
+.mp-pop-btns { display: flex; gap: 8px; margin-left: auto; }
+.mp-pop-err { font-size: 13px; color: var(--color-danger); border: 1px solid var(--color-danger);
+  background: var(--color-danger-fill); padding: 8px 12px; }
 .mp-pop-del { color: var(--color-danger); padding-inline: 8px; }
 .mp-pop-del:hover:not(:disabled) { background: var(--color-danger-fill); }
 /* nasıl okunur: renk anahtarı */
