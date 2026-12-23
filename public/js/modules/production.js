@@ -329,12 +329,38 @@ export async function viewProduction(container) {
   function nameHtml(row, x) {
     const prod = products.byId.get(row.plan.productCodeId);
     const sub = [
-      prod?.code ? `<span class="mono" title="${esc(prod.name || '')}">${esc(prod.code)}</span>` : '',
       esc(ops.label(x.wo.operationId)),
       `<span class="mono">${esc(woLabel(x.wo))}</span>`,
     ].filter(Boolean).join(' · ');
-    return `<b class="ug-mname">${esc(centers.label(row.plan.workCenterId))}</b><span class="cell-sub">${sub}</span><span class="ug-chips">${chipsHtml(row)}</span>`;
+    // Malzeme: kod + tanım (23 Aralık — önce yalnız kod vardı, tanım ipucundaydı)
+    const malz = prod?.code
+      ? `<span class="cell-sub ug-mat"><span class="mono">${esc(prod.code)}</span>${prod.name ? ` <span class="ug-mat-n" title="${esc(prod.name)}">${esc(prod.name)}</span>` : ''}</span>`
+      : '';
+    return `<b class="ug-mname">${esc(centers.label(row.plan.workCenterId))}</b>${malz}<span class="cell-sub">${sub}</span><span class="ug-chips">${shiftDoneHtml(row)}${chipsHtml(row)}</span>`;
   }
+
+  // Bu iş emrine bugün Sabah / Öğleden Sonra zaten giriş yapılmış mı (23 Aralık): küçük işaret,
+  // giren "tekrar girmem gerekir mi" diye bakmasın. Satırın kendi kaydı sayılmaz (başka operatör
+  // ya da diğer vardiya). Toplam vardiya hedefine ulaştıysa yeşil ✓, altındaysa sarı "hedef altı".
+  function shiftDoneHtml(row) {
+    const out = [];
+    for (const sh of SHIFTS) {
+      const recs = entries.filter(e => e.workOrderId === row.plan.workOrderId && e.date === date && e.shift === sh
+        && (!row.rec || e.id !== row.rec.id));
+      if (!recs.length) continue;
+      const adet = recs.reduce((s, e) => s + (Number(e.actualQuantity) || 0), 0);
+      const hedefli = recs.filter(e => e.targetQuantity != null);
+      const hedef = hedefli.reduce((s, e) => s + (Number(e.targetQuantity) || 0), 0);
+      const alti = hedefli.length > 0 && adet < hedef;
+      const txt = alti
+        ? t('ug.woShiftDoneLow', { s: t('shift.' + sh), n: fmtTr(adet), h: fmtTr(hedef) })
+        : t('ug.woShiftDone', { s: t('shift.' + sh), n: fmtTr(adet) });
+      const ipucu = recs.map(e => [fmtTr(e.actualQuantity), e.operatorId ? opLabel(e.operatorId) : ''].filter(Boolean).join(' · ')).join('\n');
+      out.push(`<span class="ug-chip ${alti ? 'wa' : 'ok'}"><span class="ug-chip-b" title="${esc(ipucu)}">${esc(txt)}</span></span>`);
+    }
+    return out.join('');
+  }
+  function opLabel(id) { const o = operators.rows.find(x => x.id === id); return o ? (o.name || o.code || '') : ''; }
 
   function chipsHtml(row) {
     const f = form(row);
@@ -458,7 +484,7 @@ export async function viewProduction(container) {
       bar.querySelector('.ug-save')?.addEventListener('click', () => save(row, box));
     }
     const chips = box.querySelector('.ug-chips');
-    chips.innerHTML = chipsHtml(row);
+    chips.innerHTML = shiftDoneHtml(row) + chipsHtml(row);
     chips.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openPanel(row, b.dataset.open)));
     chips.querySelector('[data-dt-clear]')?.addEventListener('click', () => {
       setDraft(row, { downtimeStart: '', downtimeEnd: '', downtimeReasonId: '' });

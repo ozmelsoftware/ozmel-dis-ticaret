@@ -1067,6 +1067,10 @@ button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-
 .ug-chip { display: inline-flex; align-items: center; max-width: 100%; border-radius: var(--r-xs);
   background: var(--color-neutral-100); color: var(--color-neutral-800); font-size: 12px; }
 .ug-chip.wa { background: var(--color-warning-fill); color: var(--color-warning-text); }
+.ug-chip.ok { background: var(--color-success-fill); color: var(--color-success-text); }
+/* malzeme kodu + tanımı (tanım uzunsa tek satırda kesilir, tamamı ipucunda) */
+.ug-mat { display: flex; gap: 6px; min-width: 0; }
+.ug-mat-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ug-chip-b { min-width: 0; max-width: 260px; padding: 3px 8px; border: 0; background: none; font: inherit; color: inherit;
   text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.ug-chip-b { cursor: var(--imlec-el); }
