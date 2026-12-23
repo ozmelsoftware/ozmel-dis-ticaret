@@ -194,3 +194,11 @@ Veri gerçekliği düşük olduğu için ekran başlangıçta seyrek olacak:
 - WIP bölümü 25 sipariş için çalışacak, rota tanımlı olanlarda dolu
 
 Bu beklenen. Ekranın işi veriyi göstermek, veriyi üretmek değil.
+
+## Karar — kalite onayı stok şartı değil (Oytun, 23.12.2026)
+
+Girişi yapılan malzeme giriş kalite kontrolünü beklemeden stokta sayılır. Yalnız kalite sonucu
+**Red** olan giriş stoğa girmez (önceki gibi talepten de düşer). "Kalite bekleyen" kalemi ve
+"Kalite onayı bekliyor" durumu yok. Bu belgedeki "yalnızca giriş kalite kontrolü geçmiş
+girişler" kuralı bununla değişti (`core/stokModel.js` approvedByRequest).
+
