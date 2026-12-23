@@ -1,11 +1,10 @@
 // _stokSonuc.js — Stok Durumu ve Yönetim Raporu'nun ortak "Sonuç" sınıflaması (yeni tasarım).
 // HESAP YOK: rakamlar core/stokModel.js'ten (hammaddeSatiri / yariMamulSatiri); burada yalnız
-// bugünkü rakamlar beş sonuca ayrılır (docs/yeni-tasarim-brief.md "Hesap farkları").
+// bugünkü rakamlar dört sonuca ayrılır (docs/yeni-tasarim-brief.md "Hesap farkları").
 
 // Sonuç → [etiket, rozet sınıfı, sıra]
 export const SONUC = {
   yetmez: ['stok.rShort', 'danger', 0],
-  kalite: ['stok.rQuality', 'warn', 1],
   satin: ['stok.rWait', 'warn', 1],
   yeter: ['stok.rOk', 'success', 2],
   yok: ['stok.rNone', 'neutral', 3],
@@ -13,9 +12,7 @@ export const SONUC = {
 
 /** Hammadde / satın alınan: Kalan < 0 → yetmez; stok tek başına yetmiyor → satin; gereken yok → yok. */
 export function stokSonucu(r) {
-  // kalite: stok tek başına yetmiyor ama eksik, girişi yapılmış ve kalite onayı bekleyen malzemeyle
-  // kapanıyor (23 Aralık) — "satın alma gelmeden yetmez" yerine "kalite onayı bekliyor".
-  return r.kalan < 0 ? 'yetmez' : r.stoklaYetmez ? (r.kaliteyleYeter ? 'kalite' : 'satin') : r.gerekli.toplam > 0 ? 'yeter' : 'yok';
+  return r.kalan < 0 ? 'yetmez' : r.stoklaYetmez ? 'satin' : r.gerekli.toplam > 0 ? 'yeter' : 'yok';
 }
 
 /** Yarı mamul: Kalan < 0 → yetmez; gereken yok → yok; diğerleri → yeter. */

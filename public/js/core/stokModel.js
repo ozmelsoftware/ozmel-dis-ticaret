@@ -131,10 +131,12 @@ export function createStokModel(data) {
     return 'Bekliyor';
   }
 
-  // — Onaylı gelen: kalite durumu Uygun olan girişler → request —
-  const approvedByRequest = new Map();   // requestId → onaylı miktar toplamı
+  // — Stoğa giren: girişi yapılan her miktar → request (23 Aralık, Oytun kararı: kalite onayı
+  //   stok için ŞART DEĞİL; giriş yapılınca stoğa girer). Yalnız kalite sonucu 'Red' olan giriş
+  //   (reddedilip iade edilen malzeme) stoğa girmez. Önceki kural: yalnız Kabul / Şartlı Kabul.
+  const approvedByRequest = new Map();   // requestId → stoğa giren miktar toplamı
   for (const rc of receipts) {
-    if (kaliteDurumu(rc.id) !== 'Uygun' || rc.purchaseRequestId == null) continue;
+    if (kaliteDurumu(rc.id) === 'Uygun Değil' || rc.purchaseRequestId == null) continue;
     approvedByRequest.set(rc.purchaseRequestId, (approvedByRequest.get(rc.purchaseRequestId) || 0) + (Number(rc.quantity) || 0));
   }
   const orderById = new Map(orders.map(o => [o.id, o]));
@@ -213,9 +215,10 @@ export function createStokModel(data) {
     return { toplam: Math.round(toplam * 100) / 100, detay };
   }
 
-  // — acikSatinalmaBilgisi (referans birebir, 24 Kasım) — talep edilip henüz stoğa girmemiş miktar:
-  //   yolda = talep − gelen (girişi yapılmış) miktar; kalite bekleyen = girişi yapılmış ama kalite
-  //   kontrolü Bekliyor (stokta sayılmıyor). Red girişler sayılmaz. Stok birimine (kg / adet) çevrilir.
+  // — acikSatinalmaBilgisi — talep edilip henüz gelmemiş miktar: yolda = talep − gelen (girişi
+  //   yapılmış) miktar. Kalite bekleyen kalemi yok (23 Aralık: giriş yapılınca stoğa girer).
+  //   Red girişler önceki gibi: talepten düşer (yolda değil) ama stoğa da girmez. Stok birimine
+  //   (kg / adet) çevrilir.
   const receiptsByRequest = new Map();   // requestId → girişler
   for (const rc of receipts) {
     if (rc.purchaseRequestId == null) continue;
@@ -229,28 +232,26 @@ export function createStokModel(data) {
     const cevir = (m, birim) => { const d = birimDonusum(m, birim, h); return kgBazli ? d.kg : d.adet; };
     const r2 = (n) => Math.round(n * 100) / 100;
     const qty = (list) => list.reduce((sum, rc) => sum + (Number(rc.quantity) || 0), 0);
-    let toplam = 0, kaliteToplam = 0;
+    let toplam = 0;
     const detay = [];
-    if (matId == null) return { toplam: 0, kalite: 0, detay };
+    if (matId == null) return { toplam: 0, detay };
     for (const req of requests) {
       if (req.materialCodeId !== matId) continue;
       const rcs = receiptsByRequest.get(req.id) || [];
       const gelen = qty(rcs);
-      const bekleyenKalite = qty(rcs.filter(rc => kaliteDurumu(rc.id) === 'Bekliyor'));
+      const bekleyenKalite = 0;   // 23 Aralık: girişi yapılan miktar zaten stokta
       const yolda = Math.max(0, (Number(req.quantity) || 0) - gelen);
       const ham = yolda + bekleyenKalite;
       if (ham <= 0.0005) continue;
       const v = cevir(ham, req.unit);
       if (!(v > 0.0005)) continue;
       toplam += v;
-      kaliteToplam += cevir(bekleyenKalite, req.unit) || 0;
       const o = req.orderId != null ? orderById.get(req.orderId) : null;
       detay.push({ miktar: r2(v), yolda: r2(cevir(yolda, req.unit)), kalite: r2(cevir(bekleyenKalite, req.unit)),
         tedarikci: req.supplier || '', beklenen: req.expectedDate || '', orderId: o ? o.id : null, siparis: o?.orderNo || '' });
     }
     detay.sort((a, b) => String(a.beklenen || '9999').localeCompare(String(b.beklenen || '9999')));
-    // kalite: toplam'ın girişi YAPILMIŞ ama kalite onayı bekleyen kısmı (yolda değil, fabrikada)
-    return { toplam: r2(toplam), kalite: r2(kaliteToplam), detay };
+    return { toplam: r2(toplam), detay };
   }
 
   // Hammadde / Satınalınan satırı (Stok tablosu ve Yönetim Raporu aynı rakamı gösterir).
@@ -262,10 +263,7 @@ export function createStokModel(data) {
     const satin = acikSatinalma(code);
     const kalan = Math.round((mevcut + satin.toplam - gerekli.toplam) * 100) / 100;
     const stoklaYetmez = (mevcut - gerekli.toplam) < -0.005;
-    // Girişi yapılmış, kalite onayı bekleyen miktarla yetiyor mu (23 Aralık) — öyleyse sorun
-    // satın almada değil kalite onayında; "istek gelmeden yetmez" denmez.
-    const kaliteyleYeter = stoklaYetmez && (mevcut + satin.kalite - gerekli.toplam) >= -0.005;
-    return { code, kgBazli, bilgi, mevcut, gerekli, satin, kalan, stoklaYetmez, kaliteyleYeter };
+    return { code, kgBazli, bilgi, mevcut, gerekli, satin, kalan, stoklaYetmez };
   }
 
   // Yarı Mamül satırı — kendi açık siparişlerinin son adımında üretilen − diğer ürünlerin ihtiyacı.
