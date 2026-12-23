@@ -181,7 +181,7 @@ export async function viewStok(container) {
   }
 
   function summaryHtml(rows, semi) {
-    const c = { yetmez: 0, satin: 0, yeter: 0, yok: 0 };
+    const c = { yetmez: 0, kalite: 0, satin: 0, yeter: 0, yok: 0 };
     rows.forEach(x => { c[x.sonuc]++; });
     const B = (tone, s) => `<b class="r-${tone}">${esc(s)}</b>`;
     const out = [`${esc(t('stok.sFrom', { n: rows.length }))} ${B('ok', t(semi ? 'stok.sSemiOk' : 'stok.sOk', { n: c.yeter }))}.`];
@@ -190,6 +190,7 @@ export async function viewStok(container) {
       const maxLate = late.reduce((mx, x) => Math.max(mx, x.lateDays), 0);
       out.push(B('wa', t('stok.sWait', { n: c.satin })) + (late.length ? ' — ' + esc(t('stok.sLate', { n: late.length, d: maxLate })) : '') + '.');
     }
+    if (!semi && c.kalite) out.push(B('wa', t('stok.sQuality', { n: c.kalite })) + '.');
     if (c.yetmez) out.push(semi ? B('da', t('stok.sSemiShort', { n: c.yetmez })) + '.'
       : `${B('da', t('stok.sShort', { n: c.yetmez }))}: ${esc(t('stok.sShortB'))}.`);
     if (c.yok) out.push(esc(t('stok.sNone', { n: c.yok })) + '.');
@@ -207,7 +208,7 @@ export async function viewStok(container) {
       ];
     }
     return [
-      `<div class="stok-how-lg">${[lg('yeter', 'stok.howOk'), lg('satin', 'stok.howWait'), lg('yetmez', 'stok.howShort'), lg('yok', 'stok.howNone')].join('')}</div>`,
+      `<div class="stok-how-lg">${[lg('yeter', 'stok.howOk'), lg('kalite', 'stok.howQuality'), lg('satin', 'stok.howWait'), lg('yetmez', 'stok.howShort'), lg('yok', 'stok.howNone')].join('')}</div>`,
       `<b>${esc(t('stok.howNegT'))}</b> ${esc(t('stok.howNeg'))}`,
       esc(t('stok.howRow')),
     ];

@@ -216,6 +216,7 @@ export async function viewYonetimRaporu(container, params = {}) {
     const yari = kat['Yarı Mamül'].map(code => ({ code, sonuc: yariSonucu(stok.yariMamulSatiri(code)) }));
     return {
       satin: ham.filter(x => x.sonuc === 'satin'),
+      kalite: ham.filter(x => x.sonuc === 'kalite'),
       yetmez: ham.filter(x => x.sonuc === 'yetmez'),
       neg: ham.filter(x => x.neg),
       yari: yari.filter(x => x.sonuc === 'yetmez'),
@@ -452,6 +453,7 @@ export async function viewYonetimRaporu(container, params = {}) {
     const z = stokSorunlari();
     const satir = (cls, label, html) => `<div class="yr-sl"><span class="status-badge ${cls}">${esc(label)}</span><span>${html}</span></div>`;
     const lines = [];
+    if (z.kalite.length) lines.push(satir('warn', t('stok.rQuality'), kodListe(z.kalite) + ' — ' + esc(t('yr.stQuality')) + '.'));
     if (z.satin.length) {
       const mx = z.satin.reduce((m, x) => Math.max(m, x.late), 0);
       lines.push(satir('warn', t('stok.rWait'), kodListe(z.satin) + ' — ' + esc(t('yr.stWait')) + (mx ? '; ' + esc(t('yr.stWaitLate', { d: mx })) : '') + '.'));
