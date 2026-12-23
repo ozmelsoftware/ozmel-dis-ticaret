@@ -53,7 +53,15 @@ final class MachinePlanController
             Response::invalid($v->errors());
         }
 
-        $id = $this->repo->create($this->columns($input));
+        try {
+            $id = $this->repo->create($this->columns($input));
+        } catch (\PDOException $e) {
+            // 061 uygulanmamissa eski (tarih, makine) tekilligi ikinci is emrini reddeder
+            if ($e->getCode() === '23000') {
+                Response::fail(409, 'Bu makineye bu gün ikinci iş emri eklenemedi: veritabanında 061 güncellemesi henüz yüklenmemiş.', 'DUPLICATE');
+            }
+            throw $e;
+        }
         $this->recalc($this->repo->find($id));
         Response::created(MachinePlan::fromRow($this->repo->find($id)));
     }
@@ -76,6 +84,12 @@ final class MachinePlanController
             }
             if ($e->getMessage() === 'STALE') {
                 Response::fail(409, 'Bu kayit siz acdiktan sonra baskasi tarafindan degistirildi. Sayfayi yenileyip tekrar deneyin.', 'STALE');
+            }
+            throw $e;
+        } catch (\PDOException $e) {
+            // 061: ayni gun ayni makinede ayni is emri iki kez olamaz
+            if ($e->getCode() === '23000') {
+                Response::fail(409, 'Bu iş emri bu gün bu makinede zaten planlı.', 'DUPLICATE');
             }
             throw $e;
         }

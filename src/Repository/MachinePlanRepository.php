@@ -69,19 +69,22 @@ final class MachinePlanRepository extends BaseRepository
     }
 
     /**
-     * Upsert: (tarih, is merkezi) TEKILDIR (migration 033). Ayni hucreye ikinci kayit
-     * acilmaz — mevcut kayit guncellenir. Yeni hucrede olusturulur. Boylece iki kisi
-     * ayni bos hucreyi ayni anda doldurursa 1062 (duplicate) yerine mevcut guncellenir.
+     * Upsert: ayni hucrede (tarih, is merkezi) AYNI IS EMRI tekildir (migration 061; 033'teki
+     * hucre basina tek plan kaldirildi — bir makineye ayni gun birden fazla is emri planlanabilir).
+     * Ayni is emri ayni hucreye ikinci kez eklenirse mevcut kayit guncellenir. Is emri bagsiz (yalniz
+     * urun) planlarda anahtar (tarih, is merkezi, urun).
      *
-     * Var olan bir hucrenin bilinerek duzenlenmesi (id ile) update() uzerinden gider ve
+     * Var olan bir kaydin bilinerek duzenlenmesi (id ile) update() uzerinden gider ve
      * eszamanlilik (409 STALE) orada korunur; bu yol yalnizca create akisindaki dogal
      * anahtar carpismasini emer.
      */
     public function create(array $data): int
     {
-        $existing = $this->findByDateWorkCenter(
+        $existing = $this->findSameJob(
             (string) ($data['date'] ?? ''),
-            $data['work_center_id'] ?? null
+            $data['work_center_id'] ?? null,
+            $data['work_order_id'] ?? null,
+            $data['product_code_id'] ?? null
         );
         if ($existing !== null) {
             $this->update((int) $existing['id'], $data, null); // null: eszamanlilik atlanir (upsert)
@@ -90,18 +93,20 @@ final class MachinePlanRepository extends BaseRepository
         return parent::create($data);
     }
 
-    /** (tarih, is merkezi) icin mevcut plan satiri (tenant kapsamli), yoksa null. */
-    private function findByDateWorkCenter(string $date, int|string|null $workCenterId): ?array
+    /** Ayni hucrede ayni is (is emri; is emri yoksa urun) icin mevcut plan satiri, yoksa null. */
+    private function findSameJob(string $date, int|string|null $workCenterId, int|string|null $workOrderId, int|string|null $productCodeId): ?array
     {
         if ($date === '' || $workCenterId === null || $workCenterId === '') {
             return null;
         }
-        $stmt = $this->pdo()->prepare(
-            'SELECT * FROM machine_plans
-              WHERE tenant_id = :t AND `date` = :d AND work_center_id = :w
-              LIMIT 1'
-        );
-        $stmt->execute(['t' => $this->ctx->tenantId, 'd' => $date, 'w' => (int) $workCenterId]);
+        $woBos = $workOrderId === null || $workOrderId === '';
+        $sql = 'SELECT * FROM machine_plans WHERE tenant_id = :t AND `date` = :d AND work_center_id = :w AND '
+             . ($woBos ? 'work_order_id IS NULL AND product_code_id <=> :p' : 'work_order_id = :o') . ' LIMIT 1';
+        $par = ['t' => $this->ctx->tenantId, 'd' => $date, 'w' => (int) $workCenterId];
+        if ($woBos) $par['p'] = $productCodeId === null || $productCodeId === '' ? null : (int) $productCodeId;
+        else $par['o'] = (int) $workOrderId;
+        $stmt = $this->pdo()->prepare($sql);
+        $stmt->execute($par);
         return $stmt->fetch() ?: null;
     }
 }

@@ -817,6 +817,11 @@ button.mp-pc:hover, .mp-pc.is-open { border-color: var(--color-accent-500); }
 .mp-pc .ie.none { font-family: inherit; font-size: 12px; }
 .mp-pc.over { background: var(--color-danger-fill); border-color: var(--color-danger); box-shadow: inset 0 0 0 1px var(--color-danger); }
 .mp-pc .cap { color: var(--color-danger); font-weight: 500; }
+/* aynı gün aynı makinede birden fazla iş emri (061): kartlar alt alta + küçük "iş emri ekle" */
+.mp-stack { display: flex; flex-direction: column; gap: 4px; }
+.mp-add.mp-add-more { min-height: 28px; height: auto; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 12px; color: var(--color-muted); opacity: .8; }
+.mp-add.mp-add-more:hover, .mp-add.mp-add-more:focus-visible { opacity: 1; color: var(--color-accent-600, var(--color-text)); }
+.mp-add.mp-add-more svg { width: 12px; height: 12px; }
 .mp-add { width: 100%; min-height: 44px; display: grid; place-items: center; padding: 0; background: none;
   border: 1px dashed transparent; border-radius: var(--r-sm); color: var(--color-neutral-400); cursor: var(--imlec-el); }
 .mp-add:hover, .mp-add.is-open { border-color: var(--color-accent-400); color: var(--color-accent-700); background: var(--color-accent-100); }
