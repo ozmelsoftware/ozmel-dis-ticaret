@@ -370,7 +370,7 @@ export async function viewYonetimRaporu(container, params = {}) {
       <tbody>${rows.map(r => `<tr class="yr-x row-click" data-i="${r.i}">
         <td><div class="yr-m"><button type="button" class="row-tg" aria-expanded="false" aria-label="${esc(t('stok.toggle'))}">${icon('next', 14)}</button><span>${makineHtml(r)}</span></div></td>
         <td>${isHtml(r)}</td>
-        <td class="num">${r.dayTarget != null ? `<span class="mono">${num(r.dayTarget)}</span>` : dash()}</td>
+        <td class="num">${r.dayTarget != null ? `<span class="mono">${num(r.dayTarget)}</span>${r.sharedWith >= 2 ? `<div class="yr-sub">${esc(t('yr.sharedDay', { n: r.sharedWith }))}</div>` : ''}` : dash()}</td>
         <td class="num">${qtyOr(r.sabah)}</td><td class="num">${qtyOr(r.ogle)}</td>
         <td class="num">${toplamHtml(r)}</td>
         <td>${prodSonuc(r)}</td>
@@ -403,7 +403,7 @@ export async function viewYonetimRaporu(container, params = {}) {
       aside: (r) => prodSonuc(r),
       fields: [
         { label: () => t('yr.cJob'), html: (r) => isHtml(r), wide: true },
-        { label: () => t('yr.cTarget'), html: (r) => r.dayTarget != null ? `<span class="mono">${num(r.dayTarget)}</span>` : dash() },
+        { label: () => t('yr.cTarget'), html: (r) => r.dayTarget != null ? `<span class="mono">${num(r.dayTarget)}</span>${r.sharedWith >= 2 ? ` <span class="yr-sub">${esc(t('yr.sharedDay', { n: r.sharedWith }))}</span>` : ''}` : dash() },
         { label: () => t('shift.Sabah'), html: (r) => qtyOr(r.sabah) },
         { label: () => t('shift.Öğleden Sonra'), html: (r) => qtyOr(r.ogle) },
         { label: () => t('yr.cTotal'), html: (r) => toplamHtml(r) },

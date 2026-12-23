@@ -27,7 +27,8 @@ final class ManagementReportRepository extends BaseRepository
      */
     public function dayPlan(string $date): array
     {
-        $sql = "SELECT mp.id AS plan_id, mp.target_quantity AS day_target,
+        $cap = $this->hasPlanCapacity() ? 'COALESCE(mp.capacity_target, mp.target_quantity)' : 'mp.target_quantity';
+        $sql = "SELECT mp.id AS plan_id, mp.target_quantity AS day_target, $cap AS day_cap, mp.work_center_id AS wc_id,
                        wo.id AS wo_id, wo.wo_no, wo.split_label, wo.target_quantity AS wo_target, o.order_no,
                        wc.name AS center, op.name AS operation, pc.code AS product,
                        (SELECT COALESCE(SUM(p.actual_quantity), 0) FROM production p
@@ -51,6 +52,17 @@ final class ManagementReportRepository extends BaseRepository
         $stmt = $this->pdo()->prepare($sql);
         $stmt->execute(['t' => $this->ctx->tenantId, 'd' => $date]);
         return $stmt->fetchAll();
+    }
+
+    /** machine_plans.capacity_target (060) var mi. */
+    private function hasPlanCapacity(): bool
+    {
+        static $var = null;
+        if ($var === null) {
+            $st = $this->pdo()->query("SHOW COLUMNS FROM machine_plans LIKE 'capacity_target'");
+            $var = $st !== false && $st->fetch() !== false;
+        }
+        return $var;
     }
 
     /**

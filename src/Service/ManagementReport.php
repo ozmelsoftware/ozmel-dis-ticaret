@@ -61,7 +61,7 @@ final class ManagementReport
                 // Is emri no bos olabiliyor (eski kayitlar) → siparis no ile goster.
                 'woNo' => ((string) $r['wo_no'] !== '' ? $r['wo_no'] : (string) $r['order_no']) . ($r['split_label'] ? '/' . $r['split_label'] : ''),
                 'center' => (string) $r['center'], 'operation' => (string) $r['operation'], 'product' => (string) $r['product'],
-                'planned' => $planli, 'closedToday' => $kapandi,
+                'planned' => $planli, 'closedToday' => $kapandi, 'sharedWith' => (int) ($r['shared_n'] ?? 0),
                 'dayTarget' => $dayTarget, 'sabah' => (float) $r['sabah'], 'ogle' => (float) $r['ogle'],
                 'diger' => (float) $r['diger'], 'gun' => $gun,
                 'woTarget' => $woTarget, 'woDone' => $done,
@@ -71,7 +71,7 @@ final class ManagementReport
                 'entries' => $kay,
             ];
         };
-        foreach ($repo->dayPlan($date) as $r) $rows[] = $satir($r, true);
+        foreach ($this->sharedDayTargets($repo->dayPlan($date), $date) as $r) $rows[] = $satir($r, true);
         foreach ($repo->dayUnplannedProduced($date) as $r) $rows[] = $satir($r, false);
         usort($rows, static fn($a, $b) => [$a['center'], $a['woNo']] <=> [$b['center'], $b['woNo']]);
         $tot['entered'] = $tot['sabah'] + $tot['ogle'] + $tot['diger'];
@@ -257,5 +257,35 @@ final class ManagementReport
             $out['results'][] = ['name' => $r['name'], 'email' => $r['email'], 'status' => $status, 'error' => $error];
         }
         return $out;
+    }
+
+    /**
+     * Ortak gunluk hedef (23 Aralik; vardiya kaydindaki ProductionRepository kuraliyla ayni):
+     * SHARED_FROM ve sonrasi, ayni gun ayni makineye planlanmis >= 2 farkli is emri makinenin gunluk
+     * kapasitesini paylasir. E = Σ gun uretimi_i ÷ ham plan hedefi_i; gunluk hedef_i = uretim_i ÷ E
+     * (tam adet) → hepsinin gunluk % si ayni. Hic uretim yoksa ham hedef esit bolunur.
+     */
+    private function sharedDayTargets(array $plans, string $date): array
+    {
+        if ($date < \App\Repository\ProductionRepository::SHARED_FROM) return $plans;
+        $gruplar = [];
+        foreach ($plans as $i => $r) {
+            if ((float) ($r['day_cap'] ?? 0) > 0) $gruplar[(int) $r['wc_id']][] = $i;
+        }
+        foreach ($gruplar as $idx) {
+            $wos = array_unique(array_map(static fn($i) => (int) $plans[$i]['wo_id'], $idx));
+            if (count($wos) < 2) continue;
+            $gun = static fn($r) => (float) $r['sabah'] + (float) $r['ogle'] + (float) $r['diger'];
+            $e = 0.0;
+            foreach ($idx as $i) $e += $gun($plans[$i]) / (float) $plans[$i]['day_cap'];
+            foreach ($idx as $i) {
+                $h = $e > 0 ? $gun($plans[$i]) / $e : (float) $plans[$i]['day_cap'] / count($idx);
+                $h = round($h);
+                if ($h < 1 && $gun($plans[$i]) > 0) $h = 1.0;
+                $plans[$i]['day_target'] = $h;
+                $plans[$i]['shared_n'] = count($wos);
+            }
+        }
+        return $plans;
     }
 }
