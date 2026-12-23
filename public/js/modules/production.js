@@ -33,7 +33,8 @@ import { setLeaveGuard } from '../core/leaveGuard.js';
 
 const canWrite = (window.SESSION_ROLE ?? 'editor') === 'editor';
 const api = resource('production');
-const SHIFTS = ['Sabah', 'Öğleden Sonra'];   // Mesai BE enum'unda var ama ekranda seçilmez (veride yok)
+const SHIFTS = ['Sabah', 'Öğleden Sonra'];
+const SHARED_FROM = '2026-12-24';   // ortak vardiya hedefi başlangıcı — BE ProductionRepository::SHARED_FROM ile aynı   // Mesai BE enum'unda var ama ekranda seçilmez (veride yok)
 const NARROW = '(max-width: 900px)';         // bunun altında makine kartları
 
 const DAY_NAMES = {
@@ -270,11 +271,17 @@ export async function viewProduction(container) {
     // Vardiya hedefi iş emrinde kalan miktarı aşmaz (18 Aralık; BE kayıtta aynı tavanı uygular,
     // migration 058). Kapasite 765, kalan 500 → hedef 500.
     const kapHedef = shiftTarget(wh, shift, plan.targetQuantity);
-    const target = kapHedef == null ? null : (kalan > 0 ? Math.min(kapHedef, kalan) : kapHedef);
+    let target = kapHedef == null ? null : (kalan > 0 ? Math.min(kapHedef, kalan) : kapHedef);
+    // Ortak vardiya hedefi (23 Aralık; BE ProductionRepository::SHARED_FROM): aynı makinede bu
+    // vardiyada birden fazla iş emri varsa kapasite paylaşılır, hepsine aynı verim. Kayıtlı
+    // satırda BE'nin paylaştırdığı hedef gösterilir; boş satırda paylaşım kayıttan sonra yapılır.
+    const ortakN = date >= SHARED_FROM
+      ? new Set(dayPlans().filter(p => p.workCenterId === plan.workCenterId).map(p => p.workOrderId)).size : 1;
+    if (ortakN >= 2 && rec?.targetQuantity != null) target = Number(rec.targetQuantity);
     // İş emri ilerlemesi (toplam): diğer kayıtlar + bu satırdaki (yazılırken canlı) miktar.
     const woHedef = Number(wo.targetQuantity) || 0;
     const digerUretim = produced - (rec?.actualQuantity || 0);
-    return { wo, kalan, kapHedef, target, woHedef, digerUretim };
+    return { wo, kalan, kapHedef, target, woHedef, digerUretim, ortakN };
   }
 
   function buildRow(row) {
@@ -385,6 +392,7 @@ export async function viewProduction(container) {
   function targetVal(x) { return x.target == null ? '—' : fmtTr(x.target); }
   // Alt satır: hedef iş emrinde kalan adetle sınırlandıysa onu, yoksa günlük plan hedefini söyler.
   function targetSub(row, x) {
+    if (x.ortakN >= 2) return t(row.rec ? 'ug.sharedTarget' : 'ug.sharedTargetNew', { n: x.ortakN });
     return (x.kapHedef != null && x.target != null && x.target < x.kapHedef)
       ? t('ug.remWork', { n: fmtTr(x.kalan) })
       : t('ug.dailyN', { n: fmtTr(row.plan.targetQuantity, '—') });

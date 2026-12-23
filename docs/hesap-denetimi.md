@@ -136,3 +136,18 @@ Bölen olarak sınırsız plan hedefini kullanan yerler:
 - Tolerans sınırları kapsayıcı.
 - Görev tarih farkları yerel saatle hesaplanıyor.
 - Dönem şeritleri (Pazartesi başlangıç) doğru.
+
+## Ortak vardiya hedefi (23 Aralık, Oytun)
+
+O gün Üretim Planı'nda **aynı makineye birlikte konmuş** (061) iki ya da daha fazla iş emrinin aynı
+vardiyadaki kayıtları vardiya kapasitesini paylaşır: E = Σ üretilen_i ÷ kapasite_i, hedef_i =
+üretilen_i ÷ E (tam adet) → hepsine aynı verim; hedefler toplamı ≈ vardiya kapasitesi.
+Örnek: 221177 500 + 221122 1.150, kapasite 1.606 → hedefler 487 + 1.119, ikisi de %103 (önce
+%100 ve %72). Plansız giriş gruba girmez (iş emrinin kendi makinesi fiilen kullanılan makine
+olmayabilir; ilk denemede bu yüzden geçmişte %300'lük sahte gruplar çıktı).
+Başlangıç `ProductionRepository::SHARED_FROM` = 2026-12-24. Geçmiş kontrolü (16 Aralık verisi):
+plan bazlı gruplamayla ortak olacak geçmiş vardiya **0** — 061'den önce bir hücrede tek plan
+vardı. Geçmişe açmak = SHARED_FROM'u 061'in yüklendiği güne çekmek + o günlerin kayıtlarını
+yeniden hesaplamak. Plan ya da kayıt değişince grup yeniden hesaplanır (MachinePlanController,
+ProductionController). Günlük plan hedefi (machine_plans) bu kurala dahil değil.
+

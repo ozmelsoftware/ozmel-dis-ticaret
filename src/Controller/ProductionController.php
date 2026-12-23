@@ -91,6 +91,9 @@ final class ProductionController
         if ($eski !== null && (int) $eski['work_order_id'] !== (int) $yeni['work_order_id']) {
             $this->recalc((int) $eski['work_order_id']);
         }
+        // Kayit baska gune / vardiyaya / is emrine tasindiysa eski vardiya grubu da yeniden (23 Aralik)
+        $eg = $this->repo->shiftGroupOf($eski);
+        if ($eg !== null && $eg !== $this->repo->shiftGroupOf($yeni)) $this->repo->recalcShiftGroup(...$eg);
         Response::ok(Production::fromRow($this->repo->find($id)));
     }
 
@@ -99,10 +102,12 @@ final class ProductionController
         $this->requireEditor();
 
         $eski = $this->repo->find($id);
+        $eg = $this->repo->shiftGroupOf($eski);
         if (!$this->repo->delete($id)) {
             Response::fail(404, 'Uretim kaydi bulunamadi');
         }
         if ($eski !== null) $this->recalc((int) $eski['work_order_id']);
+        if ($eg !== null) $this->repo->recalcShiftGroup(...$eg);   // grupta kalan is emirleri (23 Aralik)
         Response::ok(['id' => $id]);
     }
 

@@ -95,6 +95,10 @@ final class MachinePlanController
         }
 
         $this->recalc($this->repo->find($id));
+        if ($eski !== null && ((int) $eski['work_center_id'] !== (int) ($this->repo->find($id)['work_center_id'] ?? 0)
+                || (string) $eski['date'] !== (string) ($this->repo->find($id)['date'] ?? ''))) {
+            $this->recalcShifts($eski);
+        }
         Response::ok(MachinePlan::fromRow($this->repo->find($id)));
     }
 
@@ -114,15 +118,33 @@ final class MachinePlanController
     private function recalc(?array $row): void
     {
         if ($row !== null && !empty($row['work_order_id'])) $this->repo->recalcTargets((int) $row['work_order_id']);
+        $this->recalcShifts($row);
+    }
+
+    /**
+     * Ortak vardiya hedefi plana bagli (23 Aralik): hucreye is emri eklenince / cikarilinca o
+     * makine-gunun iki vardiyasindaki uretim kayitlarinin hedefleri yeniden paylastirilir.
+     */
+    private function recalcShifts(?array $row): void
+    {
+        if ($row === null || empty($row['work_center_id']) || empty($row['date'])) return;
+        $prod = new \App\Repository\ProductionRepository($this->ctx);
+        foreach (['Sabah', 'Öğleden Sonra', 'Mesai'] as $sh) {
+            $prod->recalcShiftGroup((int) $row['work_center_id'], (string) $row['date'], $sh);
+        }
+        // Plandan cikan is emrinin o gunku kayitlari artik gruba girmez → tek basina hedefine doner
+        if (!empty($row['work_order_id'])) $prod->recalcTargets((int) $row['work_order_id']);
     }
 
     public function destroy(int $id): never
     {
         $this->requireEditor();
 
+        $eski = $this->repo->find($id);
         if (!$this->repo->delete($id)) {
             Response::fail(404, 'Makine plani bulunamadi');
         }
+        $this->recalcShifts($eski);   // ortak vardiya hedefi: kalanlar yeniden paylasir (23 Aralik)
         Response::ok(['id' => $id]);
     }
 
