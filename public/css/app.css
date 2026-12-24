@@ -1073,8 +1073,6 @@ button.mp-pc:focus-visible, .mp-add:focus-visible, .mp-grp-b:focus-visible, .mp-
 .ug-mat-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ug-chip-b { min-width: 0; max-width: 260px; padding: 3px 8px; border: 0; background: none; font: inherit; color: inherit;
   text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* vardiya girişi etiketi: rakamlar kesilmesin, dar ekranda alt satıra geçsin */
-.ug-chip-b.ug-chip-sh { max-width: none; white-space: normal; min-height: 0; }
 button.ug-chip-b { cursor: var(--imlec-el); }
 .ug-chip-x { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px;
   padding: 0; border: 0; background: none; color: inherit; cursor: var(--imlec-el); }
