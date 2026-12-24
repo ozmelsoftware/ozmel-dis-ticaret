@@ -2770,3 +2770,9 @@ listelerinde listede olmayan eski değer `common.currentValue` ile gösterilir (
 | `leave.body` | {n} satırdaki giriş henüz kaydedilmedi. Sayfadan çıkarsanız bu girişler kaybolur. | Entries in {n} row(s) are not saved yet. If you leave the page, they will be lost. |
 | `leave.confirm` | Kaydetmeden çık | Leave without saving |
 | `leave.stay` | Sayfada kal | Stay on page |
+
+### Üretim Girişi: vardiya etiketi (24 Aralık)
+
+| Anahtar | TR | EN |
+|---|---|---|
+| `ug.woShiftTarget` | {s} {h} hedef | {s} {h} target |
