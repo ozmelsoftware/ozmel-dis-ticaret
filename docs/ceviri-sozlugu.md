@@ -2770,3 +2770,14 @@ listelerinde listede olmayan eski değer `common.currentValue` ile gösterilir (
 | `leave.body` | {n} satırdaki giriş henüz kaydedilmedi. Sayfadan çıkarsanız bu girişler kaybolur. | Entries in {n} row(s) are not saved yet. If you leave the page, they will be lost. |
 | `leave.confirm` | Kaydetmeden çık | Leave without saving |
 | `leave.stay` | Sayfada kal | Stay on page |
+
+### Üretim Girişi: vardiya etiketi (24 Aralık)
+
+| Anahtar | TR | EN |
+|---|---|---|
+| `ug.woShiftQty` | {s} {n} adet ✓ | {s} {n} pcs ✓ |
+| `ug.woShiftQtyLow` | {s} {n} adet | {s} {n} pcs |
+| `ug.woShiftTarget` | hedef {n} | target {n} |
+| `ug.woShiftNone` | {s} girilmedi | {s} not entered |
+| `ug.woShiftNoneLeft` | {s} girilmedi · kalan {n} | {s} not entered · {n} left |
+| `ug.woShiftNoneMet` | {s} girilmedi · günlük hedef tamam | {s} not entered · daily target met |

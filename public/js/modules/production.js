@@ -346,24 +346,39 @@ export async function viewProduction(container) {
     return `<b class="ug-mname">${esc(centers.label(row.plan.workCenterId))}</b>${malz}<span class="cell-sub">${sub}</span><span class="ug-chips">${shiftDoneHtml(row)}${chipsHtml(row)}</span>`;
   }
 
-  // Bu iş emrine bugün Sabah / Öğleden Sonra zaten giriş yapılmış mı (23 Aralık): küçük işaret,
-  // giren "tekrar girmem gerekir mi" diye bakmasın. Satırın kendi kaydı sayılmaz (başka operatör
-  // ya da diğer vardiya). Toplam vardiya hedefine ulaştıysa yeşil ✓, altındaysa sarı "hedef altı".
+  // Bu iş emrinin bugünkü girişi, vardiya vardiya (24 Aralık): "Sabah 191 adet ✓ · hedef 191 ·
+  // günlük 500" (hedefin altındaysa sarı, ✓ yok). Açık vardiyaya giriş yoksa ama diğerine varsa
+  // "Öğleden Sonra girilmedi · kalan 309" (kalan = günlük hedef − bugün girilen). Yalnız kayıtlı
+  // girişler; adetler kayıttaki gerçek değerdir, hedefe göre bölünmez.
   function shiftDoneHtml(row) {
+    const gunluk = Number(row.plan.targetQuantity) || 0;
+    const bugun = entries.filter(e => e.workOrderId === row.plan.workOrderId && e.date === date && SHIFTS.includes(e.shift));
+    if (!bugun.length) return '';
+    const toplam = bugun.reduce((s, e) => s + (Number(e.actualQuantity) || 0), 0);
+    const chip = (tone, txt, ipucu = '') =>
+      `<span class="ug-chip ${tone}"><span class="ug-chip-b ug-chip-sh"${ipucu ? ` title="${esc(ipucu)}"` : ''}>${esc(txt)}</span></span>`;
     const out = [];
+    let gunlukYazildi = false;
     for (const sh of SHIFTS) {
-      const recs = entries.filter(e => e.workOrderId === row.plan.workOrderId && e.date === date && e.shift === sh
-        && (!row.rec || e.id !== row.rec.id));
-      if (!recs.length) continue;
+      const ad = t('shift.' + sh);
+      const recs = bugun.filter(e => e.shift === sh);
+      if (!recs.length) {
+        if (sh !== shift) continue;
+        const kalan = gunluk - toplam;
+        out.push(chip('', gunluk <= 0 ? t('ug.woShiftNone', { s: ad })
+          : kalan > 0 ? t('ug.woShiftNoneLeft', { s: ad, n: fmtTr(kalan) })
+          : t('ug.woShiftNoneMet', { s: ad })));
+        continue;
+      }
       const adet = recs.reduce((s, e) => s + (Number(e.actualQuantity) || 0), 0);
       const hedefli = recs.filter(e => e.targetQuantity != null);
       const hedef = hedefli.reduce((s, e) => s + (Number(e.targetQuantity) || 0), 0);
       const alti = hedefli.length > 0 && adet < hedef;
-      const txt = alti
-        ? t('ug.woShiftDoneLow', { s: t('shift.' + sh), n: fmtTr(adet), h: fmtTr(hedef) })
-        : t('ug.woShiftDone', { s: t('shift.' + sh), n: fmtTr(adet) });
+      const parca = [t(alti ? 'ug.woShiftQtyLow' : 'ug.woShiftQty', { s: ad, n: fmtTr(adet) })];
+      if (hedefli.length) parca.push(t('ug.woShiftTarget', { n: fmtTr(hedef) }));
+      if (gunluk > 0 && !gunlukYazildi) { parca.push(t('ug.dailyN', { n: fmtTr(gunluk) })); gunlukYazildi = true; }
       const ipucu = recs.map(e => [fmtTr(e.actualQuantity), e.operatorId ? opLabel(e.operatorId) : ''].filter(Boolean).join(' · ')).join('\n');
-      out.push(`<span class="ug-chip ${alti ? 'wa' : 'ok'}"><span class="ug-chip-b" title="${esc(ipucu)}">${esc(txt)}</span></span>`);
+      out.push(chip(alti ? 'wa' : 'ok', parca.join(' · '), ipucu));
     }
     return out.join('');
   }
